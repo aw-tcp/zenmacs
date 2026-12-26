@@ -1,4 +1,4 @@
-;;; aw-agent-test.el --- Moving around Agent Shell with Meow -*- lexical-binding: t; -*-
+;;; zen-agent-test.el --- Moving around Agent Shell with Meow -*- lexical-binding: t; -*-
 ;; Loaded by check.el.
 (require 'cl-lib)
 (require 'ert)
@@ -7,7 +7,7 @@
 
 ;; Only the keys: the rest of the block picks an agent.
 (with-temp-buffer
-  (aw-test/insert-source)
+  (zen-test/insert-source)
   (emacs-lisp-mode)
   (search-forward "(use-package agent-shell\n")
   (search-forward "(define-keymap :keymap agent-shell-mode-map")
@@ -15,10 +15,10 @@
   (eval (read (current-buffer)) t)
   (eval (read (current-buffer)) t))
 
-(defmacro aw-test/with-agent (&rest body)
+(defmacro zen-test/with-agent (&rest body)
   "Run BODY in a conversation without an agent, in Meow normal state."
   `(with-temp-buffer
-     (let ((process (start-process "aw-agent" (current-buffer) "cat")))
+     (let ((process (start-process "zen-agent" (current-buffer) "cat")))
        (set-process-query-on-exit-flag process nil)
        (unwind-protect
            (progn
@@ -32,19 +32,19 @@
                ,@body))
          (delete-process process)))))
 
-(ert-deftest aw-agent-keys-only-in-the-conversation ()
+(ert-deftest zen-agent-keys-only-in-the-conversation ()
   (let ((keys '(("{" . comint-previous-prompt) ("}" . comint-next-prompt)
                 ("(" . agent-shell-ui-backward-block)
                 (")" . agent-shell-ui-forward-block)
                 ("Z" . agent-shell-ui-toggle-all-fragments)
                 ("!" . agent-shell-jump-to-latest-permission-button-row))))
-    (aw-test/with-agent
+    (zen-test/with-agent
      (pcase-dolist (`(,key . ,command) keys)
        (should (commandp command))
        (should (eq (key-binding (kbd key)) command)))
      ;; i and a.
-     (should (eq (command-remapping 'meow-insert) 'aw/agent-insert))
-     (should (eq (command-remapping 'meow-append) 'aw/agent-append))
+     (should (eq (command-remapping 'meow-insert) 'zen/agent-insert))
+     (should (eq (command-remapping 'meow-append) 'zen/agent-append))
      ;; Insert state: the characters are typed.
      (let ((emulation-mode-map-alists nil))
        (dolist (key '("{" "}" "(" ")" "Z" "!"))
@@ -55,28 +55,28 @@
         (pcase-dolist (`(,key . ,command) keys)
           (should-not (eq (key-binding (kbd key)) command)))))))
 
-(ert-deftest aw-agent-insert-returns-to-the-prompt ()
+(ert-deftest zen-agent-insert-returns-to-the-prompt ()
   (cl-letf (((symbol-function 'meow-insert) #'ignore))
-    (aw-test/with-agent
+    (zen-test/with-agent
      (goto-char 5)
-     (aw/agent-insert)
+     (zen/agent-insert)
      (should (= (point) (point-max)))
      ;; Inside the prompt the cursor stays.
      (backward-char 3)
      (let ((here (point)))
-       (aw/agent-insert)
+       (zen/agent-insert)
        (should (= (point) here))))))
 
-(ert-deftest aw-agent-follows-the-end-only-from-the-prompt ()
+(ert-deftest zen-agent-follows-the-end-only-from-the-prompt ()
   (save-window-excursion
     (delete-other-windows)
-    (aw-test/with-agent
+    (zen-test/with-agent
      (switch-to-buffer (current-buffer))
      (let* ((window (selected-window)) (this-command nil)
             (last-command 'self-insert-command) (rests 0)
             (output (lambda () (save-excursion (goto-char (point-min)) (insert "more\n"))))
-            (draw (lambda () (setq rests 0) (aw/agent-follow window) rests)))
-       (cl-letf (((symbol-function 'aw/agent-rest) (lambda (_) (cl-incf rests)))
+            (draw (lambda () (setq rests 0) (zen/agent-follow window) rests)))
+       (cl-letf (((symbol-function 'zen/agent-rest) (lambda (_) (cl-incf rests)))
                  ((symbol-function 'pos-visible-in-window-p) #'ignore))
          (goto-char (point-max))
          (should (= (funcall draw) 1))

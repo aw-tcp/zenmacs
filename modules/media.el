@@ -5,7 +5,7 @@
   :ensure t
   :demand t
   :init
-  (defun aw/dired-real-attributes (function &rest args)
+  (defun zen/dired-real-attributes (function &rest args)
     "Call FUNCTION with ARGS, seeing media files as they are.
 Ready Player reports them as empty and refuses new ones, so big videos
 would be copied here instead of in the background."
@@ -15,7 +15,7 @@ would be copied here instead of in the background."
                        file-name-handler-alist)))
       (apply function args)))
   ;; Outside the advice of dired-async, which looks at the sizes.
-  (advice-add 'dired-create-files :around #'aw/dired-real-attributes '((depth . -100)))
+  (advice-add 'dired-create-files :around #'zen/dired-real-attributes '((depth . -100)))
   :bind (:map ready-player-major-mode-map
               ("t" . ready-player-toggle-play-stop)
               ("B" . ready-player-search-bookmarks))
@@ -32,5 +32,5 @@ would be copied here instead of in the background."
   (with-eval-after-load 'easysession
     (add-to-list 'easysession-exclude-modes 'ready-player-major-mode)))
 
-(define-keymap :keymap aw/open-map
+(define-keymap :keymap zen/open-map
   "p" #'ready-player-view-player)

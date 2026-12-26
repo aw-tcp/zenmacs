@@ -1,7 +1,7 @@
 ;;; tools.el -*- lexical-binding: t; -*-
 ;; Generated from tools.org -- do not edit.
 
-(defun aw/getting-started ()
+(defun zen/getting-started ()
   "Show the quick start without moving point in the configuration."
   (interactive)
   (let ((text (with-temp-buffer
@@ -12,12 +12,12 @@
                                                  (line-beginning-position))))))
     (with-help-window "*Zenmacs*" (princ text))))
 
-(defun aw/doctor ()
+(defun zen/doctor ()
   "Check local tools without starting servers or installing grammars."
   (interactive)
   (with-help-window "*Zenmacs doctor*"
     (princ (format "Emacs %s · %s\n\nExecutables\n" emacs-version (emacs-init-time)))
-    (dolist (name (delete-dups (append (mapcar #'cdr (bound-and-true-p aw/eglot-servers))
+    (dolist (name (delete-dups (append (mapcar #'cdr (bound-and-true-p zen/eglot-servers))
                                       '("rg" "fd" "direnv" "unzip" "pandoc"))))
       (princ (format "  %-30s %s\n" name (or (executable-find name) "missing"))))
     (princ "\nGrammars\n")
@@ -25,18 +25,18 @@
       (princ (format "  %-14s %s\n" lang (if (treesit-language-available-p lang) "OK" "missing"))))
     (princ "\nLibraries\n")
     (dolist (lib (append '(casual wgrep)
-                         (when (memq 'prog aw/modules) '(envrc))
-                         (when (memq 'git aw/modules) '(forge))
-                         (when (memq 'org aw/modules) '(denote))
-                         (when (memq 'reading aw/modules) '(pdf-tools nov elfeed devdocs pomm))))
+                         (when (memq 'prog zen/modules) '(envrc))
+                         (when (memq 'git zen/modules) '(forge))
+                         (when (memq 'org zen/modules) '(denote))
+                         (when (memq 'reading zen/modules) '(pdf-tools nov elfeed devdocs pomm))))
       (princ (format "  %-14s %s\n" lib (if (locate-library (symbol-name lib)) "OK" "missing"))))
-    (when (fboundp 'aw/pdf-server)
-      (princ (if (aw/pdf-server) "  epdfinfo       OK\n" "  epdfinfo       missing\n")))))
+    (when (fboundp 'zen/pdf-server)
+      (princ (if (zen/pdf-server) "  epdfinfo       OK\n" "  epdfinfo       missing\n")))))
 
 (use-package casual
   :ensure t
   :bind (:map isearch-mode-map ("C-o" . casual-isearch-tmenu)))
-(defun aw/casual ()
+(defun zen/casual ()
   "Open a menu for the current buffer."
   (interactive)
   (call-interactively

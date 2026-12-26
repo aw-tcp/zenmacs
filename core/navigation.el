@@ -44,14 +44,14 @@
    consult-source-recent-file consult-source-project-recent-file
    :preview-key '(:debounce 0.4 any))
   ;; Consult appends an invisible suffix to lines; without this "x$" fails.
-  (defun aw/orderless-consult-eol (component _index _total)
+  (defun zen/orderless-consult-eol (component _index _total)
     "Make `$' at the end of COMPONENT mean end of line in Consult."
     (when (and (length> component 1) (string-suffix-p "$" component))
       (cons #'orderless-regexp
             (concat (substring component 0 -1)
                     (format "[%c-%c]*$" consult--tofu-char
                             (+ consult--tofu-char consult--tofu-range -1))))))
-  (add-to-list 'orderless-style-dispatchers #'aw/orderless-consult-eol)
+  (add-to-list 'orderless-style-dispatchers #'zen/orderless-consult-eol)
   ;; Consult's own autoload lacks the interactive flag, so keys would fail.
   (autoload 'consult-compile-error "consult-compile" nil t)
   (meow-normal-define-key '("/" . consult-line)))
@@ -126,13 +126,13 @@
   (avy-single-candidate-jump t)
   :config
   ;; With the hints on screen, "." before picking runs Embark at that point.
-  (defun aw/avy-action-embark (pt)
+  (defun zen/avy-action-embark (pt)
     "Run `embark-act' at PT and return to the original position."
     (unwind-protect
         (save-excursion (goto-char pt) (embark-act))
       (select-window (cdr (ring-ref avy-ring 0))))
     t)
-  (setf (alist-get ?. avy-dispatch-alist) #'aw/avy-action-embark)
+  (setf (alist-get ?. avy-dispatch-alist) #'zen/avy-action-embark)
   (meow-normal-define-key '("F" . avy-goto-char-timer)
                           '("T" . avy-goto-line)))
 
@@ -144,23 +144,23 @@
   (winner-boring-buffers '("*Completions*" "*Compile-Log*" "*Buffer List*"))
   (winner-boring-buffers-regexp "\\` \\*\\|\\`\\*Embark ")
   :config
-  (defvar-keymap aw/winner-map
-    "u" #'aw/winner-undo
-    "r" #'aw/winner-redo
-    "<left>" #'aw/winner-undo
-    "<right>" #'aw/winner-redo)
-  (defun aw/winner-undo ()
+  (defvar-keymap zen/winner-map
+    "u" #'zen/winner-undo
+    "r" #'zen/winner-redo
+    "<left>" #'zen/winner-undo
+    "<right>" #'zen/winner-redo)
+  (defun zen/winner-undo ()
     "Restore the previous layout; u/r or arrows continue."
     (interactive)
     (setq this-command 'winner-undo) ; Keep Winner's undo sequence.
     (winner-undo)
-    (set-transient-map aw/winner-map))
-  (defun aw/winner-redo ()
+    (set-transient-map zen/winner-map))
+  (defun zen/winner-redo ()
     "Return to the layout before undoing; u/r or arrows continue."
     (interactive)
     (setq this-command 'winner-redo)
     (winner-redo)
-    (set-transient-map aw/winner-map))
+    (set-transient-map zen/winner-map))
   (winner-mode 1))
 
 (use-package ace-window
@@ -184,7 +184,7 @@
      (project-dired "Dired" ?d)
      (project-compile "Compile" ?c))))
 
-(defun aw/project-root-of (buffer)
+(defun zen/project-root-of (buffer)
   "Return the project root of BUFFER, without asking remote hosts."
   (with-current-buffer buffer
     (unless (file-remote-p default-directory)
@@ -196,8 +196,8 @@
   :demand t
   :custom
   (popper-mode-line nil)
-  (popper-display-function #'aw/popper-display)
-  (popper-group-function (lambda () (aw/project-root-of (current-buffer))))
+  (popper-display-function #'zen/popper-display)
+  (popper-group-function (lambda () (zen/project-root-of (current-buffer))))
   (popper-window-height
    (lambda (window)
      (if (with-current-buffer (window-buffer window)
@@ -222,7 +222,7 @@
      eshell-mode
      inferior-python-mode))
   :init
-  (defun aw/popper-display (buffer &optional alist)
+  (defun zen/popper-display (buffer &optional alist)
     "Show BUFFER as a popup with ALIST and select it, unless it holds warnings.
 Warnings arrive on their own, so they must not take the focus.  Worse, the
 native compiler looks for warnings in the current buffer: selecting this one
@@ -247,22 +247,22 @@ makes it read its own output, and Emacs hangs."
   (ibuffer-modified-char ?•)
   (ibuffer-formats '((mark modified read-only " " (icon 2 2)
                            (name 36 36 :left :elide) "  "
-                           (aw-age 5 5 :right) "  "
-                           (mode+ 16 16 :left :elide) "  " aw-place)
+                           (zen-age 5 5 :right) "  "
+                           (mode+ 16 16 :left :elide) "  " zen-place)
                      (mark modified read-only locked " " (icon 2 2)
                            (name 36 -1) "  " (size 8 -1 :right) "  "
                            filename-and-process)))
-  :hook (ibuffer . aw/ibuffer-group)
+  :hook (ibuffer . zen/ibuffer-group)
   :config
   (require 'ibuf-ext)
   (require 'ibuf-macs)
-  (define-ibuffer-column aw-age
+  (define-ibuffer-column zen-age
     (:name "Seen" :inline t :props ('font-lock-face 'shadow))
-    (aw/ibuffer-age buffer))
-  (define-ibuffer-column aw-place
+    (zen/ibuffer-age buffer))
+  (define-ibuffer-column zen-place
     (:name "Place" :props ('font-lock-face 'shadow))
-    (aw/ibuffer-place buffer))
-  (advice-add 'ibuffer-insert-filter-group :around #'aw/ibuffer-heading))
+    (zen/ibuffer-place buffer))
+  (advice-add 'ibuffer-insert-filter-group :around #'zen/ibuffer-heading))
 
 ;; Only for its `icon' and `mode+' columns: its mode would replace the formats above.
 (use-package nerd-icons-ibuffer
@@ -272,7 +272,7 @@ makes it read its own output, and Emacs hangs."
   :custom-face
   (nerd-icons-ibuffer-mode-face ((t (:inherit shadow)))))
 
-(defun aw/ibuffer-age (buffer)
+(defun zen/ibuffer-age (buffer)
   "Return how long ago BUFFER was last shown, such as \"5m\"."
   (if-let* ((time (buffer-local-value 'buffer-display-time buffer)))
       (let ((seconds (float-time (time-since time))))
@@ -282,13 +282,13 @@ makes it read its own output, and Emacs hangs."
               (t (format "%dd" (/ seconds 86400)))))
     ""))
 
-(defun aw/ibuffer-place (buffer)
+(defun zen/ibuffer-place (buffer)
   "Return the folder of BUFFER inside its project, or its process status."
   (with-current-buffer buffer
     (if-let* ((file (or buffer-file-name
                         (and (derived-mode-p 'dired-mode) default-directory))))
         (let ((folder (file-name-directory file))
-              (root (aw/project-root-of buffer)))
+              (root (zen/project-root-of buffer)))
           (if (and root (file-in-directory-p folder root))
               (string-remove-prefix "./" (file-relative-name folder root))
             (abbreviate-file-name folder)))
@@ -296,7 +296,7 @@ makes it read its own output, and Emacs hangs."
           (symbol-name (process-status process))
         ""))))
 
-(defun aw/ibuffer-heading (insert name display filter format buffers)
+(defun zen/ibuffer-heading (insert name display filter format buffers)
   "Call INSERT, then dress the title of the group NAME.
 DISPLAY, FILTER, FORMAT and BUFFERS are its other arguments.  The brackets are
 only covered, because Ibuffer relies on the text and its properties."
@@ -321,15 +321,15 @@ only covered, because Ibuffer relies on the text and its properties."
         ;; Space above the title, without a blank line to step over.
         (put-text-property end (1+ end) 'line-height 1.7)))))
 
-(defun aw/ibuffer-group ()
+(defun zen/ibuffer-group ()
   "Group the buffer list by project, then loose files, then the rest."
   (setq ibuffer-filter-groups
         (append
          (mapcar (lambda (root)
                    (cons (abbreviate-file-name (directory-file-name root))
-                         `((predicate . (equal (aw/project-root-of (current-buffer))
+                         `((predicate . (equal (zen/project-root-of (current-buffer))
                                                ,root)))))
-                 (sort (delete-dups (delq nil (mapcar #'aw/project-root-of (buffer-list))))
+                 (sort (delete-dups (delq nil (mapcar #'zen/project-root-of (buffer-list))))
                        #'string<))
          '(("Files" (predicate . (or buffer-file-name (derived-mode-p 'dired-mode))))
            ("Emacs" (predicate . t)))))

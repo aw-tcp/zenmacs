@@ -3,7 +3,7 @@
 An Emacs distribution with modal editing, one leader key and a quiet interface.
 The configuration is literate: every part explains itself.
 
-> Early days: names and layout may still change.
+> Early days: the layout may still change.
 
 ## Requirements
 
@@ -29,9 +29,9 @@ Press `SPC k ?` for the quick start and `SPC k g` to search the keys.
 
 ```elisp
 ;;; user.el -*- lexical-binding: t; -*-
-(setq aw/modules '(prog git org terminal)
-      aw/notes-directory "~/Notes/"
-      aw/spell-languages "en_US")
+(setq zen/modules '(prog git org terminal)
+      zen/notes-directory "~/Notes/"
+      zen/spell-languages "en_US")
 ```
 
 | Module | What it adds |
@@ -56,3 +56,12 @@ Edit the `.org` files in `core/` and `modules/`. Saving one in Zenmacs writes th
 ```sh
 emacs -Q --batch -l tests/check.el
 ```
+
+Everything of Zenmacs starts with `zen/` (commands and settings) or `zen-` (files
+and tests).
+
+## License
+
+Zenmacs is free software: you can redistribute it and modify it under the terms
+of the [GNU General Public License](LICENSE), version 3 or, at your option, any
+later version. It comes with no warranty.

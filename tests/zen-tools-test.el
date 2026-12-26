@@ -1,12 +1,12 @@
-;;; aw-tools-test.el --- Tests for the helper commands -*- lexical-binding: t; -*-
+;;; zen-tools-test.el --- Tests for the helper commands -*- lexical-binding: t; -*-
 
 (require 'ert)
 (require 'cl-lib)
-(require 'aw-tools)
+(require 'zen-tools)
 (require 'dired)
 (require 'which-key)
 
-(ert-deftest aw/zen-mode-restores-local-and-inherited-values ()
+(ert-deftest zen/zen-mode-restores-local-and-inherited-values ()
   (with-temp-buffer
     (setq-local display-line-numbers 'relative header-line-format '("Title")
                 tab-line-format nil olivetti-body-width nil
@@ -20,14 +20,14 @@
                    (when (< arg 0)
                      (kill-local-variable 'olivetti-body-width)
                      (kill-local-variable 'split-window-preferred-function)))))
-        (aw/zen-mode 1)
-        (aw/zen-mode 1)
+        (zen/zen-mode 1)
+        (zen/zen-mode 1)
         (should (bound-and-true-p olivetti-mode))
         (should-not (or mode-line-format header-line-format tab-line-format
                         display-line-numbers global-hl-line-mode hl-line-mode))
         (should (local-variable-p 'global-hl-line-mode))
-        (aw/zen-mode -1)
-        (aw/zen-mode -1))
+        (zen/zen-mode -1)
+        (zen/zen-mode -1))
       (should (equal calls '(-1 1)))
       (should (eq mode-line-format original))
       (dolist (var '(mode-line-format global-hl-line-mode olivetti-mode))
@@ -39,29 +39,29 @@
         (should (local-variable-p var))
         (should-not (symbol-value var))))))
 
-(ert-deftest aw/zen-mode-keeps-active-olivetti ()
+(ert-deftest zen/zen-mode-keeps-active-olivetti ()
   (with-temp-buffer
     (setq-local olivetti-mode t)
     (cl-letf (((symbol-function 'olivetti-mode) (lambda (_) (ert-fail "Olivetti was already on"))))
-      (aw/zen-mode 1)
-      (aw/zen-mode -1)
+      (zen/zen-mode 1)
+      (zen/zen-mode -1)
       (should (bound-and-true-p olivetti-mode)))))
 
-(defvar aw/tools-test--evaluated nil)
+(defvar zen/tools-test--evaluated nil)
 
-(ert-deftest aw/dired-preview-toggles-without-visiting-or-evaluating ()
-  (let* ((dir (make-temp-file "aw-dired" t))
+(ert-deftest zen/dired-preview-toggles-without-visiting-or-evaluating ()
+  (let* ((dir (make-temp-file "zen-dired" t))
          (file (expand-file-name "ação.el" dir))
-         (text ";; -*- mode: emacs-lisp; eval: (setq aw/tools-test--evaluated t) -*-\n;; Ação\n")
-         (enable-local-eval t) (aw/tools-test--evaluated nil) dired preview)
+         (text ";; -*- mode: emacs-lisp; eval: (setq zen/tools-test--evaluated t) -*-\n;; Ação\n")
+         (enable-local-eval t) (zen/tools-test--evaluated nil) dired preview)
     (unwind-protect
         (save-window-excursion
           (with-temp-file file (insert text))
           (switch-to-buffer (setq dired (dired-noselect dir)))
           (should (dired-goto-file file))
-          (aw/dired-preview)
+          (zen/dired-preview)
           (should (eq dired (window-buffer)))
-          (setq preview (cdr aw/dired--preview))
+          (setq preview (cdr zen/dired--preview))
           (should (get-buffer-window preview))
           (with-current-buffer preview
             (should (eq major-mode 'fundamental-mode))
@@ -69,58 +69,58 @@
             (should-not buffer-file-name)
             (should (equal text (buffer-string))))
           (should-not (find-buffer-visiting file))
-          (should-not aw/tools-test--evaluated)
-          (aw/dired-preview)
+          (should-not zen/tools-test--evaluated)
+          (zen/dired-preview)
           (should-not (buffer-live-p preview))
           (should (one-window-p))
-          (aw/dired-preview)
-          (setq preview (cdr aw/dired--preview))
+          (zen/dired-preview)
+          (setq preview (cdr zen/dired--preview))
           (kill-buffer dired)
           (should-not (buffer-live-p preview)))
       (when (buffer-live-p dired) (kill-buffer dired))
       (when (buffer-live-p preview) (kill-buffer preview))
       (delete-directory dir t))))
 
-(ert-deftest aw/dired-preview-bounds-reads-and-rejects-binary-or-directory ()
-  (let ((file (make-temp-file "aw-preview")))
+(ert-deftest zen/dired-preview-bounds-reads-and-rejects-binary-or-directory ()
+  (let ((file (make-temp-file "zen-preview")))
     (unwind-protect
         (progn
           (with-temp-file file (insert (make-string 70000 ?x)))
-          (should (= 65536 (length (aw/dired--preview-text file))))
+          (should (= 65536 (length (zen/dired--preview-text file))))
           (with-temp-file file (insert "abc\0def"))
-          (should-error (aw/dired--preview-text file) :type 'user-error)
-          (should-error (aw/dired--preview-text temporary-file-directory) :type 'user-error))
+          (should-error (zen/dired--preview-text file) :type 'user-error)
+          (should-error (zen/dired--preview-text temporary-file-directory) :type 'user-error))
       (delete-file file))))
 
-(ert-deftest aw/dired-preview-rejects-remote-before-file-access ()
+(ert-deftest zen/dired-preview-rejects-remote-before-file-access ()
   (cl-letf (((symbol-function 'file-remote-p) (lambda (_) t))
             ((symbol-function 'file-regular-p) (lambda (_) (ert-fail "Remote access"))))
-    (should-error (aw/dired--preview-text "/ssh:host:/file") :type 'user-error)))
+    (should-error (zen/dired--preview-text "/ssh:host:/file") :type 'user-error)))
 
-(ert-deftest aw/dired-shortcuts-stay-local ()
-  (should (eq (keymap-lookup dired-mode-map "TAB") #'aw/dired-preview))
-  (should-not (eq (keymap-lookup global-map "TAB") #'aw/dired-preview))
+(ert-deftest zen/dired-shortcuts-stay-local ()
+  (should (eq (keymap-lookup dired-mode-map "TAB") #'zen/dired-preview))
+  (should-not (eq (keymap-lookup global-map "TAB") #'zen/dired-preview))
   (should (eq (keymap-lookup dired-mode-map "C-c +") #'dired-create-empty-file))
   (should (eq (keymap-lookup dired-mode-map "C-c C-r") #'wdired-change-to-wdired-mode))
   (should (eq (keymap-lookup dired-mode-map "-") #'dired-up-directory)))
 
-(defvar aw/debug-map)
+(defvar zen/debug-map)
 
-(ert-deftest aw/debug-menu-shows-and-activates-the-existing-map ()
-  (let ((aw/debug-map (define-keymap "n" #'ignore)) (which-key-mode t) shown)
+(ert-deftest zen/debug-menu-shows-and-activates-the-existing-map ()
+  (let ((zen/debug-map (define-keymap "n" #'ignore)) (which-key-mode t) shown)
     (cl-letf (((symbol-function 'which-key-show-keymap)
                (lambda (map no-paging) (setq shown (list map no-paging)))))
-      (let ((exit (aw/debug-menu)))
+      (let ((exit (zen/debug-menu)))
         (unwind-protect
             (progn
-              (should (equal shown '(aw/debug-map t)))
+              (should (equal shown '(zen/debug-map t)))
               (should (eq (key-binding "n") #'ignore)))
           (funcall exit))))))
 
-(ert-deftest aw/which-key-labels-refreshes-exact-command-titles ()
-  (let ((which-key-replacement-alist nil) (aw/which-key--rule nil))
-    (aw/which-key-labels '((:command dape :title "Debug")))
-    (aw/which-key-labels `((:command dape :title "Start")
+(ert-deftest zen/which-key-labels-refreshes-exact-command-titles ()
+  (let ((which-key-replacement-alist nil) (zen/which-key--rule nil))
+    (zen/which-key-labels '((:command dape :title "Debug")))
+    (zen/which-key-labels `((:command dape :title "Start")
                            (:command ,(lambda () (interactive)) :title "Anonymous")))
     (should (= 1 (length which-key-replacement-alist)))
     (pcase-let ((`((nil . ,pattern) . ,replace) (car which-key-replacement-alist)))
@@ -128,4 +128,4 @@
       (should (string-match-p pattern "dape"))
       (should-not (string-match-p pattern "dape-next")))))
 
-;;; aw-tools-test.el ends here
+;;; zen-tools-test.el ends here

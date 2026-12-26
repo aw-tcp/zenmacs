@@ -8,7 +8,7 @@
       modus-themes-italic-constructs t ; Comments.
       modus-themes-bold-constructs t   ; Keywords.
       modus-themes-headings '((0 . (1.5)) (1 . (1.3)) (2 . (1.15)) (3 . (1.05))))
-(if (not (and aw/palette-file (file-readable-p aw/palette-file)))
+(if (not (and zen/palette-file (file-readable-p zen/palette-file)))
     (load-theme 'modus-vivendi t)
   (condition-case err
       (load-theme 'bark t)
@@ -35,13 +35,13 @@
 (keymap-global-set "C-+" #'text-scale-increase)
 
 ;; C-TAB cycles through windows; C-S-TAB cycles backwards.
-(defun aw/other-window-reverse ()
+(defun zen/other-window-reverse ()
   "Select the previous window."
   (interactive)
   (other-window -1))
 (keymap-global-set "C-<tab>" #'other-window)
-(keymap-global-set "C-S-<tab>" #'aw/other-window-reverse)
-(keymap-global-set "C-S-<iso-lefttab>" #'aw/other-window-reverse)
+(keymap-global-set "C-S-<tab>" #'zen/other-window-reverse)
+(keymap-global-set "C-S-<iso-lefttab>" #'zen/other-window-reverse)
 
 (setq-default indent-tabs-mode nil tab-width 4 fill-column 80)
 (setq delete-by-moving-to-trash t
@@ -165,9 +165,9 @@ frame is a new window: the error stopped the rest of the redisplay hooks."
   (markdown-ts-heading-4 ((t (:inherit outline-4))))
   (markdown-ts-heading-5 ((t (:inherit outline-5))))
   (markdown-ts-heading-6 ((t (:inherit outline-6))))
-  :hook (markdown-ts-mode . aw/markdown-setup)
+  :hook (markdown-ts-mode . zen/markdown-setup)
   :init
-  (defun aw/markdown-setup ()
+  (defun zen/markdown-setup ()
     "Center Markdown files and use a proportional font, as in Org."
     ;; Documentation popups use this mode too, without a file.
     (when buffer-file-name

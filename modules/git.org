@@ -35,7 +35,7 @@ Git.  =SPC v v= opens the status of the repository.  In Magit buffers Meow keeps
 =p= walk, =u= keeps the upper version, =l= the lower, =a= both and =E= opens Ediff.
 
 #+begin_src emacs-lisp
-(defun aw/conflicts ()
+(defun zen/conflicts ()
   "Go to a merge conflict and resolve it with single keys."
   (interactive)
   (require 'smerge-mode)
@@ -77,24 +77,24 @@ Everything in one frame, side by side.  Leaving brings the previous windows back
   :custom
   (ediff-window-setup-function #'ediff-setup-windows-plain)
   (ediff-split-window-function #'split-window-horizontally)
-  :hook (ediff-before-setup . aw/ediff-save-windows)
+  :hook (ediff-before-setup . zen/ediff-save-windows)
   :config
   ;; Late, after Ediff has closed its own buffers.
-  (add-hook 'ediff-quit-hook #'aw/ediff-restore-windows 90)
-  (add-hook 'ediff-suspend-hook #'aw/ediff-restore-windows 90))
+  (add-hook 'ediff-quit-hook #'zen/ediff-restore-windows 90)
+  (add-hook 'ediff-suspend-hook #'zen/ediff-restore-windows 90))
 
-(defvar aw/ediff-windows nil "Windows from before Ediff.")
+(defvar zen/ediff-windows nil "Windows from before Ediff.")
 
-(defun aw/ediff-save-windows ()
+(defun zen/ediff-save-windows ()
   "Remember the windows before Ediff takes the frame."
-  (setq aw/ediff-windows (current-window-configuration)))
+  (setq zen/ediff-windows (current-window-configuration)))
 
-(defun aw/ediff-restore-windows ()
+(defun zen/ediff-restore-windows ()
   "Bring back the windows from before Ediff."
-  (when (and aw/ediff-windows
-             (frame-live-p (window-configuration-frame aw/ediff-windows)))
-    (set-window-configuration aw/ediff-windows))
-  (setq aw/ediff-windows nil))
+  (when (and zen/ediff-windows
+             (frame-live-p (window-configuration-frame zen/ediff-windows)))
+    (set-window-configuration zen/ediff-windows))
+  (setq zen/ediff-windows nil))
 #+end_src
 
 ** Git changes
@@ -113,41 +113,41 @@ and =SPC v [= move between changes, =SPC v *= shows one and =SPC v n= reverts it
   :config
   ;; A slim bar with rounded ends instead of a solid block, and a small
   ;; arrow where lines were deleted.  Colors come from the theme.
-  (defface aw/diff-insert '((t :inherit font-lock-string-face)) "Added lines.")
-  (defface aw/diff-change '((t :inherit font-lock-function-name-face)) "Changed lines.")
-  (defface aw/diff-delete '((t :inherit error)) "Deleted lines.")
+  (defface zen/diff-insert '((t :inherit font-lock-string-face)) "Added lines.")
+  (defface zen/diff-change '((t :inherit font-lock-function-name-face)) "Changed lines.")
+  (defface zen/diff-delete '((t :inherit error)) "Deleted lines.")
 
-  (defun aw/diff-face (type _pos)
+  (defun zen/diff-face (type _pos)
     "Return the fringe face for a change of TYPE."
     (pcase type
-      ('insert 'aw/diff-insert)
-      ('delete 'aw/diff-delete)
-      (_ 'aw/diff-change)))
+      ('insert 'zen/diff-insert)
+      ('delete 'zen/diff-delete)
+      (_ 'zen/diff-change)))
 
-  (defun aw/diff-bitmap (type pos)
+  (defun zen/diff-bitmap (type pos)
     "Return the fringe bitmap for a change of TYPE at POS in its hunk."
-    (cond ((eq type 'delete) 'aw/diff-arrow)
-          ((eq pos 'top) 'aw/diff-top)
-          ((eq pos 'bottom) 'aw/diff-bottom)
-          (t 'aw/diff-bar)))
+    (cond ((eq type 'delete) 'zen/diff-arrow)
+          ((eq pos 'top) 'zen/diff-top)
+          ((eq pos 'bottom) 'zen/diff-bottom)
+          (t 'zen/diff-bar)))
 
   (let* ((bar #b01110000)
          (tip #b00100000)
          ;; Taller than any line; the extra rows are cut off.
          (rows (make-list 98 bar)))
-    (define-fringe-bitmap 'aw/diff-bar (vector bar) nil 8 '(center t))
-    (define-fringe-bitmap 'aw/diff-top (vconcat (list 0 0 tip) rows) nil 8 'top)
-    (define-fringe-bitmap 'aw/diff-bottom (vconcat rows (list tip 0 0)) nil 8 'bottom)
-    (define-fringe-bitmap 'aw/diff-arrow
+    (define-fringe-bitmap 'zen/diff-bar (vector bar) nil 8 '(center t))
+    (define-fringe-bitmap 'zen/diff-top (vconcat (list 0 0 tip) rows) nil 8 'top)
+    (define-fringe-bitmap 'zen/diff-bottom (vconcat rows (list tip 0 0)) nil 8 'bottom)
+    (define-fringe-bitmap 'zen/diff-arrow
       [#b01000000 #b01100000 #b01110000 #b01111000 #b01110000 #b01100000 #b01000000]
       nil 8 'top))
-  (setq diff-hl-fringe-bmp-function #'aw/diff-bitmap
-        diff-hl-fringe-face-function #'aw/diff-face)
+  (setq diff-hl-fringe-bmp-function #'zen/diff-bitmap
+        diff-hl-fringe-face-function #'zen/diff-face)
   (global-diff-hl-mode 1)
   (diff-hl-flydiff-mode 1)
   ;; Commits made outside Emacs do not touch the files, so look again when
   ;; coming back to Emacs.
-  (defun aw/diff-hl-refresh ()
+  (defun zen/diff-hl-refresh ()
     "Update the change marks of the visible files."
     (when (frame-focus-state)
       (dolist (window (window-list))
@@ -156,7 +156,7 @@ and =SPC v [= move between changes, =SPC v *= shows one and =SPC v n= reverts it
                      (not (file-remote-p buffer-file-name)))
             (vc-refresh-state)
             (diff-hl-update))))))
-  (add-function :after after-focus-change-function #'aw/diff-hl-refresh))
+  (add-function :after after-focus-change-function #'zen/diff-hl-refresh))
 #+end_src
 
 ** Keys and issues
@@ -164,7 +164,7 @@ and =SPC v [= move between changes, =SPC v *= shows one and =SPC v n= reverts it
 
 #+begin_src emacs-lisp
 ;; Built-in version control keys stay available; these take priority.
-(defvar-keymap aw/git-map
+(defvar-keymap zen/git-map
   :doc "Version control, with Magit."
   :parent (let ((map (copy-keymap vc-prefix-map)))
             (keymap-unset map "@" t) ; Same command as u.
@@ -179,12 +179,12 @@ and =SPC v [= move between changes, =SPC v *= shows one and =SPC v n= reverts it
   "*" #'diff-hl-show-hunk
   "n" #'diff-hl-revert-hunk
   "S" #'diff-hl-stage-dwim
-  "e" #'aw/conflicts)
+  "e" #'zen/conflicts)
 
 (use-package forge :ensure t :commands forge-dispatch)
 
-(aw/leader-group "v" "version control" aw/git-map)
-(define-keymap :keymap aw/open-map
+(zen/leader-group "v" "version control" zen/git-map)
+(define-keymap :keymap zen/open-map
   "f" #'forge-dispatch)
 (with-eval-after-load 'project
   (add-to-list 'project-switch-commands '(magit-project-status "Git" ?v) t))

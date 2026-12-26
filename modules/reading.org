@@ -11,7 +11,7 @@
 
 ** Reading and tools
 #+begin_src emacs-lisp
-(defun aw/pdf-server ()
+(defun zen/pdf-server ()
   "Find the PDF helper on PATH or in the local build directory."
   (or (executable-find "epdfinfo")
       (let ((local (expand-file-name "var/pdf-tools/epdfinfo" user-emacs-directory)))
@@ -21,7 +21,7 @@
   :ensure t
   :demand t
   :config
-  (when-let* ((server (aw/pdf-server)))
+  (when-let* ((server (zen/pdf-server)))
     (setq pdf-info-epdfinfo-program server)
     (pdf-tools-install-noverify)))
 (use-package nov :ensure t :mode ("\\.epub\\'" . nov-mode))
@@ -35,7 +35,7 @@
 On =SPC o=.
 
 #+begin_src emacs-lisp
-(define-keymap :keymap aw/open-map
+(define-keymap :keymap zen/open-map
   "e" #'elfeed
   "d" #'devdocs-lookup
   "P" #'pomm-start)

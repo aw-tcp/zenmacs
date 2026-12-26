@@ -3,7 +3,7 @@
 
 (setq server-client-instructions nil) ; No "When done with this frame..." message.
 
-(defun aw/restart ()
+(defun zen/restart ()
   "Save and restart Emacs, then open a window once it is back."
   (interactive)
   (save-some-buffers)
@@ -19,16 +19,16 @@
                "-c -n && exit; sleep 0.25; done")))
     (kill-emacs nil t)))
 
-(defun aw/first-frame ()
+(defun zen/first-frame ()
   "Mix the colors again once there is a graphical screen to ask about them.
 Without one, Emacs rounds every color to what a terminal can show."
   (when (display-graphic-p)
-    (remove-hook 'server-after-make-frame-hook #'aw/first-frame)
-    (aw/theme-extras)
-    (aw/pulse-set-colors)))
+    (remove-hook 'server-after-make-frame-hook #'zen/first-frame)
+    (zen/theme-extras)
+    (zen/pulse-set-colors)))
 
 (when (daemonp)
-  (add-hook 'server-after-make-frame-hook #'aw/first-frame)
+  (add-hook 'server-after-make-frame-hook #'zen/first-frame)
   (with-eval-after-load 'dashboard
     ;; Center the dashboard again when the window gets its real size.
     (add-hook 'window-size-change-functions #'dashboard-resize-on-hook 100))
@@ -37,21 +37,21 @@ Without one, Emacs rounds every color to what a terminal can show."
           (dashboard-open)
           (get-buffer dashboard-buffer-name))))
 
-(defvar aw/preload '(org org-agenda magit agent-shell helpful)
+(defvar zen/preload '(org org-agenda magit agent-shell helpful)
   "Packages still to be loaded while the daemon is idle.")
 
-(defun aw/preload-next ()
-  "Load the next package of `aw/preload', then wait for another pause."
-  (when-let* ((library (pop aw/preload)))
+(defun zen/preload-next ()
+  "Load the next package of `zen/preload', then wait for another pause."
+  (when-let* ((library (pop zen/preload)))
     (with-demoted-errors "Preload: %S"
       (let ((inhibit-message t)) (require library nil t)))
-    (when aw/preload
+    (when zen/preload
       (run-with-idle-timer (time-add (or (current-idle-time) 0) 1) nil
-                           #'aw/preload-next))))
+                           #'zen/preload-next))))
 
 (when (daemonp)
   (add-hook 'elpaca-after-init-hook
-            (lambda () (run-with-idle-timer 2 nil #'aw/preload-next))))
+            (lambda () (run-with-idle-timer 2 nil #'zen/preload-next))))
 
 (use-package easysession
   :ensure t
@@ -64,31 +64,31 @@ Without one, Emacs rounds every color to what a terminal can show."
   (easysession-setup-load-session-including-geometry nil) ; The compositor places windows.
   (easysession-frameset-restore-force-current-display (daemonp))
   (easysession-setup-load-predicate
-   (lambda () (and (display-graphic-p) (not (frame-parameter nil 'aw-capture)))))
+   (lambda () (and (display-graphic-p) (not (frame-parameter nil 'zen-capture)))))
   (easysession-exclude-modes '(with-editor-mode org-agenda-mode))
-  :hook (easysession-after-load . aw/session-to-dashboard)
+  :hook (easysession-after-load . zen/session-to-dashboard)
   :init
-  (defvar aw/session-layout nil
+  (defvar zen/session-layout nil
     "Windows of the restored session, kept behind the dashboard.")
 
-  (defun aw/session-to-dashboard ()
+  (defun zen/session-to-dashboard ()
     "Keep the restored windows aside and show the dashboard."
-    (setq aw/session-layout (current-window-configuration))
+    (setq zen/session-layout (current-window-configuration))
     (let ((ignore-window-parameters t))
       (delete-other-windows))
     (dashboard-open))
 
-  (defun aw/session-restore ()
+  (defun zen/session-restore ()
     "Bring back the windows of the last session."
     (interactive)
-    (if (and aw/session-layout
-             (eq (window-configuration-frame aw/session-layout) (selected-frame)))
-        (set-window-configuration aw/session-layout)
+    (if (and zen/session-layout
+             (eq (window-configuration-frame zen/session-layout) (selected-frame)))
+        (set-window-configuration zen/session-layout)
       (user-error "No session to restore in this window")))
   :config
   (easysession-setup))
 
-(defun aw/capturing-p ()
+(defun zen/capturing-p ()
   "Return non-nil while an Org capture into this buffer is unfinished."
   (let ((base (current-buffer)))
     (seq-some (lambda (buffer)
@@ -96,7 +96,7 @@ Without one, Emacs rounds every color to what a terminal can show."
                      (with-current-buffer buffer (bound-and-true-p org-capture-mode))))
               (buffer-list))))
 
-(defun aw/auto-save-p ()
+(defun zen/auto-save-p ()
   "Return non-nil if the current buffer may save itself."
   (and buffer-file-name
        (buffer-modified-p)
@@ -106,30 +106,30 @@ Without one, Emacs rounds every color to what a terminal can show."
        (file-exists-p buffer-file-name)
        (verify-visited-file-modtime)
        (not (buffer-base-buffer))
-       (not (aw/capturing-p))
+       (not (zen/capturing-p))
        (not (bound-and-true-p with-editor-mode))
        (not (string-suffix-p ".gpg" buffer-file-name))
-       (not (aw/config-source-p))))
+       (not (zen/config-source-p))))
 
-(defun aw/auto-save (&rest _)
+(defun zen/auto-save (&rest _)
   "Save the files that changed, without reformatting them."
   (unless (or (active-minibuffer-window) (bound-and-true-p completion-in-region-mode))
     (dolist (buffer (buffer-list))
       (with-current-buffer buffer
-        (when (aw/auto-save-p)
+        (when (zen/auto-save-p)
           (let ((inhibit-message t)
                 (apheleia-format-after-save-in-progress t))
             (with-demoted-errors "Auto save: %S" (save-buffer))))))))
 
-(defun aw/auto-save-on-blur ()
+(defun zen/auto-save-on-blur ()
   "Save when no Emacs window has the focus."
   (unless (seq-some #'frame-focus-state (frame-list))
-    (aw/auto-save)))
+    (zen/auto-save)))
 
-(add-function :after after-focus-change-function #'aw/auto-save-on-blur)
-(add-hook 'window-selection-change-functions #'aw/auto-save)
+(add-function :after after-focus-change-function #'zen/auto-save-on-blur)
+(add-hook 'window-selection-change-functions #'zen/auto-save)
 
-(defun aw/config-source-p ()
+(defun zen/config-source-p ()
   "Return non-nil if this buffer is an Org file of the configuration."
   (and buffer-file-name
        (string-suffix-p ".org" buffer-file-name)
@@ -138,18 +138,18 @@ Without one, Emacs rounds every color to what a terminal can show."
                                  (locate-user-emacs-file folder)))
                  '("core/" "modules/"))))
 
-(defun aw/open-config ()
+(defun zen/open-config ()
   "Open the personal settings."
   (interactive)
-  (make-directory (file-name-directory aw/user-file) t)
-  (find-file aw/user-file))
+  (make-directory (file-name-directory zen/user-file) t)
+  (find-file zen/user-file))
 
-(defun aw/tangle-config ()
+(defun zen/tangle-config ()
   "Write the Lisp of the configuration file just saved."
-  (when (aw/config-source-p)
+  (when (zen/config-source-p)
     (require 'ob-tangle)
     (org-babel-tangle)))
-(add-hook 'after-save-hook #'aw/tangle-config)
+(add-hook 'after-save-hook #'zen/tangle-config)
 
 (use-package org
   :ensure nil

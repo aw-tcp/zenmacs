@@ -27,9 +27,9 @@
   :ensure nil
   :defer t
   :custom
-  (org-directory aw/notes-directory)
-  (org-agenda-files (list aw/notes-directory))
-  (org-default-notes-file (concat aw/notes-directory "inbox.org"))
+  (org-directory zen/notes-directory)
+  (org-agenda-files (list zen/notes-directory))
+  (org-default-notes-file (concat zen/notes-directory "inbox.org"))
   (org-todo-keywords '((sequence "TODO(t)" "NEXT(n)" "WAIT(w@)" "|" "DONE(d)" "DROP(c)")))
   (org-log-done 'time)
   (org-log-into-drawer t)
@@ -60,55 +60,55 @@
                       '(org-agenda-skip-entry-if 'scheduled 'deadline))))
        (todo "WAIT" ((org-agenda-overriding-header "Waiting")))))))
   :hook ((org-capture-mode . meow-insert-mode)
-         (org-capture-after-finalize . aw/capture-close))
+         (org-capture-after-finalize . zen/capture-close))
   :init
-  (make-directory aw/notes-directory t))
+  (make-directory zen/notes-directory t))
 
-(defun aw/agenda ()
+(defun zen/agenda ()
   "Show what there is to do today."
   (interactive)
   (org-agenda nil "d"))
 
-(defun aw/inbox ()
+(defun zen/inbox ()
   "Open the inbox."
   (interactive)
-  (find-file (concat aw/notes-directory "inbox.org")))
+  (find-file (concat zen/notes-directory "inbox.org")))
 
-(defun aw/search-notes ()
+(defun zen/search-notes ()
   "Search the text of the notes."
   (interactive)
-  (consult-ripgrep aw/notes-directory))
+  (consult-ripgrep zen/notes-directory))
 
-(defun aw/capture ()
+(defun zen/capture ()
   "Capture a task in the frame opened by the compositor."
   (interactive)
   (condition-case nil
       (progn
         (org-capture nil "q")
-        (setq aw/quick-capture t)
+        (setq zen/quick-capture t)
         (delete-other-windows)
         (hide-mode-line-mode 1))
     ((error quit) (delete-frame nil t)))
   nil)
 
-(defun aw/capture-close ()
-  "Close the frame made for `aw/capture'."
-  (when (frame-parameter nil 'aw-capture)
-    (set-frame-parameter nil 'aw-capture nil)
+(defun zen/capture-close ()
+  "Close the frame made for `zen/capture'."
+  (when (frame-parameter nil 'zen-capture)
+    (set-frame-parameter nil 'zen-capture nil)
     (delete-frame nil t)))
 
-(defvar-local aw/quick-capture nil
-  "Non-nil in the buffer of a capture made by `aw/capture'.")
+(defvar-local zen/quick-capture nil
+  "Non-nil in the buffer of a capture made by `zen/capture'.")
 
-(defun aw/settle-captures ()
+(defun zen/settle-captures ()
   "Settle quick captures whose window was closed from outside.
 Keep what was written and drop an empty task."
   (dolist (buffer (buffer-list))
     (when (and (buffer-live-p buffer)
-               (buffer-local-value 'aw/quick-capture buffer)
+               (buffer-local-value 'zen/quick-capture buffer)
                (not (get-buffer-window buffer t)))
       (with-current-buffer buffer
-        (setq aw/quick-capture nil)
+        (setq zen/quick-capture nil)
         (with-demoted-errors "Capture: %S"
           (save-window-excursion
             (if (save-excursion
@@ -119,13 +119,13 @@ Keep what was written and drop an empty task."
 
 ;; The frame of a dead terminal is already gone here, so look at the buffers.
 (add-hook 'delete-frame-functions
-          (lambda (_frame) (run-with-timer 0.1 nil #'aw/settle-captures)))
+          (lambda (_frame) (run-with-timer 0.1 nil #'zen/settle-captures)))
 
 (use-package denote
   :ensure t
   :commands (denote-open-or-create denote-link denote-backlinks)
-  :custom (denote-directory (expand-file-name "denote/" aw/notes-directory))
-  :init (make-directory (expand-file-name "denote/" aw/notes-directory) t))
+  :custom (denote-directory (expand-file-name "denote/" zen/notes-directory))
+  :init (make-directory (expand-file-name "denote/" zen/notes-directory) t))
 
 (with-eval-after-load 'org
   (setq org-confirm-babel-evaluate t
@@ -133,7 +133,7 @@ Keep what was written and drop an empty task."
   (org-babel-do-load-languages 'org-babel-load-languages
                                '((emacs-lisp . t) (python . t) (shell . t) (C . t))))
 
-(defun aw/org-docx (output)
+(defun zen/org-docx (output)
   "Convert the saved Org file to OUTPUT without running source blocks."
   (interactive "FWrite DOCX to: ")
   (unless (and (derived-mode-p 'org-mode) buffer-file-name
@@ -147,7 +147,7 @@ Keep what was written and drop an empty task."
                                "-t" "docx" "-o" (expand-file-name output) buffer-file-name))
     (user-error "See *Pandoc* for details")))
 
-(defun aw/appointment (minutes _time _text)
+(defun zen/appointment (minutes _time _text)
   "Show a private reminder MINUTES before an appointment."
   (dolist (m (ensure-list minutes))
     (notifications-notify :title "Org agenda"
@@ -155,15 +155,15 @@ Keep what was written and drop an empty task."
                                   (format "Appointment in %s min" m))
                           :transient t)))
 
-(defun aw/refresh-appointments ()
+(defun zen/refresh-appointments ()
   "Refresh today's appointment list."
   (org-agenda-to-appt t))
 
-(defun aw/agenda-saved ()
+(defun zen/agenda-saved ()
   "Update reminders after saving an agenda file."
   (when (and (derived-mode-p 'org-mode) buffer-file-name
              (not (file-remote-p buffer-file-name)) (org-agenda-file-p))
-    (aw/refresh-appointments)))
+    (zen/refresh-appointments)))
 
 (use-package appt
   :ensure nil
@@ -171,17 +171,17 @@ Keep what was written and drop an empty task."
   :config
   (when (and (getenv "DBUS_SESSION_BUS_ADDRESS") (require 'notifications nil t))
     (setq appt-display-diary nil appt-message-warning-time 10 appt-display-interval 10
-          appt-disp-window-function #'aw/appointment appt-delete-window-function #'ignore)
+          appt-disp-window-function #'zen/appointment appt-delete-window-function #'ignore)
     (appt-activate 1)
-    (aw/refresh-appointments)
-    (add-hook 'after-save-hook #'aw/agenda-saved)
-    (run-at-time "00:01" 86400 #'aw/refresh-appointments)))
+    (zen/refresh-appointments)
+    (add-hook 'after-save-hook #'zen/agenda-saved)
+    (run-at-time "00:01" 86400 #'zen/refresh-appointments)))
 
-(define-keymap :keymap aw/open-map
-  "a" #'aw/agenda
+(define-keymap :keymap zen/open-map
+  "a" #'zen/agenda
   "c" #'org-capture
-  "i" #'aw/inbox
-  "n" #'aw/search-notes
+  "i" #'zen/inbox
+  "n" #'zen/search-notes
   "N" #'denote-open-or-create
   "L" #'denote-link
   "B" #'denote-backlinks)

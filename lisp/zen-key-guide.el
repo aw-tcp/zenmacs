@@ -1,10 +1,10 @@
-;;; aw-key-guide.el --- Guide to the personal shortcuts -*- lexical-binding: t; -*-
+;;; zen-key-guide.el --- Guide to the personal shortcuts -*- lexical-binding: t; -*-
 
 (require 'cl-lib)
 
-(defvar aw/leader-groups)
+(defvar zen/leader-groups)
 
-(defconst aw/key-guide--groups
+(defconst zen/key-guide--groups
   '(("b" . "Buffers") ("d" . "Debugging") ("f" . "Files")
     ("i" . "Insertion and completion") ("j" . "Jumps") ("k" . "Help")
     ("l" . "Language and code") ("n" . "Narrowing")
@@ -15,14 +15,14 @@
 
 ;; Titles describe commands, not slots: a new binding must not inherit the
 ;; previous command's intent.  Keep symbols here even for deferred packages.
-(defconst aw/key-guide--titles
+(defconst zen/key-guide--titles
   '((execute-extended-command . "Run a command by name")
     (agent-shell-pi-start-agent . "Open the Pi agent in Agent Shell")
     (embark-act . "Choose an action for the thing at point")
     (embark-dwim . "Run the default action on the thing at point")
     (popper-toggle . "Show or hide the popup")
     (consult-yank-pop . "Paste from the clipboard history")
-    (aw/layout . "Arrange windows in layout mode")
+    (zen/layout . "Arrange windows in layout mode")
 
     (consult-buffer . "Switch buffer")
     (kill-current-buffer . "Kill buffer")
@@ -39,7 +39,7 @@
     (previous-buffer . "Go to the previous buffer")
     (next-buffer . "Go to the next buffer")
 
-    (aw/debug-menu . "Open the debugger menu")
+    (zen/debug-menu . "Open the debugger menu")
     (dape . "Start debugging")
     (dape-breakpoint-toggle . "Set or remove a breakpoint")
     (dape-breakpoint-remove-all . "Remove every breakpoint")
@@ -80,8 +80,8 @@
     (dired-jump . "Open the folder of this file in Dired")
     (sudo-edit . "Reopen this file as root")
     (consult-dir . "Open a file from a recent folder, project or bookmark")
-    (aw/open-config . "Edit the personal settings")
-    (aw/dired-preview . "Preview the file at point in Dired")
+    (zen/open-config . "Edit the personal settings")
+    (zen/dired-preview . "Preview the file at point in Dired")
 
     (tempel-insert . "Insert a snippet")
     (completion-at-point . "Complete the text at point")
@@ -113,9 +113,9 @@
     (xref-go-back . "Go back after a code jump")
     (xref-go-forward . "Go forward again after going back")
 
-    (aw/key-guide . "Search shortcuts by intent")
-    (aw/getting-started . "Read the Zenmacs quick start")
-    (aw/doctor . "Check tools, grammars and libraries")
+    (zen/key-guide . "Search shortcuts by intent")
+    (zen/getting-started . "Read the Zenmacs quick start")
+    (zen/doctor . "Check tools, grammars and libraries")
     (denote-open-or-create . "Open or create a linked note")
     (denote-link . "Link to a note")
     (denote-backlinks . "Find links to this note")
@@ -123,7 +123,7 @@
     (devdocs-lookup . "Search offline documentation")
     (forge-dispatch . "Manage issues and pull requests")
     (consult-kmacro . "Choose a keyboard macro")
-    (aw/casual . "Show actions for the current mode")
+    (zen/casual . "Show actions for the current mode")
     (calc . "Open the calculator")
     (erc . "Connect to IRC")
     (pomm-start . "Start a focus timer")
@@ -143,7 +143,7 @@
     (eglot-code-action-organize-imports . "Organize the imports")
     (eglot-find-implementation . "Go to the implementation")
     (eglot-find-typeDefinition . "Go to the type definition")
-    (aw/show-doc . "Show documentation at point")
+    (zen/show-doc . "Show documentation at point")
     (eldoc-doc-buffer . "Open the documentation in a buffer")
     (flymake-show-project-diagnostics . "List the problems of the project")
     (flymake-goto-next-error . "Go to the next error")
@@ -160,15 +160,15 @@
     (goto-line-relative . "Go to a line counted from the narrowed start")
     (widen . "Show the whole buffer again")
 
-    (aw/agenda . "Open today's agenda")
+    (zen/agenda . "Open today's agenda")
     (org-capture . "Capture a task or note")
-    (aw/inbox . "Open the notes inbox")
+    (zen/inbox . "Open the notes inbox")
     (mu4e . "Read mail")
     (mu4e-compose-new . "Write a new message")
-    (aw/search-notes . "Search the notes")
+    (zen/search-notes . "Search the notes")
     (ready-player-view-player . "Show or hide the media player")
-    (aw/terminal . "Open the project terminal")
-    (aw/float-terminal . "Show or hide the floating terminal")
+    (zen/terminal . "Open the project terminal")
+    (zen/float-terminal . "Show or hide the floating terminal")
     (ghostel-new . "Create a new terminal")
     (ghostel-list-buffers . "List the open terminals")
     (vundo . "Open the undo tree")
@@ -191,13 +191,13 @@
     (project-vc-dir . "See version control status of the project")
     (project-execute-extended-command . "Run a command by name in the project")
     (project-any-command . "Run the next command in the project")
-    (aw/workspace-open . "Open a project workspace")
-    (aw/workspace-save . "Save the project workspace")
-    (aw/workspace-restore . "Restore the project workspace")
+    (zen/workspace-open . "Open a project workspace")
+    (zen/workspace-save . "Save the project workspace")
+    (zen/workspace-restore . "Restore the project workspace")
 
     (save-buffers-kill-terminal . "Close this Emacs window")
-    (aw/restart . "Restart Emacs")
-    (aw/session-restore . "Restore the windows of the last session")
+    (zen/restart . "Restart Emacs")
+    (zen/session-restore . "Restore the windows of the last session")
     (save-buffers-kill-emacs . "Shut down Emacs completely")
 
     (consult-bookmark . "Go to a bookmark")
@@ -216,7 +216,7 @@
     (consult-outline . "Go to a heading")
     (consult-keep-lines . "Keep only the matching lines")
     (consult-focus-lines . "Temporarily hide lines that do not match")
-    (aw/search-todos . "Find TODO comments in the project")
+    (zen/search-todos . "Find TODO comments in the project")
     (consult-eglot-symbols . "Search project symbols with the language server")
     (query-replace-regexp . "Replace by regexp, confirming each")
 
@@ -238,7 +238,7 @@
     (project-other-tab-command . "Run a project command in another tab")
     (dired-other-tab . "Open a folder in another tab")
 
-    (aw/zen-mode . "Toggle Zen mode")
+    (zen/zen-mode . "Toggle Zen mode")
     (olivetti-mode . "Toggle centered text")
     (variable-pitch-mode . "Toggle the proportional font")
     (indent-bars-mode . "Toggle indentation guides")
@@ -263,7 +263,7 @@
     (diff-hl-show-hunk . "Show the change at point")
     (diff-hl-revert-hunk . "Discard the change at point")
     (diff-hl-stage-dwim . "Stage the change at point")
-    (aw/conflicts . "Resolve the merge conflicts of this file")
+    (zen/conflicts . "Resolve the merge conflicts of this file")
     (vc-edit-next-command . "Edit the next version control command")
     (vc-delete-file . "Delete a versioned file")
     (vc-rename-file . "Rename a versioned file")
@@ -286,8 +286,8 @@
     (vc-dir . "See the version control status of a folder")
     (vc-update-change-log . "Update the change log")
 
-    (aw/alternate-window . "Return to the last window")
-    (aw/other-window-reverse . "Go to the previous window")
+    (zen/alternate-window . "Return to the last window")
+    (zen/other-window-reverse . "Go to the previous window")
     (other-window . "Go to the next window")
     (windmove-left . "Focus the window on the left")
     (windmove-down . "Focus the window below")
@@ -297,26 +297,26 @@
     (windmove-swap-states-down . "Swap with the window below")
     (windmove-swap-states-up . "Swap with the window above")
     (windmove-swap-states-right . "Swap with the window on the right")
-    (aw/window-narrow . "Make the window narrower")
-    (aw/window-widen . "Make the window wider")
-    (aw/window-shorten . "Make the window shorter")
-    (aw/window-heighten . "Make the window taller")
+    (zen/window-narrow . "Make the window narrower")
+    (zen/window-widen . "Make the window wider")
+    (zen/window-shorten . "Make the window shorter")
+    (zen/window-heighten . "Make the window taller")
     (balance-windows . "Balance the window sizes")
     (ace-window . "Choose a window by letter")
     (delete-window . "Close window, keep its buffer")
     (delete-other-windows . "Close the other windows")
     (split-window-below . "Split below and stay")
     (split-window-right . "Split right and stay")
-    (aw/split-below . "Split below and enter the new window")
-    (aw/split-right . "Split right and enter the new window")
+    (zen/split-below . "Split below and enter the new window")
+    (zen/split-right . "Split right and enter the new window")
     (ace-swap-window . "Swap with a window chosen by letter")
     (ace-delete-window . "Close a window chosen by letter")
     (other-frame . "Go to another frame")
     (make-frame-command . "Create a frame")
     (popper-cycle . "Cycle through the popups")
     (popper-toggle-type . "Turn a popup into a window, or back")
-    (aw/winner-undo . "Undo the last window change")
-    (aw/winner-redo . "Redo the window change")
+    (zen/winner-undo . "Undo the last window change")
+    (zen/winner-redo . "Redo the window change")
 
     (jinx-correct . "Correct a word")
     (jinx-correct-all . "Correct every misspelling")
@@ -324,35 +324,35 @@
     (jinx-previous . "Go to the previous misspelling")
     (jinx-languages . "Choose the spelling languages")))
 
-(defun aw/key-guide--title (command)
+(defun zen/key-guide--title (command)
   "Find the intent of COMMAND without calling or loading it."
   (if (symbolp command)
       (let ((name command) seen title)
         (while (and name (symbolp name) (not title) (not (memq name seen)))
           (push name seen)
-          (setq title (alist-get name aw/key-guide--titles)
+          (setq title (alist-get name zen/key-guide--titles)
                 name (symbol-function name)))
         (or title (format "Run the command %s" command)))
     "Run a custom action"))
 
-(defun aw/key-guide--entry (key command group)
+(defun zen/key-guide--entry (key command group)
   "Make a catalog entry for a personal command, not a prefix or macro."
   (when (and command (not (keymapp command))
              (if (symbolp command)
                  (not (or (memq command '(undefined ignore))
                           (string-prefix-p "meow-" (symbol-name command))))
                (and (functionp command) (commandp command))))
-    (list :key key :command command :group group :title (aw/key-guide--title command))))
+    (list :key key :command command :group group :title (zen/key-guide--title command))))
 
-(defun aw/key-guide--map (group)
+(defun zen/key-guide--map (group)
   "Prefer the installed prefix if GROUP has been replaced globally."
   (let ((binding (lookup-key global-map (kbd (concat "C-c " (car group))))))
     (cond ((keymapp binding) binding)
           ((or (null binding) (integerp binding)) (cddr group)))))
 
-(defun aw/key-guide--group-entries (group)
+(defun zen/key-guide--group-entries (group)
   "Read effective one-character bindings, including parents of GROUP."
-  (let ((prefix (car group)) (map (aw/key-guide--map group)) events)
+  (let ((prefix (car group)) (map (zen/key-guide--map group)) events)
     ;; `map-keymap' visits shadowed bindings too.  Look up each event once
     ;; in the child map, which also respects explicitly disabled bindings.
     (when map
@@ -363,30 +363,30 @@
                   map))
     (cl-loop for event in (sort events #'<)
              for key = (vector event)
-             for entry = (aw/key-guide--entry
+             for entry = (zen/key-guide--entry
                           (concat "SPC " prefix " " (key-description key))
                           (lookup-key map key)
-                          (or (cdr (assoc prefix aw/key-guide--groups)) "Personal shortcuts"))
+                          (or (cdr (assoc prefix zen/key-guide--groups)) "Personal shortcuts"))
              when entry collect entry)))
 
-(defun aw/key-catalog ()
+(defun zen/key-catalog ()
   "Return live personal shortcuts as plists with :key, :command, :group and :title.
 Keys use `kbd' syntax, with SPC for the equivalent C-c leader."
   (append
-   (cl-loop for group in (bound-and-true-p aw/leader-groups)
-            append (aw/key-guide--group-entries group))
+   (cl-loop for group in (bound-and-true-p zen/leader-groups)
+            append (zen/key-guide--group-entries group))
    (cl-loop for key in '("C-c SPC" "C-c a" "C-c e" "C-c ." "C-c '" "C-c y")
-            for entry = (aw/key-guide--entry
+            for entry = (zen/key-guide--entry
                          (string-replace "C-c " "SPC " key)
                          (lookup-key global-map (kbd key)) "Direct shortcuts")
             when entry collect entry)))
 
-(defun aw/key-guide--candidate (entry)
+(defun zen/key-guide--candidate (entry)
   "Show ENTRY with its searchable leader alias and mnemonic."
   (let* ((key (plist-get entry :key))
          (command (plist-get entry :command))
          (parts (split-string key))
-         (group (and (cddr parts) (assoc (cadr parts) aw/leader-groups))))
+         (group (and (cddr parts) (assoc (cadr parts) zen/leader-groups))))
     (format "%s  ·  %s%s  ·  %s%s  ·  %s"
             (plist-get entry :title) key
             (if (string-prefix-p "SPC " key) (concat " / C-c " (substring key 4)) "")
@@ -395,16 +395,16 @@ Keys use `kbd' syntax, with SPC for the equivalent C-c leader."
             (if (symbolp command) command "lambda"))))
 
 ;;;###autoload
-(defun aw/key-guide ()
+(defun zen/key-guide ()
   "Search by intent, mnemonic, key or command, and show the key without running it."
   (interactive)
-  (let* ((choices (cl-loop for entry in (aw/key-catalog)
-                           collect (cons (aw/key-guide--candidate entry) (plist-get entry :key))))
+  (let* ((choices (cl-loop for entry in (zen/key-catalog)
+                           collect (cons (zen/key-guide--candidate entry) (plist-get entry :key))))
          (completion-styles (append completion-styles '(substring)))
          (completion-ignore-case t)
          (answer (completing-read "What do you want to do? " choices nil t))
          (choice (assoc answer choices)))
     (when choice (message "%s" (car choice)))))
 
-(provide 'aw-key-guide)
-;;; aw-key-guide.el ends here
+(provide 'zen-key-guide)
+;;; zen-key-guide.el ends here

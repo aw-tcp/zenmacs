@@ -1,4 +1,4 @@
-;;; aw-workspaces.el --- Explicit project tabs -*- lexical-binding: t; -*-
+;;; zen-workspaces.el --- Explicit project tabs -*- lexical-binding: t; -*-
 
 ;; Only visible, local project files in the main window tree are saved.
 ;; Other windows (including Dired and side windows) and missing files drop
@@ -9,13 +9,13 @@
 (require 'project)
 (require 'tab-bar)
 
-(defvar aw/workspace-directory (locate-user-emacs-file "var/workspaces/")
+(defvar zen/workspace-directory (locate-user-emacs-file "var/workspaces/")
   "Directory containing one JSON snapshot per canonical project root.")
 
-(defun aw/workspace--root (&optional directory)
+(defun zen/workspace--root (&optional directory)
   "Use DIRECTORY, the tab's project, or the current buffer's project."
   (let ((dir (or directory
-                 (alist-get 'aw-root (assq 'current-tab (tab-bar-tabs))))))
+                 (alist-get 'zen-root (assq 'current-tab (tab-bar-tabs))))))
     (when (file-remote-p (or dir default-directory))
       (user-error "Choose a local project"))
     (unless dir
@@ -25,18 +25,18 @@
       (user-error "No local project found"))
     (file-name-as-directory (file-truename dir))))
 
-(defun aw/workspace--file (root)
+(defun zen/workspace--file (root)
   (expand-file-name (concat (secure-hash 'sha256 root) ".json")
-                    aw/workspace-directory))
+                    zen/workspace-directory))
 
-(defun aw/workspace--tab-number (root)
+(defun zen/workspace--tab-number (root)
   ;; Display names can collide, even with unrelated, automatically named tabs.
   (when-let* ((index (cl-position root (tab-bar-tabs)
-                                 :key (lambda (tab) (alist-get 'aw-root tab))
+                                 :key (lambda (tab) (alist-get 'zen-root tab))
                                  :test #'equal)))
     (1+ index)))
 
-(defun aw/workspace--mark-tab (root)
+(defun zen/workspace--mark-tab (root)
   (let* ((tabs (tab-bar-tabs))
          (current (assq 'current-tab tabs))
          (names (cl-loop for tab in tabs unless (eq tab current)
@@ -47,12 +47,12 @@
          (n 1))
     (while (member name names)
       (setq name (format "%s<%d>" base (cl-incf n))))
-    (setf (alist-get 'aw-root (cdr current)) root)
+    (setf (alist-get 'zen-root (cdr current)) root)
     (let ((inhibit-message t)) (tab-bar-rename-tab name))))
 
 ;; JSON nodes: [size, path, point, selected] or [size, direction, children].
 ;; Size is the weight in the parent's split, not an absolute requirement.
-(defun aw/workspace--snapshot (window root &optional horizontal)
+(defun zen/workspace--snapshot (window root &optional horizontal)
   (let ((size (window-size window horizontal)))
     (if (window-live-p window)
         (let ((file (buffer-file-name (window-buffer window))))
@@ -64,23 +64,23 @@
              (children
               (cl-loop for child = (window-child window) then (window-next-sibling child)
                        while child
-                       for node = (aw/workspace--snapshot child root right)
+                       for node = (zen/workspace--snapshot child root right)
                        when node collect node)))
         (when children
           (vector size (if right "right" "below") (vconcat children)))))))
 
-(defun aw/workspace-save ()
+(defun zen/workspace-save ()
   "Save the current tab's visible project files, points and splits.
 Claim an unmarked tab for the current project.  Never save buffer contents."
   (interactive)
-  (let* ((root (aw/workspace--root))
-         (number (aw/workspace--tab-number root))
-         (tree (aw/workspace--snapshot (window-main-window) root)))
-    (when (and number (not (alist-get 'aw-root (assq 'current-tab (tab-bar-tabs)))))
+  (let* ((root (zen/workspace--root))
+         (number (zen/workspace--tab-number root))
+         (tree (zen/workspace--snapshot (window-main-window) root)))
+    (when (and number (not (alist-get 'zen-root (assq 'current-tab (tab-bar-tabs)))))
       (user-error "This project is open in another tab"))
     (unless tree (user-error "No file of the project is visible"))
-    (make-directory aw/workspace-directory t)
-    (let* ((file (aw/workspace--file root))
+    (make-directory zen/workspace-directory t)
+    (let* ((file (zen/workspace--file root))
            (temp (make-temp-file file))
            (coding-system-for-write 'no-conversion))
       (unwind-protect
@@ -88,10 +88,10 @@ Claim an unmarked tab for the current project.  Never save buffer contents."
             (write-region (json-serialize (vector 1 root tree)) nil temp nil 'silent)
             (rename-file temp file t))
         (when (file-exists-p temp) (delete-file temp))))
-    (unless number (aw/workspace--mark-tab root))
+    (unless number (zen/workspace--mark-tab root))
     (message "Workspace saved")))
 
-(defun aw/workspace--validate (node root)
+(defun zen/workspace--validate (node root)
   "Validate NODE before visiting any files.  Prune missing files."
   (unless (and (vectorp node) (> (length node) 0)
                (integerp (aref node 0)) (> (aref node 0) 0))
@@ -104,13 +104,13 @@ Claim an unmarked tab for the current project.  Never save buffer contents."
      (when (and (file-regular-p file) (file-readable-p file)) node))
     (`[,size ,(and side (or "right" "below")) ,(and children (pred vectorp))]
      (when-let* ((live (delq nil (mapcar (lambda (child)
-                                          (aw/workspace--validate child root))
+                                          (zen/workspace--validate child root))
                                         children))))
        (vector size side live)))
     (_ (user-error "Invalid layout"))))
 
-(defun aw/workspace--read (root)
-  (let ((file (aw/workspace--file root)))
+(defun zen/workspace--read (root)
+  (let ((file (zen/workspace--file root)))
     (unless (file-readable-p file) (user-error "No workspace saved for this project"))
     (with-temp-buffer
       (set-buffer-multibyte nil)
@@ -118,11 +118,11 @@ Claim an unmarked tab for the current project.  Never save buffer contents."
       (pcase (condition-case nil (json-parse-string (buffer-string))
                (json-parse-error nil))
         (`[1 ,(pred (equal root)) ,tree]
-         (or (aw/workspace--validate tree root)
+         (or (zen/workspace--validate tree root)
              (user-error "None of the saved files is available")))
         (_ (user-error "Invalid workspace"))))))
 
-(defun aw/workspace--display (tree window)
+(defun zen/workspace--display (tree window)
   "Rebuild TREE in WINDOW, returning the window to select, if any."
   (pcase tree
     (`[,_ ,file ,pos ,selected]
@@ -142,18 +142,18 @@ Claim an unmarked tab for the current project.  Never save buffer contents."
                 (size (round (* (window-size window right) weight) total))
                 (next (and children (split-window window (max 1 size)
                                                   (if right 'right 'below)))))
-           (setq selected (or (aw/workspace--display child window) selected)
+           (setq selected (or (zen/workspace--display child window) selected)
                  total (- total weight)
                  window next)))
        selected))))
 
-(defun aw/workspace-restore (&optional directory)
+(defun zen/workspace-restore (&optional directory)
   "Reapply the saved layout for DIRECTORY or the current project.
 Only replace the project's own tab; create one if necessary."
   (interactive)
-  (let* ((root (aw/workspace--root directory))
-         (tree (aw/workspace--read root))
-         (number (aw/workspace--tab-number root))
+  (let* ((root (zen/workspace--root directory))
+         (tree (zen/workspace--read root))
+         (number (zen/workspace--tab-number root))
          (tab-bar-new-tab-choice t)
          (ignore-window-parameters t))
     (if number (tab-bar-select-tab number) (tab-bar-new-tab))
@@ -162,26 +162,26 @@ Only replace the project's own tab; create one if necessary."
           (progn
             (delete-other-windows)
             (set-window-dedicated-p nil nil)
-            (when-let* ((selected (aw/workspace--display tree (selected-window))))
+            (when-let* ((selected (zen/workspace--display tree (selected-window))))
               (select-window selected))
-            (unless number (aw/workspace--mark-tab root))
+            (unless number (zen/workspace--mark-tab root))
             (setq done t))
         (unless done
           (if number (set-window-configuration before) (tab-bar-close-tab)))))
     (message "Workspace restored")))
 
-(defun aw/workspace-open (directory)
+(defun zen/workspace-open (directory)
   "Switch to DIRECTORY's live tab, restore its snapshot, or start in Dired."
   (interactive (list (project-prompt-project-dir "Project: ")))
-  (let* ((root (aw/workspace--root directory))
-         (number (aw/workspace--tab-number root)))
+  (let* ((root (zen/workspace--root directory))
+         (number (zen/workspace--tab-number root)))
     (cond
      (number (tab-bar-select-tab number))
-     ((file-exists-p (aw/workspace--file root)) (aw/workspace-restore root))
+     ((file-exists-p (zen/workspace--file root)) (zen/workspace-restore root))
      (t (let* ((buffer (dired-noselect root))
                (tab-bar-new-tab-choice (lambda () buffer)))
           (tab-bar-new-tab)
-          (aw/workspace--mark-tab root))))))
+          (zen/workspace--mark-tab root))))))
 
-(provide 'aw-workspaces)
-;;; aw-workspaces.el ends here
+(provide 'zen-workspaces)
+;;; zen-workspaces.el ends here

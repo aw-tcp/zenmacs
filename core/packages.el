@@ -7,7 +7,7 @@
 (defvar elpaca-sources-directory (expand-file-name "sources/" elpaca-directory))
 ;; The lock file only covers what Elpaca installs, so its own commit is read here.
 ;; A commit that is not the newest needs the full history, hence no depth.
-(defvar aw/elpaca-ref
+(defvar zen/elpaca-ref
   (let ((lock (locate-user-emacs-file "elpaca.lock")))
     (when (file-readable-p lock)
       (with-temp-buffer
@@ -16,7 +16,7 @@
           (plist-get (plist-get entry :recipe) :ref)))))
   "Commit of Elpaca in the lock file.")
 (defvar elpaca-order `(elpaca :repo "https://github.com/progfolio/elpaca.git"
-                              :ref ,aw/elpaca-ref :depth nil :inherit ignore
+                              :ref ,zen/elpaca-ref :depth nil :inherit ignore
                               :files (:defaults "elpaca-test.el" (:exclude "extensions"))
                               :build (:not elpaca-activate)))
 (let* ((repo  (expand-file-name "elpaca/" elpaca-sources-directory))
@@ -56,7 +56,7 @@
 
 (setq elpaca-lock-file (locate-user-emacs-file "elpaca.lock"))
 
-(defun aw/lock-packages ()
+(defun zen/lock-packages ()
   "Record the commit of every package, to be committed with the configuration."
   (interactive)
   (elpaca-write-lock-file elpaca-lock-file))

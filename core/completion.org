@@ -62,19 +62,19 @@ Keywords: `:on' in M-x lists only the enabled modes (see
   :config
   ;; In Corfu, a single short term only matches prefixes: less noise, more
   ;; speed.  With 4 letters or several terms it matches anywhere again.
-  (defun aw/orderless-short-prefix (component index total)
+  (defun zen/orderless-short-prefix (component index total)
     "Match COMPONENT as a prefix if short and alone (INDEX, TOTAL)."
     (and (= index 0) (= total 1) (length< component 4)
          (cons #'orderless-literal-prefix component)))
-  (orderless-define-completion-style aw/orderless-corfu
+  (orderless-define-completion-style zen/orderless-corfu
     "Orderless for automatic completion."
-    (orderless-style-dispatchers '(aw/orderless-short-prefix orderless-affix-dispatch))
+    (orderless-style-dispatchers '(zen/orderless-short-prefix orderless-affix-dispatch))
     (orderless-matching-styles '(orderless-literal orderless-regexp)))
-  (defun aw/corfu-completion-styles ()
+  (defun zen/corfu-completion-styles ()
     "Use the Orderless style tuned for Corfu, including with Eglot."
-    (setq-local completion-styles '(aw/orderless-corfu basic)
+    (setq-local completion-styles '(zen/orderless-corfu basic)
                 completion-category-defaults nil))
-  (add-hook 'corfu-mode-hook #'aw/corfu-completion-styles))
+  (add-hook 'corfu-mode-hook #'zen/corfu-completion-styles))
 #+end_src
 
 ** Marginalia
@@ -195,14 +195,14 @@ org-mode
   :custom
   (tempel-path (locate-user-emacs-file "templates.eld"))
   :config
-  (defun aw/tempel-setup ()
+  (defun zen/tempel-setup ()
     "Offer the snippet whose name was just typed before other candidates."
     (setq-local completion-at-point-functions
                 (cons #'tempel-expand
                       (remq #'tempel-expand completion-at-point-functions))))
   (dolist (hook '(conf-mode-hook prog-mode-hook text-mode-hook
                   eglot-managed-mode-hook))
-    (add-hook hook #'aw/tempel-setup)))
+    (add-hook hook #'zen/tempel-setup)))
 
 (use-package tempel-collection
   :ensure t
@@ -215,20 +215,20 @@ Portuguese and English spelling; SPC z z or M-$ corrects.  Only documents are
 checked: code, configuration and markup data derived from =text-mode= are not.
 
 #+begin_src emacs-lisp
-(defvar aw/jinx-excluded-modes
+(defvar zen/jinx-excluded-modes
   '(yaml-ts-mode yaml-mode toml-ts-mode sgml-mode html-ts-mode nxml-mode)
   "Modes derived from `text-mode' that are not documents.")
 
-(defun aw/jinx-maybe ()
+(defun zen/jinx-maybe ()
   "Check spelling unless the buffer is code or data."
-  (unless (derived-mode-p aw/jinx-excluded-modes)
+  (unless (derived-mode-p zen/jinx-excluded-modes)
     (jinx-mode 1)))
 
 (use-package jinx
   :ensure t
   :custom
-  (jinx-languages aw/spell-languages)
+  (jinx-languages zen/spell-languages)
   :bind ("M-$" . jinx-correct)
   :commands (jinx-next jinx-previous) ; The package autoloads neither.
-  :hook (text-mode . aw/jinx-maybe))
+  :hook (text-mode . zen/jinx-maybe))
 #+end_src

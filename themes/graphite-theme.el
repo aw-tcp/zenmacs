@@ -6,7 +6,7 @@
 ;; matching roles in Modus.  No mode or package is enabled here.
 (defconst graphite-palette
   (let* ((data (with-temp-buffer
-                 (insert-file-contents aw/palette-file)
+                 (insert-file-contents zen/palette-file)
                  (json-parse-buffer :object-type 'alist)))
          (roles (alist-get 'roles data))
          (ansi (alist-get 'ansi data))
