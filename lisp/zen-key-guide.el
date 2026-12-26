@@ -29,6 +29,11 @@
     (popper-toggle . "Show or hide the popup")
     (consult-yank-pop . "Paste from the clipboard history")
     (zen/layout . "Arrange windows in layout mode")
+    (window-layout-rotate-clockwise . "Turn the window layout clockwise")
+    (window-layout-transpose . "Swap rows and columns of windows")
+    (window-layout-flip-leftright . "Mirror the windows sideways")
+    (window-layout-flip-topdown . "Mirror the windows upside down")
+    (rotate-windows . "Send each buffer to the next window")
 
     (consult-buffer . "Switch buffer")
     (kill-current-buffer . "Kill buffer")

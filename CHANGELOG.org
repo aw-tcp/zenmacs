@@ -3,6 +3,7 @@
 * Unreleased
 - =SPC k t= starts a guided tour: a panel says what to try and moves on by itself.
 - =SPC q U= undoes the last update.
+- =SPC w R=, =t=, =m=, =M= and =o= turn, transpose, mirror and rotate the windows.
 
 * 0.1.0 (2026-12-26)
 The first version.

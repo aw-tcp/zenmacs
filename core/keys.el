@@ -103,7 +103,28 @@
   ">" #'zen/window-widen
   "-" #'zen/window-shorten
   "+" #'zen/window-heighten
-  "=" #'balance-windows)
+  "=" #'balance-windows
+  "R" #'window-layout-rotate-clockwise
+  "t" #'window-layout-transpose
+  "m" #'window-layout-flip-leftright
+  "M" #'window-layout-flip-topdown
+  "o" #'rotate-windows)
+
+(defun zen/rearrange-windows (command &rest args)
+  "Call COMMAND with ARGS, which rebuilds the windows, even with centered text.
+Olivetti gives its windows a function of its own to split them.  Emacs 31 passes
+one argument more, which it drops, and the command stopped halfway with a window
+closed.  After any error the windows return to how they were."
+  (let ((before (current-window-configuration))
+        (ignore-window-parameters t)
+        done)
+    (unwind-protect
+        (prog1 (apply command args) (setq done t))
+      (unless done (set-window-configuration before)))))
+(dolist (command '(window-layout-rotate-clockwise window-layout-transpose
+                   window-layout-flip-leftright window-layout-flip-topdown
+                   rotate-windows))
+  (advice-add command :around #'zen/rearrange-windows))
 
 (defvar-keymap zen/window-map
   :doc "Windows.  Letters focus new splits, numbers keep focus."
@@ -140,7 +161,7 @@ Closing a pane exits immediately and never kills its buffer."
    (lambda ()
      (eq this-command (lookup-key zen/window-motion-map (this-command-keys-vector))))
    nil
-   "Windows: hjkl move · HJKL swap · <> width · -+ height · = balance · sv split · 0 close · q exit"
+   "Windows: hjkl move · HJKL swap · <> width · -+ height · = balance · R turn · t transpose · mM mirror · o rotate · sv split · 0 close · q exit"
    6))
 
 (defvar-keymap zen/tab-map

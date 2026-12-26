@@ -125,6 +125,48 @@
       (should (= (count-windows) 1))
       (should (buffer-live-p buffer)))))
 
+(ert-deftest zen-bindings-whole-layout ()
+  (save-window-excursion
+    (delete-other-windows)
+    (switch-to-buffer (get-buffer-create "zen-a"))
+    (split-window-right)
+    (set-window-buffer (next-window) (get-buffer-create "zen-b"))
+    (let ((beside (lambda (side) (when-let* ((window (window-in-direction side (get-buffer-window "zen-a"))))
+                                   (buffer-name (window-buffer window))))))
+      (unwind-protect
+          (progn
+            (should (equal "zen-b" (funcall beside 'right)))
+            (execute-kbd-macro (kbd "C-c w m"))
+            (should (equal "zen-b" (funcall beside 'left)))
+            (execute-kbd-macro (kbd "C-c w t"))
+            (should-not (or (funcall beside 'left) (funcall beside 'right)))
+            ;; In the layer, one after the other.
+            (execute-kbd-macro (kbd "C-c w . t m q"))
+            (should (equal "zen-b" (funcall beside 'right))))
+        (kill-buffer "zen-a") (kill-buffer "zen-b")))))
+
+(ert-deftest zen-layout-works-with-centered-text ()
+  ;; Olivetti splits windows with a function of four arguments, one too few.
+  (save-window-excursion
+    (delete-other-windows)
+    (split-window-below)
+    (let ((windows (window-list)))
+      (unwind-protect
+          (progn
+            (dolist (window windows)
+              (set-window-parameter window 'split-window
+                                    (lambda (&optional window size side pixelwise)
+                                      (split-window window size side pixelwise))))
+            (window-layout-transpose)
+            (should (= 2 (count-windows)))
+            (should (window-in-direction 'right (frame-first-window)))
+            ;; Any error leaves the windows alone.
+            (should-error (zen/rearrange-windows
+                           (lambda () (delete-other-windows) (error "Stop"))))
+            (should (= 2 (count-windows))))
+        (dolist (window (append windows (window-list)))
+          (set-window-parameter window 'split-window nil))))))
+
 (ert-deftest zen-tangle-reproducible ()
   (let ((default-directory (file-name-as-directory (make-temp-file "emacs-tangle-" t))))
     (unwind-protect
