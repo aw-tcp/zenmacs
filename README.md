@@ -27,7 +27,7 @@ Nerd Font icons. `SPC k d` lists what is missing.
 It does not touch your current configuration:
 
 ```sh
-git clone <repository> ~/zenmacs
+git clone https://github.com/aw-tcp/zenmacs.git ~/zenmacs
 emacs --init-directory ~/zenmacs
 ```
 
