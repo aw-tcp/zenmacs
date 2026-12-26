@@ -71,7 +71,8 @@ in a separate clone. CI (`.github/workflows/check.yml`) runs it and then `check.
 - Object, then action: `SPC w d`. The same action keeps the same letter in every group.
 - Each command has a single key in the leader. A test enforces it, aliases included.
 - A new command gets a title in `lisp/zen-key-guide.el`; Which-Key shows it too.
-- Every `=SPC …=` in `README.org` must exist. A test presses them.
+- Every `=SPC …=` in `README.org` must exist. A test presses them, and the ones of the tour
+  in `lisp/zen-tutor.el`.
 
 ## Style
 

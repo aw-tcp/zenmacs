@@ -188,6 +188,7 @@ Closing a pane exits immediately and never kills its buffer."
   "g" #'zen/key-guide
   "d" #'zen/doctor
   "?" #'zen/getting-started
+  "t" #'zen/tutor
   "k" #'helpful-key
   "f" #'helpful-callable
   "v" #'helpful-variable
@@ -297,6 +298,7 @@ above with `define-keymap'.  A module left out leaves no dead keys."
 (require 'zen-tools (locate-user-emacs-file "lisp/zen-tools.el"))
 (dolist (command '(zen/workspace-open zen/workspace-save zen/workspace-restore))
   (autoload command (locate-user-emacs-file "lisp/zen-workspaces.el") nil t))
+(autoload 'zen/tutor (locate-user-emacs-file "lisp/zen-tutor.el") nil t)
 
 (defun zen/refresh-key-labels ()
   "Give Which-Key the titles of the shortcut guide."

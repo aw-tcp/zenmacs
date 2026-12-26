@@ -122,6 +122,7 @@
 
     (zen/key-guide . "Search shortcuts by intent")
     (zen/getting-started . "Read the Zenmacs quick start")
+    (zen/tutor . "Take the guided tour")
     (zen/doctor . "Check tools, grammars and libraries")
     (denote-open-or-create . "Open or create a linked note")
     (denote-link . "Link to a note")

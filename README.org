@@ -31,7 +31,11 @@ git clone https://github.com/aw-tcp/zenmacs.git ~/zenmacs
 emacs --init-directory ~/zenmacs
 #+end_src
 
-The first start downloads the packages, at the commits in =elpaca.lock=.
+The first start downloads the packages, at the commits in =elpaca.lock=.  Then press
+=SPC k t= for a guided tour: a panel says what to try, on a practice project, and moves on
+by itself.
+
+[[file:docs/tour.png]]
 
 * Keys
 Zenmacs edits with [[https://github.com/meow-edit/meow][Meow]]: =i= types, =ESC= goes back to moving.  Then =SPC= is the
@@ -40,6 +44,7 @@ second an action.  Stop halfway and a menu shows the rest.
 
 | Key                 | Action                                  |
 |---------------------+-----------------------------------------|
+| =SPC k t=           | Take the guided tour                    |
 | =SPC k ?=           | Read the quick start                    |
 | =SPC k g=           | Search the keys by what they do         |
 | =SPC SPC=           | Run any command                         |

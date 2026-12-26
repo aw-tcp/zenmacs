@@ -225,6 +225,9 @@
   :custom
   (auto-dim-other-buffers-dim-on-focus-out nil)
   (auto-dim-other-buffers-dim-on-switch-to-minibuffer nil)
+  ;; The tour is read from another window.
+  (auto-dim-other-buffers-never-dim-buffer-functions
+   (list (lambda (buffer) (equal (buffer-name buffer) "*Zenmacs tutor*"))))
   :config
   (auto-dim-other-buffers-mode 1))
 
@@ -654,7 +657,9 @@ it would redraw the window forever."
                      (list (nerd-icons-octicon icon) title help
                            (lambda (&rest _) (call-interactively command))
                            'dashboard-navigator "" "   ")))
-                 `(("nf-oct-file" "Open" "Find a file" find-file)
+                 `(,@(unless (file-exists-p (locate-user-emacs-file "var/tutor-done"))
+                       '(("nf-oct-mortar_board" "Tour" "Learn Zenmacs in ten minutes" zen/tutor)))
+                   ("nf-oct-file" "Open" "Find a file" find-file)
                    ("nf-oct-rocket" "Projects" "Choose a project" project-switch-project)
                    ,@(when (fboundp 'zen/agenda)
                        '(("nf-oct-calendar" "Agenda" "Open the agenda" zen/agenda)))
