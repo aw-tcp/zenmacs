@@ -1,0 +1,81 @@
+# Zenmacs
+
+An Emacs 31+ distribution: Meow for modal editing, one leader key, literate Org files.
+`README.org` is for users; this file is for agents that change the code.
+
+## Commands
+
+Run them in the root, in this order after a change:
+
+```sh
+emacs -Q --batch -l tests/tangle.el   # Write every .el from its .org.
+emacs -Q --batch -l tests/check.el    # All the tests; there is no filter for one.
+```
+
+`check.el` never downloads. It uses the packages already built in
+`~/.config/emacs/elpaca/builds/`, or in the `elpaca/` of the folder named by
+`ZENMACS_PACKAGES`.
+
+`sh tests/install.sh` installs whatever is missing at the commits in `elpaca.lock`,
+starts a daemon and checks it. It writes `elpaca/` and `var/` in the root, so run it
+in a separate clone. CI (`.github/workflows/check.yml`) runs it and then `check.el`.
+
+## This folder may be a live configuration
+
+`~/.config/emacs` can be a link to it, with an Emacs running from here.
+
+- Do not start another Emacs on this folder to try something: both would write the
+  same history and session in `var/`. Copy the folder and use `--init-directory`.
+- Never restart or kill the user's daemon. You may be running inside it.
+- Leave the ignored files alone (`var/`, `elpaca/`, `bookmarks.eld`, `agent-shell/`…):
+  they are the user's state, not build output.
+- A change only takes effect after a restart. Say so instead of claiming it is active.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `init.el` | Written by hand. Loads `core/`, then the modules in `zen/modules`, then `core/session` |
+| `core/*.org`, `modules/*.org` | The source. Each writes the `.el` of the same name |
+| `early-init.el`, `banner.txt`, `templates.eld` | Generated from `core/startup`, `core/appearance` and `core/completion` |
+| `lisp/zen-*.el` | Longer code, written by hand |
+| `themes/bark-theme.el` | Takes its colors from the JSON in `zen/palette-file` |
+| `tests/zen-*-test.el` | Loaded by `check.el` |
+
+## Rules
+
+- **Edit the `.org`, never the generated `.el`**, and commit both. A test compares them.
+- **Nothing personal.** The repository is public. Accounts, folders and languages go in
+  `~/.config/zenmacs/user.el`. A new setting is a `defvar` with a neutral default under
+  "Personal settings" in `core/startup.org`, which loads before everything else.
+- **The core does not depend on modules.** A module adds its own keys, with
+  `define-keymap :keymap zen/open-map …` or `zen/leader-group`, so that leaving it out
+  leaves no dead keys. In the core, guard optional commands with `fboundp`.
+- A new module also goes in `zen-test/modules` in `tests/check.el`, in the table of
+  `README.org` and, if it is on by default, in `zen/modules`.
+- Names start with `zen/` (commands and settings) or `zen-` (files, features and tests).
+  `aw-keys`, `aw-scope` and `aw-leading-char-face` belong to ace-window: do not rename them.
+- State goes in `var/`, through `locate-user-emacs-file`.
+- Prefer what Emacs already has to a new package. After adding or updating one, the user
+  runs `M-x zen/lock-packages` to write `elpaca.lock`; do not edit it by hand.
+
+## Keys
+
+- Object, then action: `SPC w d`. The same action keeps the same letter in every group.
+- Each command has a single key in the leader. A test enforces it, aliases included.
+- A new command gets a title in `lisp/zen-key-guide.el`; Which-Key shows it too.
+- Every `=SPC …=` in `README.org` must exist. A test presses them.
+
+## Style
+
+- Everything is in English: code, comments, messages, documentation and commits.
+- Comments say why, not what, in short sentences. The prose of the Org files explains the
+  choice to someone reading the configuration for the first time.
+- Commits are one short sentence about the result, such as "Bark colors by default".
+- A bug that froze or broke Emacs gets a test with the reason in a comment.
+
+## What the tests do not see
+
+They run without a screen. For anything visual, say it was not checked, or look at it in a
+real frame. A daemon loads files before it has one, so colors and `display-graphic-p` may
+be wrong at load time; `zen/first-frame` in `core/session.org` handles that.
