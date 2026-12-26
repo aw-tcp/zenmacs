@@ -1,0 +1,126 @@
+#+title: Zenmacs
+
+[[https://github.com/aw-tcp/zenmacs/actions/workflows/check.yml][https://github.com/aw-tcp/zenmacs/actions/workflows/check.yml/badge.svg]]
+
+An Emacs distribution with modal editing, one leader key and a quiet interface.
+The configuration is literate: every part explains itself.
+
+#+begin_quote
+Early days: the layout may still change.
+#+end_quote
+
+[[file:docs/dashboard.png]]
+
+* Requirements
+- Emacs 31 or later, with tree-sitter and SQLite
+- Git, a C compiler, =rg= and =fd=
+- Enchant and its headers, for the spelling
+- The fonts Iosevka, Iosevka Aile and Symbols Nerd Font Mono
+
+* Try it
+It does not touch your current configuration:
+
+#+begin_src sh
+git clone https://github.com/aw-tcp/zenmacs.git ~/zenmacs
+emacs --init-directory ~/zenmacs
+#+end_src
+
+The first start downloads the packages, at the commits in =elpaca.lock=.
+
+* Keys
+Zenmacs edits with [[https://github.com/meow-edit/meow][Meow]]: =i= types, =ESC= goes back to moving.  Then =SPC= is the
+leader, and =C-c= does the same while typing.  The first letter picks an object, the
+second an action.  Stop halfway and a menu shows the rest.
+
+| Key                 | Action                                  |
+|---------------------+-----------------------------------------|
+| =SPC k ?=           | Read the quick start                    |
+| =SPC k g=           | Search the keys by what they do         |
+| =SPC SPC=           | Run any command                         |
+| =SPC f f=, =SPC f r=  | Open a file, a recent file              |
+| =SPC b b=           | Switch buffer                           |
+| =SPC p p=           | Switch project                          |
+| =SPC s s=, =SPC s l=  | Search the project, the buffer          |
+| =SPC j d=           | Go to the definition                    |
+| =SPC l a=, =SPC l r=  | Fix the code at point, rename a symbol  |
+| =SPC v v=           | Git status                              |
+| =SPC w v=, =SPC w s=  | Split right, below                      |
+| =SPC o t=, =SPC o a=  | Terminal, agenda                        |
+| =SPC q r=           | Restart Emacs                           |
+
+* Pictures
+Code beside Magit:
+
+[[file:docs/git.png]]
+
+Notes in Org:
+
+[[file:docs/org.png]]
+
+The colors are [[https://github.com/if-not-nil/bark][Bark]], prod. if-not-nil.  They come from =themes/bark.json=; set
+=zen/palette-file= to another file of that shape to follow your desktop, or to =nil=
+for Modus Vivendi.  The transparency depends on the compositor.
+
+* Make it yours
+=SPC f c= opens =~/.config/zenmacs/user.el=, which stays out of this repository:
+
+#+begin_src emacs-lisp
+;;; user.el -*- lexical-binding: t; -*-
+(setq zen/modules '(prog git org terminal)
+      zen/notes-directory "~/Notes/"
+      zen/spell-languages "en_US")
+#+end_src
+
+| Module     | What it adds                                        |
+|------------+-----------------------------------------------------|
+| =prog=     | Language servers, debugger, formatting, diagnostics |
+| =git=      | Magit, Forge, changes in the fringe, conflicts      |
+| =org=      | Tasks, agenda, linked notes, export                 |
+| =reading=  | PDF, EPUB, feeds, offline manuals                   |
+| =terminal= | Ghostel, per project or floating                    |
+| =media=    | Audio and video player                              |
+| =agent=    | Coding agents in Agent Shell                        |
+| =mail=     | mu4e; off by default, needs an account              |
+
+A module left out leaves no dead keys.  Every variable is described in
+[[file:core/startup.org][core/startup.org]], under "Personal settings".
+
+* Update
+#+begin_src sh
+cd ~/zenmacs
+git pull
+#+end_src
+
+Then restart.  If =elpaca.lock= changed, delete the =elpaca= folder first: the
+packages install again, at the new commits.  Your settings, history and sessions are
+kept elsewhere and stay.
+
+* Problems
+- Something is missing :: =SPC k d= lists the programs, grammars and libraries that
+  Zenmacs looks for.
+- Boxes instead of icons :: Run =M-x nerd-icons-install-fonts= and restart.
+- The text looks wrong :: Install Iosevka and Iosevka Aile.
+- Forge reports no EmacSQL back-end :: Emacs was built without SQLite.  Check with
+  =M-: (sqlite-available-p)=.
+- A package failed to install :: =M-x elpaca-log= shows why.
+- Is it Zenmacs or my settings? :: Start with =XDG_CONFIG_HOME=/tmp/none= before
+  =emacs=, which skips your =user.el=.
+
+* Change the code
+Edit the =.org= files in =core/= and =modules/=.  Saving one in Zenmacs writes the
+=.el= next to it; so does =emacs -Q --batch -l tests/tangle.el=.
+
+#+begin_src sh
+emacs -Q --batch -l tests/check.el   # Keys, tools and generated files.
+sh tests/install.sh                  # Install from nothing and start.
+#+end_src
+
+Everything of Zenmacs starts with =zen/= (commands and settings) or =zen-= (files and
+tests).
+
+* License
+Zenmacs is free software: you can redistribute it and modify it under the terms of
+the [[file:LICENSE][GNU General Public License]], version 3 or, at your option, any later version.  It
+comes with no warranty.
+
+The Bark colors keep [[file:themes/bark.LICENSE][their own license]].
