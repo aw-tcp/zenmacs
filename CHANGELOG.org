@@ -10,4 +10,5 @@ The first version.
 - Fonts, opacity and window borders are settings, and a missing font has a replacement.
 - =SPC q u= updates Zenmacs, and only the packages that changed.
 - The Bark colors by default, or the ones of your desktop.
+- The first window no longer closes by itself after a restart with every window closed.
 - Engagements with scope, findings and report, whose files leave no copies elsewhere.

@@ -37,13 +37,22 @@ started somewhere else, which can read any file that you can.
 (defun zen/private-setup ()
   "Keep the contents of a private file out of the state of Emacs."
   (when (and buffer-file-name (zen/private-p buffer-file-name))
-    (setq-local backup-inhibited t
-                org-element-cache-persistent nil)
+    (setq-local backup-inhibited t)
     (auto-save-mode -1)))
 ;; Early, before the undo history is read.
 (add-hook 'find-file-hook #'zen/private-setup -90)
-;; Org turns its cache on with the mode, before `find-file-hook'.
-(add-hook 'org-mode-hook #'zen/private-setup -90)
+
+;; Org writes the outline of each file to ~/.cache.  Its own option is read outside
+;; the buffer when it writes, so a local value does nothing: never register the file.
+(with-eval-after-load 'org-persist
+  (define-advice org-persist-register (:before-until (_container &optional associated &rest _)
+                                                     private)
+    "Do not cache private files."
+    (when-let* ((file (cond ((bufferp associated) (buffer-file-name (or (buffer-base-buffer associated)
+                                                                        associated)))
+                            ((stringp associated) associated)
+                            ((plist-get associated :file)))))
+      (zen/private-p file))))
 
 (add-to-list 'recentf-exclude #'zen/private-p)
 (with-eval-after-load 'undo-fu-session
@@ -52,6 +61,11 @@ started somewhere else, which can read any file that you can.
 (define-advice save-place-to-alist (:before-until (&rest _) private)
   "Do not remember the place in private files."
   (and buffer-file-name (zen/private-p buffer-file-name)))
+
+(with-eval-after-load 'project
+  (define-advice project-remember-project (:before-until (project &rest _) private)
+    "Do not list private folders among the projects; SPC S o does."
+    (zen/private-p (project-root project))))
 
 (defun zen/public-buffers (&rest args)
   "Return the buffers outside private folders, for the session.

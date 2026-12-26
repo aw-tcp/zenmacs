@@ -8,7 +8,9 @@
   (interactive)
   (save-some-buffers)
   (when (yes-or-no-p "Restart Emacs? ")
-    (when (bound-and-true-p easysession--session-loaded) (easysession-save))
+    (when (and (bound-and-true-p easysession--session-loaded)
+               (zen/session-worth-saving-p))
+      (easysession-save))
     (when (daemonp)
       ;; Runs outside Emacs and waits for the new server to answer.
       (call-process
@@ -63,6 +65,10 @@ Without one, Emacs rounds every color to what a terminal can show."
   (easysession-save-mode-lighter nil)
   (easysession-setup-load-session-including-geometry nil) ; The compositor places windows.
   (easysession-frameset-restore-force-current-display (daemonp))
+  ;; With every window closed the daemon saved a session without any, and restoring it
+  ;; deleted the first window opened.  Neither save such a session nor delete windows.
+  (easysession-save-mode-predicate #'zen/session-worth-saving-p)
+  (easysession-frameset-restore-cleanup-frames nil)
   (easysession-setup-load-predicate
    (lambda () (and (display-graphic-p) (not (frame-parameter nil 'zen-capture)))))
   (easysession-exclude-modes '(with-editor-mode org-agenda-mode))
@@ -70,6 +76,10 @@ Without one, Emacs rounds every color to what a terminal can show."
   :init
   (defvar zen/session-layout nil
     "Windows of the restored session, kept behind the dashboard.")
+
+  (defun zen/session-worth-saving-p ()
+    "Return non-nil unless this is a daemon without windows."
+    (or (not (daemonp)) (seq-some #'display-graphic-p (frame-list))))
 
   (defun zen/session-to-dashboard ()
     "Keep the restored windows aside and show the dashboard."
