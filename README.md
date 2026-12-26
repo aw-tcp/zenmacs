@@ -1,5 +1,7 @@
 # Zenmacs
 
+[![Check](https://github.com/aw-tcp/zenmacs/actions/workflows/check.yml/badge.svg)](https://github.com/aw-tcp/zenmacs/actions/workflows/check.yml)
+
 An Emacs distribution with modal editing, one leader key and a quiet interface.
 The configuration is literate: every part explains itself.
 
@@ -65,7 +67,8 @@ Edit the `.org` files in `core/` and `modules/`. Saving one in Zenmacs writes th
 `.el` next to it; so does `emacs -Q --batch -l tests/tangle.el`.
 
 ```sh
-emacs -Q --batch -l tests/check.el
+emacs -Q --batch -l tests/check.el   # Keys, tools and generated files.
+sh tests/install.sh                  # Install from nothing and start.
 ```
 
 Everything of Zenmacs starts with `zen/` (commands and settings) or `zen-` (files

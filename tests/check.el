@@ -32,7 +32,10 @@
       (dolist (file (directory-files dir t "-autoloads\\.el\\'")) (load file nil t)))))
 (add-to-list 'load-path "/usr/share/emacs/site-lisp/mu4e")
 (dolist (feature '(meow cape tempel consult consult-compile jinx diff-hl popper
-                   eglot flymake dape hideshow mu4e-autoloads)) (require feature))
+                   eglot flymake dape hideshow)) (require feature))
+;; mu4e comes from the system, which may not have it.
+(unless (require 'mu4e-autoloads nil t)
+  (dolist (command '(mu4e mu4e-compose-new)) (autoload command "mu4e" nil t)))
 
 ;; Load the command definitions and the key block, but no session hooks,
 ;; agenda, mail or other settings of the daemon.
