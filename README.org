@@ -93,7 +93,7 @@ git pull
 
 Then restart.  If =elpaca.lock= changed, delete the =elpaca= folder first: the
 packages install again, at the new commits.  Your settings, history and sessions are
-kept elsewhere and stay.
+outside that folder and stay.
 
 * Problems
 - Something is missing :: =SPC k d= lists the programs, grammars and libraries that
