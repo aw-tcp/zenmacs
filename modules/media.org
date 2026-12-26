@@ -1,0 +1,73 @@
+#+title: Zenmacs: Media
+#+startup: overview indent
+#+property: header-args:emacs-lisp :tangle media.el :results silent
+
+#+begin_src emacs-lisp
+;;; media.el -*- lexical-binding: t; -*-
+;; Generated from media.org -- do not edit.
+#+end_src
+
+* Media
+
+** Media player
+Audio and video open in a player, from =find-file= or Dired.  mpv plays, ffprobe reads
+the tags and ffmpegthumbnailer draws the covers.  =SPC o p= shows or hides the player.
+The collection is the music folder of =user-dirs.dirs=.
+
+These keys work anywhere.  Meow reads =SPC m= as Meta, so type
+the whole =C-c m=:
+
+| Key           | Action                    |
+|---------------+---------------------------|
+| =C-c m SPC=   | play or stop              |
+| =C-c m n p=   | next, previous            |
+| =C-c m m=     | show or hide the player   |
+| =C-c m /=     | search the playlist       |
+| =C-c m k=     | bookmark the file         |
+| =C-c m i=     | what is playing           |
+| =C-c m r s a= | repeat, shuffle, autoplay |
+| =C-c m c=     | open the collection       |
+
+In the player the =C-c m= is not needed and =?= lists the keys.  Meow keeps =SPC= and
+=k= there, so =t= plays or stops and =B= searches the bookmarks.
+
+#+begin_src emacs-lisp
+(use-package ready-player
+  :ensure t
+  :demand t
+  :init
+  (defun aw/dired-real-attributes (function &rest args)
+    "Call FUNCTION with ARGS, seeing media files as they are.
+Ready Player reports them as empty and refuses new ones, so big videos
+would be copied here instead of in the background."
+    (let ((file-name-handler-alist
+           (seq-remove (lambda (handler)
+                         (eq (cdr handler) 'ready-player-file-name-handler))
+                       file-name-handler-alist)))
+      (apply function args)))
+  ;; Outside the advice of dired-async, which looks at the sizes.
+  (advice-add 'dired-create-files :around #'aw/dired-real-attributes '((depth . -100)))
+  :bind (:map ready-player-major-mode-map
+              ("t" . ready-player-toggle-play-stop)
+              ("B" . ready-player-search-bookmarks))
+  :config
+  (require 'xdg)
+  (setopt ready-player-my-media-collection-location
+          (or (xdg-user-dir "MUSIC") (expand-file-name "~/Music")))
+  (make-directory ready-player-my-media-collection-location t)
+  (ready-player-mode 1)
+  ;; Opening a file plays it: neither a preview nor a restored session should.
+  (with-eval-after-load 'consult
+    (add-to-list 'consult-preview-excluded-files
+                 (concat "\\." (regexp-opt (ready-player-supported-media) t) "\\'")))
+  (with-eval-after-load 'easysession
+    (add-to-list 'easysession-exclude-modes 'ready-player-major-mode)))
+#+end_src
+
+** Keys
+On =SPC o=.
+
+#+begin_src emacs-lisp
+(define-keymap :keymap aw/open-map
+  "p" #'ready-player-view-player)
+#+end_src

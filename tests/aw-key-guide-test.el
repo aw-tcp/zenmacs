@@ -1,0 +1,108 @@
+;;; aw-key-guide-test.el --- Catalog and search without running actions -*- lexical-binding: t; -*-
+
+(require 'ert)
+(require 'aw-key-guide)
+(defvar aw/leader-groups)
+
+(defun aw-key-guide-test--entry (key)
+  (cl-find key (aw/key-catalog) :key (lambda (entry) (plist-get entry :key)) :test #'equal))
+
+(ert-deftest aw-key-catalog-effective-printable-events ()
+  (let* ((global-map (make-sparse-keymap))
+         (parent (define-keymap "d" #'find-file "h" #'windmove-left "x" #'delete-window
+                                "<left>" #'windmove-left "C-i" #'tempel-insert))
+         (map (define-keymap :parent parent "d" #'delete-window "x" #'undefined
+                             "a b" #'other-window "m" #'meow-next "é" #'other-window))
+         (aw/leader-groups `(("w" "window" . ,map))))
+    (should (equal (mapcar (lambda (entry) (plist-get entry :key)) (aw/key-catalog))
+                   '("SPC w d" "SPC w h" "SPC w é")))
+    (let ((entry (aw-key-guide-test--entry "SPC w d")))
+      (should (eq (plist-get entry :command) 'delete-window))
+      (should (equal (plist-get entry :group) "Windows"))
+      (should (string-match-p "Close window" (plist-get entry :title))))
+    (keymap-set map "d" #'kill-current-buffer)
+    (should (string-match-p "Kill buffer" (plist-get (aw-key-guide-test--entry "SPC w d") :title)))
+    (keymap-set parent "0" #'delete-window)
+    (should (eq 'delete-window (plist-get (aw-key-guide-test--entry "SPC w 0") :command)))))
+
+(ert-deftest aw-key-catalog-direct-bindings ()
+  (let* ((aw/leader-groups nil)
+         (global-map (define-keymap "C-c SPC" #'execute-extended-command
+                                    "C-c a" #'agent-shell-pi-start-agent
+                                    "C-c e" #'embark-act "C-c ." #'embark-dwim
+                                    "C-c '" #'popper-toggle "C-c y" #'consult-yank-pop
+                                    "C-x C-b" #'consult-buffer
+                                    "C-c x" #'find-file)))
+    (should (equal (mapcar (lambda (entry) (plist-get entry :key)) (aw/key-catalog))
+                   '("SPC SPC" "SPC a" "SPC e" "SPC ." "SPC '" "SPC y")))
+    (keymap-set global-map "C-c e" #'save-buffer)
+    (should (equal "Save the file" (plist-get (aw-key-guide-test--entry "SPC e") :title)))
+    (keymap-unset global-map "C-c y")
+    (should-not (aw-key-guide-test--entry "SPC y"))))
+
+(ert-deftest aw-key-catalog-replaced-prefix ()
+  (let* ((global-map (make-sparse-keymap))
+         (old (define-keymap "d" #'delete-window))
+         (new (define-keymap "k" #'kill-current-buffer))
+         (aw/leader-groups `(("w" "window" . ,old))))
+    (keymap-set global-map "C-c w" (cons "window" new))
+    (should-not (aw-key-guide-test--entry "SPC w d"))
+    (should (eq 'kill-current-buffer (plist-get (aw-key-guide-test--entry "SPC w k") :command)))
+    (keymap-set global-map "C-c w" #'find-file)
+    (should-not (aw/key-catalog))))
+
+(ert-deftest aw-key-catalog-symbol-alias-and-anonymous-action ()
+  (let* ((global-map (make-sparse-keymap))
+         (action (lambda () (interactive) (ert-fail "Ran the action")))
+         (map (define-keymap ">" #'aw/window-widen "d" 'aw-test/close "0" #'delete-window))
+         (aw/leader-groups `(("w" "window" . ,map))))
+    (cl-letf (((symbol-function 'aw-test/close) 'delete-window))
+      (let ((alias (aw-key-guide-test--entry "SPC w d")))
+        (should (eq 'aw-test/close (plist-get alias :command)))
+        (should (equal (plist-get alias :title) (plist-get (aw-key-guide-test--entry "SPC w 0") :title)))))
+    (let ((entry (aw-key-guide-test--entry "SPC w >")))
+      (should (equal "Make the window wider" (plist-get entry :title)))
+      (keymap-set map ">" action)
+      (let ((updated (aw-key-guide-test--entry "SPC w >")))
+        (should (eq action (plist-get updated :command)))
+        (should-not (equal (plist-get entry :title) (plist-get updated :title)))))))
+
+(ert-deftest aw-key-catalog-personal-tools ()
+  (let* ((global-map (make-sparse-keymap))
+         (aw/leader-groups
+          `(("p" "project" . ,(define-keymap "W" #'aw/workspace-open "S" #'aw/workspace-save
+                                             "R" #'aw/workspace-restore))
+            ("u" "toggle" . ,(define-keymap "z" #'aw/zen-mode))
+            ("f" "file" . ,(define-keymap "V" #'aw/dired-preview))
+            ("d" "debug" . ,(define-keymap "?" #'aw/debug-menu))
+            ("k" "help" . ,(define-keymap "g" #'aw/key-guide))))
+         (catalog (aw/key-catalog)))
+    (should (= 7 (length catalog)))
+    (dolist (entry catalog)
+      (should (key-valid-p (plist-get entry :key)))
+      (should-not (string-prefix-p "Run " (plist-get entry :title))))))
+
+(ert-deftest aw-key-guide-search-only-shows-the-key ()
+  (let* ((global-map (make-sparse-keymap))
+         (map (define-keymap "d" #'delete-window "h" #'windmove-left))
+         (aw/leader-groups `(("w" "window" . ,map)
+                             ("b" "buffer" . ,(define-keymap "k" #'kill-current-buffer))))
+         chosen)
+    (cl-letf (((symbol-function 'delete-window) (lambda (&rest _) (ert-fail "Closed the window")))
+              ((symbol-function 'message) (lambda (format &rest args) (push (apply #'format format args) chosen)))
+              ((symbol-function 'completing-read)
+               (lambda (_prompt choices _predicate require-match &rest _)
+                 (should require-match)
+                 (dolist (query '("close window" "window" "wd" "SPC w d" "C-c w d" "delete-window"))
+                   (let ((matches (completion-all-completions query choices nil (length query))))
+                     (should (equal "SPC w d" (cdr (assoc (car matches) choices))))))
+                 (let ((matches (completion-all-completions "kill buffer" choices nil 11)))
+                   (should (equal "SPC b k" (cdr (assoc (car matches) choices)))))
+                 (car (rassoc "SPC w d" choices)))))
+      (aw/key-guide)
+      (cl-letf (((symbol-function 'completing-read) (lambda (&rest _) "")))
+        (aw/key-guide))
+      (should (= 1 (length chosen)))
+      (should (string-search "SPC w d" (car chosen))))))
+
+;;; aw-key-guide-test.el ends here

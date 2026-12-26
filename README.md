@@ -1,0 +1,58 @@
+# Zenmacs
+
+An Emacs distribution with modal editing, one leader key and a quiet interface.
+The configuration is literate: every part explains itself.
+
+> Early days: names and layout may still change.
+
+## Requirements
+
+Emacs 31 or later with tree-sitter and SQLite, Git, a C compiler, `rg` and `fd`.
+Spelling needs Enchant with its headers. The interface is set in Iosevka with
+Nerd Font icons. `SPC k d` lists what is missing.
+
+## Try it
+
+It does not touch your current configuration:
+
+```sh
+git clone <repository> ~/zenmacs
+emacs --init-directory ~/zenmacs
+```
+
+The first start downloads the packages, at the commits in `elpaca.lock`.
+Press `SPC k ?` for the quick start and `SPC k g` to search the keys.
+
+## Make it yours
+
+`SPC f c` opens `~/.config/zenmacs/user.el`, which stays out of this repository:
+
+```elisp
+;;; user.el -*- lexical-binding: t; -*-
+(setq aw/modules '(prog git org terminal)
+      aw/notes-directory "~/Notes/"
+      aw/spell-languages "en_US")
+```
+
+| Module | What it adds |
+|---|---|
+| `prog` | Language servers, debugger, formatting, diagnostics |
+| `git` | Magit, Forge, changes in the fringe, conflicts |
+| `org` | Tasks, agenda, linked notes, export |
+| `reading` | PDF, EPUB, feeds, offline manuals |
+| `terminal` | Ghostel, per project or floating |
+| `media` | Audio and video player |
+| `agent` | Coding agents in Agent Shell |
+| `mail` | mu4e; off by default, needs an account |
+
+A module left out leaves no dead keys. Every variable is described in
+[`core/startup.org`](core/startup.org), under "Personal settings".
+
+## Change the code
+
+Edit the `.org` files in `core/` and `modules/`. Saving one in Zenmacs writes the
+`.el` next to it; so does `emacs -Q --batch -l tests/tangle.el`.
+
+```sh
+emacs -Q --batch -l tests/check.el
+```

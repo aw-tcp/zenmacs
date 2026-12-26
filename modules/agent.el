@@ -1,0 +1,116 @@
+;;; agent.el -*- lexical-binding: t; -*-
+;; Generated from agent.org -- do not edit.
+
+(use-package agent-shell
+  :ensure t
+  :bind ("C-c a" . agent-shell-pi-start-agent)
+  :custom
+  (agent-shell-header-style 'text)
+  ;; The conversation opens on the right and stays there when a link is followed.
+  (agent-shell-display-action
+   '((display-buffer-reuse-window display-buffer-in-direction)
+     (direction . right) (window-width . 0.45)))
+  (agent-shell-file-display-action
+   '((display-buffer-reuse-window display-buffer-use-some-window)
+     (inhibit-same-window . t)))
+  :hook (agent-shell-mode . meow-insert-mode) ; start ready to type
+  :init
+  (defun aw/agent-to-prompt ()
+    "Go to the end of the prompt, unless point is already in it."
+    (unless (comint-after-pmark-p)
+      (meow--cancel-selection)
+      (goto-char (point-max))))
+
+  (defun aw/agent-insert ()
+    "Type before the cursor, or at the prompt when reading the conversation."
+    (interactive)
+    (aw/agent-to-prompt)
+    (meow-insert))
+
+  (defun aw/agent-append ()
+    "Type after the cursor, or at the prompt when reading the conversation."
+    (interactive)
+    (aw/agent-to-prompt)
+    (meow-append))
+
+  (defun aw/agent-scrolling-p ()
+    "Whether the last command scrolled a window."
+    ;; Emacs clears `this-command' before drawing the result of a command.
+    (let ((command (or this-command last-command)))
+      (and (symbolp command)
+           (or (get command 'scroll-command)
+               (memq command '(pixel-scroll-interpolate-up
+                               pixel-scroll-interpolate-down))))))
+
+  (defun aw/agent-rest (window)
+    "Put the end of the conversation on the last line of WINDOW.
+A conversation shorter than the window starts at its top."
+    (with-selected-window window
+      (save-excursion
+        (set-window-vscroll nil 0 t)
+        (goto-char (point-max))
+        (recenter -1))))
+
+  (defun aw/agent-follow (window)
+    "Keep the conversation in WINDOW in place, right before it is drawn.
+With the cursor in the prompt, or after scrolling down to the end, the window
+follows the output.  Anywhere else it stays where the reader left it, but never
+with a gap below the end."
+    (when (and (window-live-p window)
+               (derived-mode-p 'agent-shell-mode))
+      (pcase-let*
+          ((`(,buffer ,follow ,position . ,content)
+            (window-parameter window 'aw/agent-follow))
+           (known (eq buffer (current-buffer)))
+           (process (get-buffer-process (current-buffer)))
+           (place (lambda () (cons (window-start window) (window-vscroll window t))))
+           (now (list (buffer-modified-tick) (window-body-height window t)
+                      (window-body-width window t)))
+           (moved (not (and known (equal position (funcall place)))))
+           (changed (or moved (not (equal content now))))
+           (scrolled (and known moved (aw/agent-scrolling-p)))
+           (ends nil))
+        (save-restriction
+          (widen)
+          (setq ends (and changed (pos-visible-in-window-p (point-max) window)))
+          (setq follow
+                (cond (scrolled ends)
+                      ((and known (aw/agent-scrolling-p)) follow)
+                      (t (>= (window-point window)
+                             (if process (process-mark process) (point-max))))))
+          (when (and follow scrolled process
+                     (< (window-point window) (process-mark process)))
+            (set-window-point window (point-max)))
+          (when (and changed (or follow ends))
+            (aw/agent-rest window)))
+        (set-window-parameter window 'aw/agent-follow
+                              `(,(current-buffer) ,follow ,(funcall place) . ,now)))))
+
+  (defun aw/agent-follow-setup ()
+    "Keep the conversation of this buffer in place."
+    (add-hook 'pre-redisplay-functions #'aw/agent-follow nil t))
+  (add-hook 'agent-shell-mode-hook #'aw/agent-follow-setup)
+  :config
+  (setq agent-shell-preferred-agent-config
+        (agent-shell-pi-make-agent-config))
+
+  (define-keymap :keymap agent-shell-mode-map
+    ;; Comint takes these two from the leader.
+    "C-c SPC" #'execute-extended-command
+    "C-c ." #'embark-dwim
+    "<remap> <meow-insert>" #'aw/agent-insert
+    "<remap> <meow-append>" #'aw/agent-append)
+
+  ;; Bound in normal state only, so the prompt still takes these characters.
+  (pcase-dolist (`(,key . ,command)
+                 '(("{" . comint-previous-prompt)
+                   ("}" . comint-next-prompt)
+                   ("(" . agent-shell-ui-backward-block)
+                   (")" . agent-shell-ui-forward-block)
+                   ("Z" . agent-shell-ui-toggle-all-fragments)
+                   ("!" . agent-shell-jump-to-latest-permission-button-row)))
+    (keymap-set meow-normal-state-keymap key
+                `(menu-item "" ,command
+                            :filter ,(lambda (command)
+                                       (and (derived-mode-p 'agent-shell-mode)
+                                            command))))))

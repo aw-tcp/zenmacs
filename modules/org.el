@@ -1,0 +1,187 @@
+;;; org.el -*- lexical-binding: t; -*-
+;; Generated from org.org -- do not edit.
+
+(use-package org-modern
+  :ensure t
+  :custom
+  (org-hide-emphasis-markers t)
+  (org-auto-align-tags nil)
+  (org-tags-column 0)
+  (org-modern-star 'replace) ; One icon per level: ◉ ○ ◈ ◇ ✳.
+  (org-ellipsis " ▾") ; Marks folded headings, since the icons do not.
+  ;; Tell my own states apart; TODO and DONE keep the colors of the theme.
+  (org-modern-todo-faces
+   '(("NEXT" :inherit success :inverse-video t :weight semibold)
+     ("WAIT" :inherit warning :inverse-video t :weight semibold)
+     ("DROP" :inherit shadow :strike-through t)))
+  :hook ((org-mode . org-modern-mode)
+         (org-mode . variable-pitch-mode)
+         (org-agenda-finalize . org-modern-agenda)))
+
+;; Show the hidden markers of the word under the cursor, to edit them.
+(use-package org-appear
+  :ensure t
+  :hook (org-mode . org-appear-mode))
+
+(use-package org
+  :ensure nil
+  :defer t
+  :custom
+  (org-directory aw/notes-directory)
+  (org-agenda-files (list aw/notes-directory))
+  (org-default-notes-file (concat aw/notes-directory "inbox.org"))
+  (org-todo-keywords '((sequence "TODO(t)" "NEXT(n)" "WAIT(w@)" "|" "DONE(d)" "DROP(c)")))
+  (org-log-done 'time)
+  (org-log-into-drawer t)
+  (org-bookmark-names-plist nil) ; Captures do not fill the bookmarks.
+  (org-refile-targets '((org-agenda-files :maxlevel . 3)))
+  (org-refile-use-outline-path 'file)
+  (org-outline-path-complete-in-steps nil)
+  (org-agenda-window-setup 'current-window)
+  (org-agenda-restore-windows-after-quit t)
+  (org-agenda-skip-scheduled-if-done t)
+  (org-agenda-skip-deadline-if-done t)
+  (org-capture-templates
+   '(("t" "Task" entry (file+headline "inbox.org" "Tasks")
+      "* TODO %?\n%U\n%a" :prepend t)
+     ("n" "Note" entry (file+headline "inbox.org" "Notes")
+      "* %?\n%U\n%a" :prepend t)
+     ("j" "Journal" entry (file+olp+datetree "journal.org")
+      "* %<%H:%M> %?")
+     ("q" "Quick task" entry (file+headline "inbox.org" "Tasks")
+      "* TODO %?\n%U" :prepend t)))
+  (org-agenda-custom-commands
+   '(("d" "Today"
+      ((agenda "" ((org-agenda-span 1)
+                   (org-deadline-warning-days 7)))
+       (todo "NEXT" ((org-agenda-overriding-header "Next")))
+       (todo "TODO" ((org-agenda-overriding-header "To do")
+                     (org-agenda-skip-function
+                      '(org-agenda-skip-entry-if 'scheduled 'deadline))))
+       (todo "WAIT" ((org-agenda-overriding-header "Waiting")))))))
+  :hook ((org-capture-mode . meow-insert-mode)
+         (org-capture-after-finalize . aw/capture-close))
+  :init
+  (make-directory aw/notes-directory t))
+
+(defun aw/agenda ()
+  "Show what there is to do today."
+  (interactive)
+  (org-agenda nil "d"))
+
+(defun aw/inbox ()
+  "Open the inbox."
+  (interactive)
+  (find-file (concat aw/notes-directory "inbox.org")))
+
+(defun aw/search-notes ()
+  "Search the text of the notes."
+  (interactive)
+  (consult-ripgrep aw/notes-directory))
+
+(defun aw/capture ()
+  "Capture a task in the frame opened by the compositor."
+  (interactive)
+  (condition-case nil
+      (progn
+        (org-capture nil "q")
+        (setq aw/quick-capture t)
+        (delete-other-windows)
+        (hide-mode-line-mode 1))
+    ((error quit) (delete-frame nil t)))
+  nil)
+
+(defun aw/capture-close ()
+  "Close the frame made for `aw/capture'."
+  (when (frame-parameter nil 'aw-capture)
+    (set-frame-parameter nil 'aw-capture nil)
+    (delete-frame nil t)))
+
+(defvar-local aw/quick-capture nil
+  "Non-nil in the buffer of a capture made by `aw/capture'.")
+
+(defun aw/settle-captures ()
+  "Settle quick captures whose window was closed from outside.
+Keep what was written and drop an empty task."
+  (dolist (buffer (buffer-list))
+    (when (and (buffer-live-p buffer)
+               (buffer-local-value 'aw/quick-capture buffer)
+               (not (get-buffer-window buffer t)))
+      (with-current-buffer buffer
+        (setq aw/quick-capture nil)
+        (with-demoted-errors "Capture: %S"
+          (save-window-excursion
+            (if (save-excursion
+                  (goto-char (point-min))
+                  (string-empty-p (string-trim (or (org-get-heading t t t t) ""))))
+                (org-capture-kill)
+              (org-capture-finalize))))))))
+
+;; The frame of a dead terminal is already gone here, so look at the buffers.
+(add-hook 'delete-frame-functions
+          (lambda (_frame) (run-with-timer 0.1 nil #'aw/settle-captures)))
+
+(use-package denote
+  :ensure t
+  :commands (denote-open-or-create denote-link denote-backlinks)
+  :custom (denote-directory (expand-file-name "denote/" aw/notes-directory))
+  :init (make-directory (expand-file-name "denote/" aw/notes-directory) t))
+
+(with-eval-after-load 'org
+  (setq org-confirm-babel-evaluate t
+        org-export-use-babel nil)
+  (org-babel-do-load-languages 'org-babel-load-languages
+                               '((emacs-lisp . t) (python . t) (shell . t) (C . t))))
+
+(defun aw/org-docx (output)
+  "Convert the saved Org file to OUTPUT without running source blocks."
+  (interactive "FWrite DOCX to: ")
+  (unless (and (derived-mode-p 'org-mode) buffer-file-name
+               (not (file-remote-p buffer-file-name)) (not (file-remote-p output))
+               (not (buffer-modified-p)))
+    (user-error "Save a local Org file first and choose a local destination"))
+  (unless (executable-find "pandoc") (user-error "Install app-text/pandoc-bin"))
+  (unless (string-suffix-p ".docx" output t) (setq output (concat output ".docx")))
+  (when (file-exists-p output) (user-error "Choose a new file name"))
+  (unless (zerop (call-process "pandoc" nil "*Pandoc*" nil "--sandbox" "-f" "org"
+                               "-t" "docx" "-o" (expand-file-name output) buffer-file-name))
+    (user-error "See *Pandoc* for details")))
+
+(defun aw/appointment (minutes _time _text)
+  "Show a private reminder MINUTES before an appointment."
+  (dolist (m (ensure-list minutes))
+    (notifications-notify :title "Org agenda"
+                          :body (if (equal m "0") "Appointment now"
+                                  (format "Appointment in %s min" m))
+                          :transient t)))
+
+(defun aw/refresh-appointments ()
+  "Refresh today's appointment list."
+  (org-agenda-to-appt t))
+
+(defun aw/agenda-saved ()
+  "Update reminders after saving an agenda file."
+  (when (and (derived-mode-p 'org-mode) buffer-file-name
+             (not (file-remote-p buffer-file-name)) (org-agenda-file-p))
+    (aw/refresh-appointments)))
+
+(use-package appt
+  :ensure nil
+  :after org-agenda
+  :config
+  (when (and (getenv "DBUS_SESSION_BUS_ADDRESS") (require 'notifications nil t))
+    (setq appt-display-diary nil appt-message-warning-time 10 appt-display-interval 10
+          appt-disp-window-function #'aw/appointment appt-delete-window-function #'ignore)
+    (appt-activate 1)
+    (aw/refresh-appointments)
+    (add-hook 'after-save-hook #'aw/agenda-saved)
+    (run-at-time "00:01" 86400 #'aw/refresh-appointments)))
+
+(define-keymap :keymap aw/open-map
+  "a" #'aw/agenda
+  "c" #'org-capture
+  "i" #'aw/inbox
+  "n" #'aw/search-notes
+  "N" #'denote-open-or-create
+  "L" #'denote-link
+  "B" #'denote-backlinks)

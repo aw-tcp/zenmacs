@@ -1,0 +1,14 @@
+# State and packages, written by Emacs.
+/var/
+/elpaca/
+/eln-cache/
+/tree-sitter/
+/transient/
+/eshell/
+/tramp
+/custom-vars.el
+/bookmarks.eld
+/agent-shell/
+/.agent-shell/
+*.elc
+*.log
