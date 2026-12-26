@@ -42,3 +42,12 @@
             (zen/which-key-fit)
             (should (<= (window-height window) 5)))
         (kill-buffer which-key--buffer)))))
+
+(ert-deftest zen-default-palette-is-complete ()
+  "The palette of the distribution loads and keeps the changes apart."
+  (let ((zen/palette-file (expand-file-name "themes/bark.json" zen-test/root)))
+    (makunbound 'bark-palette)
+    (load (expand-file-name "themes/bark-theme.el" zen-test/root) nil t)
+    (should (equal (cadr (assq 'bg-main bark-palette)) "#101010"))
+    (should-not (equal (cadr (assq 'bg-added bark-palette))
+                       (cadr (assq 'bg-removed bark-palette))))))

@@ -11,9 +11,10 @@ The configuration is literate: every part explains itself.
 |---|---|
 | ![Python code beside the Git status](docs/git.png) | ![Notes with a table, tasks and code](docs/org.png) |
 
-The pictures use the Bark theme, which reads its colors from the JSON file in
-`zen/palette-file`. Without one, Zenmacs uses Modus Vivendi. The transparency
-depends on the compositor.
+The colors are [Bark](https://github.com/if-not-nil/bark), prod. if-not-nil. They
+come from `themes/bark.json`; set `zen/palette-file` to another file of that shape
+to follow your desktop, or to `nil` for Modus Vivendi. The transparency depends on
+the compositor.
 
 ## Requirements
 
@@ -75,3 +76,5 @@ and tests).
 Zenmacs is free software: you can redistribute it and modify it under the terms
 of the [GNU General Public License](LICENSE), version 3 or, at your option, any
 later version. It comes with no warranty.
+
+The Bark colors keep [their own license](themes/bark.LICENSE).

@@ -62,8 +62,9 @@ code that needs a package goes inside =with-eval-after-load=.
 
 (defvar zen/modules '(prog git org reading terminal media agent)
   "Modules to load, each a file in modules/.  Add `mail' to read mail.")
-(defvar zen/palette-file nil
-  "JSON palette for the Bark theme, or nil to use Modus Vivendi.")
+(defvar zen/palette-file (locate-user-emacs-file "themes/bark.json")
+  "JSON palette for the Bark theme, or nil to use Modus Vivendi.
+Point it to a file that another program writes, and Emacs follows its colors.")
 (defvar zen/notes-directory "~/Notes/"
   "Folder of the notes and the agenda, ending in a slash.")
 (defvar zen/trusted-folders nil
