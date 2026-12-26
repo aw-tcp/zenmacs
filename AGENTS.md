@@ -46,8 +46,10 @@ in a separate clone. CI (`.github/workflows/check.yml`) runs it and then `check.
 
 - **Edit the `.org`, never the generated `.el`**, and commit both. A test compares them.
 - **Nothing personal.** The repository is public. Accounts, folders and languages go in
-  `~/.config/zenmacs/user.el`. A new setting is a `defvar` with a neutral default under
-  "Personal settings" in `core/startup.org`, which loads before everything else.
+  `~/.config/zenmacs/user.el`, read before everything. A new setting is a `defvar` with a
+  neutral default under "Personal settings" in `core/startup.org`; it lands in
+  `early-init.el`, so no package and no frame exists yet.
+- `~/.config/zenmacs/config.el` is the user's, read last. Never edit either file unasked.
 - **The core does not depend on modules.** A module adds its own keys, with
   `define-keymap :keymap zen/open-map …` or `zen/leader-group`, so that leaving it out
   leaves no dead keys. In the core, guard optional commands with `fboundp`.
@@ -55,9 +57,14 @@ in a separate clone. CI (`.github/workflows/check.yml`) runs it and then `check.
   `README.org` and, if it is on by default, in `zen/modules`.
 - Names start with `zen/` (commands and settings) or `zen-` (files, features and tests).
   `aw-keys`, `aw-scope` and `aw-leading-char-face` belong to ace-window: do not rename them.
-- State goes in `var/`, through `locate-user-emacs-file`.
+- State goes in `var/`, through `locate-user-emacs-file`. Anything new that stores the text
+  or the name of a file must skip `zen/private-p` in `modules/security.org`.
 - Prefer what Emacs already has to a new package. After adding or updating one, the user
   runs `M-x zen/lock-packages` to write `elpaca.lock`; do not edit it by hand.
+- Inside a source block, a line that starts with `*` or `#+` needs a comma before it, or
+  Org ends the block there.
+- What a user notices goes in `CHANGELOG.org`. A release changes `zen/version` in
+  `core/tools.org`, the changelog and the tag together.
 
 ## Keys
 

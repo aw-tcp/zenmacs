@@ -396,13 +396,13 @@ PageDown glide too.
 
 ** Fonts
 Iosevka for code and Iosevka Aile, its proportional sibling, for prose.  Both share
-the same design, so they sit well on the same line.  The size of the main font is
-set in /Early init/.
+the same design, so they sit well on the same line.  =zen/font=, =zen/font-size= and
+=zen/prose-font= change them.
 
 #+begin_src emacs-lisp
-(set-face-attribute 'fixed-pitch nil :family "Iosevka")
-(set-face-attribute 'fixed-pitch-serif nil :family "Iosevka")
-(set-face-attribute 'variable-pitch nil :family "Iosevka Aile" :height 1.0)
+(set-face-attribute 'fixed-pitch nil :family zen/font-family)
+(set-face-attribute 'fixed-pitch-serif nil :family zen/font-family)
+(set-face-attribute 'variable-pitch nil :family zen/prose-font :height 1.0)
 #+end_src
 
 ** Icons in Dired

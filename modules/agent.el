@@ -3,7 +3,7 @@
 
 (use-package agent-shell
   :ensure t
-  :bind ("C-c a" . agent-shell-pi-start-agent)
+  :bind ("C-c a" . zen/start-agent)
   :custom
   (agent-shell-header-style 'text)
   ;; The conversation opens on the right and stays there when a link is followed.
@@ -15,6 +15,25 @@
      (inhibit-same-window . t)))
   :hook (agent-shell-mode . meow-insert-mode) ; start ready to type
   :init
+  (defun zen/installed-agents ()
+    "Return the agents whose program is installed."
+    (seq-filter (lambda (maker)
+                  (when-let* ((config (ignore-errors (funcall maker)))
+                              (make-client (map-elt config :client-maker))
+                              (client (ignore-errors
+                                        (funcall make-client (current-buffer))))
+                              (command (map-elt client :command)))
+                    (executable-find command)))
+                (agent-shell-default-agent-config-makers)))
+
+  (defun zen/start-agent ()
+    "Start a new conversation with `zen/agent', or with one chosen now."
+    (interactive)
+    (require 'agent-shell)
+    (unless (or zen/agent (zen/installed-agents))
+      (user-error "No agent found; see the manual of Agent Shell"))
+    (agent-shell--dwim :new-shell t))
+
   (defun zen/agent-to-prompt ()
     "Go to the end of the prompt, unless point is already in it."
     (unless (comint-after-pmark-p)
@@ -91,8 +110,8 @@ with a gap below the end."
     (add-hook 'pre-redisplay-functions #'zen/agent-follow nil t))
   (add-hook 'agent-shell-mode-hook #'zen/agent-follow-setup)
   :config
-  (setq agent-shell-preferred-agent-config
-        (agent-shell-pi-make-agent-config))
+  (setq agent-shell-preferred-agent-config zen/agent
+        agent-shell-agent-configs #'zen/installed-agents)
 
   (define-keymap :keymap agent-shell-mode-map
     ;; Comint takes these two from the leader.

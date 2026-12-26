@@ -27,6 +27,65 @@ Package manager.
         (let ((entry (alist-get 'elpaca (read (current-buffer)))))
           (plist-get (plist-get entry :recipe) :ref)))))
   "Commit of Elpaca in the lock file.")
+(defvar zen/applied-lock-file (expand-file-name "lock.eld" elpaca-directory)
+  "Copy of the lock file that the installed packages follow.")
+
+(defun zen/lock-refs (file)
+  "Return the packages of the lock FILE as (ID . COMMIT)."
+  (with-temp-buffer
+    (insert-file-contents file)
+    (mapcar (lambda (entry)
+              (cons (car entry) (plist-get (plist-get (cdr entry) :recipe) :ref)))
+            (read (current-buffer)))))
+
+(defun zen/package-source (id)
+  "Return the folder with the source of the installed package ID, or nil."
+  (let ((build (expand-file-name (symbol-name id) elpaca-builds-directory))
+        (sources (file-name-as-directory (file-truename elpaca-sources-directory))))
+    (when-let* (((file-directory-p build))
+                (link (seq-find #'file-symlink-p (directory-files build t "\\.el\\'")))
+                (file (file-truename link))
+                ((string-prefix-p sources file)))
+      (expand-file-name (car (split-string (substring file (length sources)) "/"))
+                        sources))))
+
+(defun zen/drop-outdated-packages ()
+  "Delete the packages whose commit changed in the lock file.
+Elpaca only reads the commit when it installs, so they come back up to date.
+A package with local changes stays, with a warning."
+  (let ((lock (locate-user-emacs-file "elpaca.lock"))
+        (text (lambda (file) (with-temp-buffer (insert-file-contents-literally file)
+                                               (buffer-string)))))
+    (when (and (file-readable-p lock)
+               (not (and (file-readable-p zen/applied-lock-file)
+                         (equal (funcall text lock) (funcall text zen/applied-lock-file)))))
+      (when (file-readable-p zen/applied-lock-file)
+        (let* ((old (zen/lock-refs zen/applied-lock-file))
+               (changed (seq-filter (lambda (entry)
+                                      (let ((ref (alist-get (car entry) old)))
+                                        (and ref (not (equal ref (cdr entry))))))
+                                    (zen/lock-refs lock)))
+               (stale (delete-dups (delq nil (mapcar (lambda (entry)
+                                                       (zen/package-source (car entry)))
+                                                     changed)))))
+          (dolist (source stale)
+            (let ((default-directory (file-name-as-directory source)))
+              (when (with-temp-buffer
+                      (call-process "git" nil t nil "status" "--porcelain"
+                                    "--untracked-files=no")
+                      (> (buffer-size) 0))
+                (display-warning 'zenmacs (format "Not updated, it has local changes: %s"
+                                                  source))
+                (setq stale (remove source stale)))))
+          ;; Several packages can share a source, as Magit and Magit Section do.
+          (dolist (build (directory-files elpaca-builds-directory nil "\\`[^.]"))
+            (when (member (zen/package-source (intern build)) stale)
+              (delete-directory (expand-file-name build elpaca-builds-directory) t)))
+          (dolist (source stale) (delete-directory source t))))
+      (make-directory elpaca-directory t)
+      (copy-file lock zen/applied-lock-file t))))
+(zen/drop-outdated-packages)
+
 (defvar elpaca-order `(elpaca :repo "https://github.com/progfolio/elpaca.git"
                               :ref ,zen/elpaca-ref :depth nil :inherit ignore
                               :files (:defaults "elpaca-test.el" (:exclude "extensions"))
@@ -68,17 +127,57 @@ Package manager.
 #+end_src
 
 The lock file records the exact commit of every package and is read before any
-other source, so a fresh install rebuilds this same setup.  Updates are still
-made by hand (=M-x elpaca-fetch-all= and =elpaca-merge-all=); =M-x zen/lock-packages=
-writes the new state once it works.
+other source, so a fresh install rebuilds this same setup.  When it changes, the
+packages that moved are installed again at the next start.
+
+=SPC q u= updates Zenmacs: it shows what is new, asks, and restarts.
+
+To move the packages themselves, use =M-x elpaca-fetch-all= and =elpaca-merge-all=, then
+=M-x zen/lock-packages= once it works.
 
 #+begin_src emacs-lisp
 (setq elpaca-lock-file (locate-user-emacs-file "elpaca.lock"))
 
 (defun zen/lock-packages ()
-  "Record the commit of every package, to be committed with the configuration."
+  "Record the commit of every package, to be committed with the configuration.
+The packages of the personal configuration are left out."
   (interactive)
-  (elpaca-write-lock-file elpaca-lock-file))
+  (let ((elpaca-lock-file-functions
+         (append elpaca-lock-file-functions
+                 (when zen/distribution-packages
+                   (list (lambda (e) (memq (elpaca<-id e) zen/distribution-packages)))))))
+    (elpaca-write-lock-file elpaca-lock-file))
+  (copy-file elpaca-lock-file zen/applied-lock-file t))
+
+(defvar zen/distribution-packages nil
+  "Packages of Zenmacs, when the personal configuration may add others.")
+
+(defun zen/git (&rest args)
+  "Run Git with ARGS on the configuration and return its output, or signal an error."
+  (let ((default-directory (file-name-as-directory (file-truename user-emacs-directory)))
+        (process-environment (cons "GIT_TERMINAL_PROMPT=0" process-environment)))
+    (with-temp-buffer
+      (unless (eq 0 (apply #'call-process "git" nil t nil args))
+        (user-error "Git: %s" (string-trim (buffer-string))))
+      (string-trim (buffer-string)))))
+
+(defun zen/update ()
+  "Show what is new in Zenmacs, and update and restart if accepted."
+  (interactive)
+  (unless (string-empty-p (zen/git "status" "--porcelain" "--untracked-files=no"))
+    (user-error "Commit or undo your changes to Zenmacs first"))
+  (message "Looking for updates…")
+  (zen/git "fetch" "--quiet" "--tags")
+  (let ((news (zen/git "log" "--format=- %s" "HEAD..@{upstream}")))
+    (if (string-empty-p news)
+        (message "Zenmacs is up to date")
+      (when (save-window-excursion
+              (with-help-window "*Zenmacs update*"
+                (princ (concat "New in Zenmacs\n\n" news "\n")))
+              (yes-or-no-p "Update Zenmacs? "))
+        (zen/git "merge" "--ff-only" "--quiet" "@{upstream}")
+        (message "Updated; restart to use it")
+        (zen/restart)))))
 #+end_src
 
 ** Meow

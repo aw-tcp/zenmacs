@@ -70,7 +70,7 @@ that deletes the log of the first, whose connection then fails."
                   (tsx-ts-mode :language-id "typescriptreact")
                   (typescript-ts-mode :language-id "typescript"))
                  . ("tsc" "--lsp" "--stdio")))
-  ;; Qt ships no entry of its own.  Gentoo builds the server with USE=qmlls;
+  ;; Eglot has no entry for it.  Some systems leave the server out of Qt;
   ;; without it nothing starts and qmllint checks the file instead.
   (add-to-list 'eglot-server-programs '(qml-ts-mode . ("qmlls")))
   ;; These servers only report problems when asked to.
@@ -136,6 +136,7 @@ that deletes the log of the first, whose connection then fails."
 ;; changed here.
 (setq-default trusted-content
               (append (list (abbreviate-file-name user-emacs-directory)
+                            (abbreviate-file-name (file-name-directory zen/user-file))
                             zen/notes-directory)
                       zen/trusted-folders))
 

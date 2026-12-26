@@ -7,38 +7,6 @@
 (add-hook 'emacs-startup-hook
           (lambda () (message "Emacs: %s, %d GCs" (emacs-init-time) gcs-done)))
 
-(defvar zen/user-file
-  (expand-file-name "zenmacs/user.el" (or (getenv "XDG_CONFIG_HOME") "~/.config"))
-  "Personal settings, outside the configuration.")
-
-(defvar zen/modules '(prog git org reading terminal media agent)
-  "Modules to load, each a file in modules/.  Add `mail' to read mail.")
-(defvar zen/palette-file (locate-user-emacs-file "themes/bark.json")
-  "JSON palette for the Bark theme, or nil to use Modus Vivendi.
-Point it to a file that another program writes, and Emacs follows its colors.")
-(defvar zen/notes-directory "~/Notes/"
-  "Folder of the notes and the agenda, ending in a slash.")
-(defvar zen/trusted-folders nil
-  "More folders whose code Emacs may run to check it, each ending in a slash.")
-(defvar zen/spell-languages "en_US"
-  "Dictionaries for the spelling, separated by spaces.")
-
-;; The address comes from Git; set `zen/mail-address' to use another one.
-(defvar zen/mail-service nil
-  "Name of the mail account in the system keyring, or nil for no mail.")
-(defvar zen/mail-host nil "Server that sends the mail.")
-(defvar zen/mail-port 587 "Port of `zen/mail-host'.")
-(defvar zen/mail-stream-type 'starttls
-  "Encryption used to send: `starttls', `ssl' or `plain'.")
-(defvar zen/mail-fetch-command "true" "Shell command that downloads new mail.")
-
-(when (file-readable-p zen/user-file)
-  (condition-case err
-      (load (expand-file-name zen/user-file) nil 'nomessage 'nosuffix)
-    (error
-     (display-warning 'zenmacs (format "Error in %s: %s" zen/user-file
-                                       (error-message-string err))))))
-
 (defvar zen/gc-last 0 "Bytes allocated until the last idle collection.")
 
 (defun zen/gc-allocated ()

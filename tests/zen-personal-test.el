@@ -22,6 +22,6 @@
   (with-temp-buffer
     (zen-test/insert-source)
     (let ((position (lambda (text) (goto-char (point-min)) (search-forward text))))
-      (should (< (funcall position "(load (expand-file-name zen/user-file)")
+      (should (< (funcall position "(zen/load-personal zen/user-file)")
                  (min (funcall position "(load-theme")
                       (funcall position "(use-package ")))))))

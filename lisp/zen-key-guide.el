@@ -11,13 +11,19 @@
     ("o" . "Tools") ("p" . "Projects") ("q" . "Quit and session")
     ("r" . "Bookmarks and registers") ("s" . "Search") ("t" . "Tabs")
     ("u" . "Toggles") ("v" . "Version control")
-    ("w" . "Windows") ("z" . "Spelling")))
+    ("w" . "Windows") ("z" . "Spelling") ("S" . "Security")))
 
 ;; Titles describe commands, not slots: a new binding must not inherit the
 ;; previous command's intent.  Keep symbols here even for deferred packages.
 (defconst zen/key-guide--titles
   '((execute-extended-command . "Run a command by name")
-    (agent-shell-pi-start-agent . "Open the Pi agent in Agent Shell")
+    (zen/start-agent . "Start a coding agent")
+    (zen/engagement-new . "Create an engagement")
+    (zen/engagement-open . "Open the notes of an engagement")
+    (zen/engagement-scope . "Open the scope of an engagement")
+    (zen/engagement-note . "Add a note with the time")
+    (zen/finding-new . "Add a finding")
+    (zen/engagement-report . "Write the report")
     (embark-act . "Choose an action for the thing at point")
     (embark-dwim . "Run the default action on the thing at point")
     (popper-toggle . "Show or hide the popup")
@@ -81,6 +87,7 @@
     (sudo-edit . "Reopen this file as root")
     (consult-dir . "Open a file from a recent folder, project or bookmark")
     (zen/open-config . "Edit the personal settings")
+    (zen/open-personal-config . "Edit your own packages and keys")
     (zen/dired-preview . "Preview the file at point in Dired")
 
     (tempel-insert . "Insert a snippet")
@@ -197,6 +204,7 @@
 
     (save-buffers-kill-terminal . "Close this Emacs window")
     (zen/restart . "Restart Emacs")
+    (zen/update . "Update Zenmacs")
     (zen/session-restore . "Restore the windows of the last session")
     (save-buffers-kill-emacs . "Shut down Emacs completely")
 

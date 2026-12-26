@@ -1,0 +1,13 @@
+#+title: Changes in Zenmacs
+
+* 0.1.0 (2026-12-26)
+The first version.
+
+- Meow, one leader key and a guide that searches the keys by what they do.
+- Modules for programming, Git, Org, reading, terminal, media, coding agents, mail and
+  security work.  One left out leaves no dead keys.
+- =user.el= for the settings and =config.el= for your own packages and keys.
+- Fonts, opacity and window borders are settings, and a missing font has a replacement.
+- =SPC q u= updates Zenmacs, and only the packages that changed.
+- The Bark colors by default, or the ones of your desktop.
+- Engagements with scope, findings and report, whose files leave no copies elsewhere.

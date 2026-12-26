@@ -10,11 +10,11 @@
 (unless noninteractive (error "Use emacs -Q --batch"))
 (defconst zen-test/root (file-name-directory (directory-file-name (file-name-directory load-file-name))))
 (add-to-list 'load-path (expand-file-name "lisp" zen-test/root))
-(defconst zen-test/modules '(prog git org reading mail terminal media agent))
+(defconst zen-test/modules '(prog git org reading mail terminal media agent security))
 
 (defun zen-test/insert-source ()
   "Insert the whole configuration in the order it loads."
-  (dolist (file (append '("core/startup" "core/base" "core/packages" "core/completion"
+  (dolist (file (append '("early-init" "core/startup" "core/base" "core/packages" "core/completion"
                           "core/navigation" "core/keys" "core/appearance" "core/tools")
                         (mapcar (lambda (module) (format "modules/%s" module)) zen-test/modules)
                         '("core/session")))
@@ -142,5 +142,6 @@
                            (with-temp-buffer (insert-file-contents-literally (expand-file-name file zen-test/root)) (buffer-string))))))
       (delete-directory default-directory t))))
 
+(setq temporary-file-directory (file-name-as-directory (file-truename temporary-file-directory))) ; A link on macOS.
 (dolist (file (directory-files (expand-file-name "tests" zen-test/root) t "-test\\.el\\'")) (load file nil t))
 (ert-run-tests-batch-and-exit "^zen[-/]")

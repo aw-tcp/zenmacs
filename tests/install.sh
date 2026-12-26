@@ -4,6 +4,9 @@
 # It writes elpaca/ and var/ here, and reads no personal settings.
 set -eu
 
+# macOS has no `timeout'.
+command -v timeout >/dev/null || timeout() { shift; "$@"; }
+
 root=$(cd "$(dirname "$0")/.." && pwd)
 name=zenmacs-install-$$
 XDG_CONFIG_HOME=$(mktemp -d)

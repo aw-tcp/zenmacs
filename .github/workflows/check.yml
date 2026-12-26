@@ -15,10 +15,14 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
-      LANG: C.UTF-8
+      LANG: en_US.UTF-8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,7 +34,27 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: elpaca
-          key: elpaca-31.1-${{ hashFiles('elpaca.lock', 'core/*.el', 'modules/*.el') }}
+          key: elpaca-31.1-${{ matrix.os }}-${{ hashFiles('elpaca.lock', 'core/*.el', 'modules/*.el') }}
+      - name: Install the packages and start
+        run: sh tests/install.sh
+      - name: Test
+        run: emacs -Q --batch -l tests/check.el
+        env:
+          ZENMACS_PACKAGES: ${{ github.workspace }}
+
+  # Another distribution, with its own Emacs, and always from nothing.
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 30
+    env:
+      LANG: C.UTF-8
+    steps:
+      - run: pacman -Syu --noconfirm --needed emacs-nox git base-devel enchant ripgrep fd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: emacs --version
       - name: Install the packages and start
         run: sh tests/install.sh
       - name: Test

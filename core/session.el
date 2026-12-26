@@ -139,10 +139,29 @@ Without one, Emacs rounds every color to what a terminal can show."
                  '("core/" "modules/"))))
 
 (defun zen/open-config ()
-  "Open the personal settings."
+  "Open the personal settings, read before everything."
   (interactive)
-  (make-directory (file-name-directory zen/user-file) t)
-  (find-file zen/user-file))
+  (zen/open-personal zen/user-file "Settings, read before everything"
+                     ";; The variables are in core/startup.org, under \"Personal settings\".
+;; (setq zen/modules '(prog git org terminal)
+;;       zen/font-size 18)
+"))
+
+(defun zen/open-personal-config ()
+  "Open the personal configuration, read after everything."
+  (interactive)
+  (zen/open-personal (zen/personal-config-file) "Packages and keys, read after everything"
+                     ";; (use-package rainbow-mode :ensure t)
+;; (keymap-set zen/open-map \"x\" #'my-command)   ; SPC o x
+"))
+
+(defun zen/open-personal (file title text)
+  "Open the personal FILE.  A new one starts with TITLE and TEXT."
+  (make-directory (file-name-directory file) t)
+  (find-file file)
+  (when (and (not (file-exists-p file)) (= (buffer-size) 0))
+    (insert (format ";;; %s --- %s -*- lexical-binding: t; -*-\n\n%s\n"
+                    (file-name-nondirectory file) title text))))
 
 (defun zen/tangle-config ()
   "Write the Lisp of the configuration file just saved."
@@ -158,3 +177,12 @@ Without one, Emacs rounds every color to what a terminal can show."
   (org-edit-src-content-indentation 0)
   (org-src-preserve-indentation t)
   (org-src-window-setup 'current-window))
+
+(defun zen/personal-config-file ()
+  "Return the personal configuration, next to `zen/user-file'."
+  (expand-file-name "config.el" (file-name-directory zen/user-file)))
+
+(when (file-readable-p (zen/personal-config-file))
+  (elpaca-wait)
+  (setq zen/distribution-packages (mapcar #'car (elpaca--queued)))
+  (zen/load-personal (zen/personal-config-file)))

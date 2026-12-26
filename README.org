@@ -11,11 +11,17 @@ Early days: the layout may still change.
 
 [[file:docs/dashboard.png]]
 
+[[file:docs/tour.gif]]
+
 * Requirements
 - Emacs 31 or later, with tree-sitter and SQLite
 - Git, a C compiler, =rg= and =fd=
 - Enchant and its headers, for the spelling
-- The fonts Iosevka, Iosevka Aile and Symbols Nerd Font Mono
+- The fonts Iosevka, Iosevka Aile and Symbols Nerd Font Mono; without them it uses the
+  ones of the system
+
+It is made on Linux with Wayland.  Every change is also tested on Arch Linux and macOS,
+without a screen.
 
 * Try it
 It does not touch your current configuration:
@@ -46,7 +52,8 @@ second an action.  Stop halfway and a menu shows the rest.
 | =SPC v v=           | Git status                              |
 | =SPC w v=, =SPC w s=  | Split right, below                      |
 | =SPC o t=, =SPC o a=  | Terminal, agenda                        |
-| =SPC q r=           | Restart Emacs                           |
+| =SPC a=             | Start a coding agent                    |
+| =SPC q r=, =SPC q u=  | Restart Emacs, update Zenmacs           |
 
 * Pictures
 Code beside Magit:
@@ -59,16 +66,30 @@ Notes in Org:
 
 The colors are [[https://github.com/if-not-nil/bark][Bark]], prod. if-not-nil.  They come from =themes/bark.json=; set
 =zen/palette-file= to another file of that shape to follow your desktop, or to =nil=
-for Modus Vivendi.  The transparency depends on the compositor.
+for Modus Vivendi.  The pictures use =zen/opacity= at 93, and a compositor that blurs.
 
 * Make it yours
-=SPC f c= opens =~/.config/zenmacs/user.el=, which stays out of this repository:
+Two files in =~/.config/zenmacs/= are yours, and updates never touch them.
+
+=user.el= is read first and sets the options.  =SPC f c= opens it:
 
 #+begin_src emacs-lisp
 ;;; user.el -*- lexical-binding: t; -*-
 (setq zen/modules '(prog git org terminal)
-      zen/notes-directory "~/Notes/"
+      zen/font "Iosevka:style=Medium"
+      zen/font-size 18
+      zen/opacity 93            ; 100 is opaque.
+      zen/window-borders nil    ; For tiling compositors.
+      zen/agent 'claude-code
       zen/spell-languages "en_US")
+#+end_src
+
+=config.el= is read last and holds your own packages and keys.  =SPC f C= opens it:
+
+#+begin_src emacs-lisp
+;;; config.el -*- lexical-binding: t; -*-
+(use-package rainbow-mode :ensure t)
+(keymap-set zen/toggle-map "R" #'rainbow-mode)   ; SPC u R
 #+end_src
 
 | Module     | What it adds                                        |
@@ -81,30 +102,39 @@ for Modus Vivendi.  The transparency depends on the compositor.
 | =media=    | Audio and video player                              |
 | =agent=    | Coding agents in Agent Shell                        |
 | =mail=     | mu4e; off by default, needs an account              |
+| =security= | Engagements: scope, findings, report; off by default |
 
 A module left out leaves no dead keys.  Every variable is described in
 [[file:core/startup.org][core/startup.org]], under "Personal settings".
 
-* Update
-#+begin_src sh
-cd ~/zenmacs
-git pull
-#+end_src
+* Security work
+The module =security= keeps the paperwork of authorized tests.  =SPC S n= creates an
+engagement, =SPC S f= adds a finding and =SPC S r= writes the report, the worst findings
+first.
 
-Then restart.  If =elpaca.lock= changed, delete the =elpaca= folder first: the
-packages install again, at the new commits.  Your settings, history and sessions are
-outside that folder and stay.
+Emacs normally keeps backups, undo history and sessions outside the project.  For the
+files of an engagement it keeps none, and no coding agent starts there.  This is not
+encryption: keep them on an encrypted disk.  [[file:modules/security.org][modules/security.org]] says what is not
+covered.
+
+* Update
+=SPC q u= shows what is new, asks, updates and restarts.  Only the packages that changed
+are installed again.  =git pull= and a restart do the same.
+
+[[file:CHANGELOG.org][CHANGELOG.org]] lists what each version changes.  To go back to one, use
+=git checkout v0.1.0= and restart.
 
 * Problems
-- Something is missing :: =SPC k d= lists the programs, grammars and libraries that
-  Zenmacs looks for.
+- Something is missing :: =SPC k d= lists the programs, fonts and grammars that Zenmacs
+  looks for, and what each one is for.
 - Boxes instead of icons :: Run =M-x nerd-icons-install-fonts= and restart.
-- The text looks wrong :: Install Iosevka and Iosevka Aile.
+- The text looks wrong :: Install Iosevka and Iosevka Aile, or set =zen/font= and
+  =zen/prose-font= to fonts you have.
 - Forge reports no EmacSQL back-end :: Emacs was built without SQLite.  Check with
   =M-: (sqlite-available-p)=.
 - A package failed to install :: =M-x elpaca-log= shows why.
 - Is it Zenmacs or my settings? :: Start with =XDG_CONFIG_HOME=/tmp/none= before
-  =emacs=, which skips your =user.el=.
+  =emacs=, which skips both of your files.
 
 * Change the code
 Edit the =.org= files in =core/= and =modules/=.  Saving one in Zenmacs writes the

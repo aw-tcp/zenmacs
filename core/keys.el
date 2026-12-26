@@ -32,7 +32,8 @@
   "d" #'dired-jump
   "D" #'consult-dir
   "u" #'sudo-edit
-  "c" #'zen/open-config)
+  "c" #'zen/open-config
+  "C" #'zen/open-personal-config)
 
 (defvar-keymap zen/search-map
   :doc "Search."
@@ -255,6 +256,7 @@ Closing a pane exits immediately and never kills its buffer."
   "q" #'save-buffers-kill-terminal
   "r" #'zen/restart
   "s" #'zen/session-restore
+  "u" #'zen/update
   "k" #'save-buffers-kill-emacs)
 
 (defvar zen/leader-groups

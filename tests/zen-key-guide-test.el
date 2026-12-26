@@ -28,7 +28,7 @@
 (ert-deftest zen-key-catalog-direct-bindings ()
   (let* ((zen/leader-groups nil)
          (global-map (define-keymap "C-c SPC" #'execute-extended-command
-                                    "C-c a" #'agent-shell-pi-start-agent
+                                    "C-c a" #'zen/start-agent
                                     "C-c e" #'embark-act "C-c ." #'embark-dwim
                                     "C-c '" #'popper-toggle "C-c y" #'consult-yank-pop
                                     "C-x C-b" #'consult-buffer

@@ -147,7 +147,7 @@ Keep what was written and drop an empty task."
                (not (file-remote-p buffer-file-name)) (not (file-remote-p output))
                (not (buffer-modified-p)))
     (user-error "Save a local Org file first and choose a local destination"))
-  (unless (executable-find "pandoc") (user-error "Install app-text/pandoc-bin"))
+  (unless (executable-find "pandoc") (user-error "Install Pandoc first"))
   (unless (string-suffix-p ".docx" output t) (setq output (concat output ".docx")))
   (when (file-exists-p output) (user-error "Choose a new file name"))
   (unless (zerop (call-process "pandoc" nil "*Pandoc*" nil "--sandbox" "-f" "org"

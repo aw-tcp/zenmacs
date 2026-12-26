@@ -336,9 +336,9 @@ it would redraw the window forever."
   (keymap-set pixel-scroll-precision-mode-map
               "<remap> <pixel-scroll-precision>" #'zen/smooth-scroll))
 
-(set-face-attribute 'fixed-pitch nil :family "Iosevka")
-(set-face-attribute 'fixed-pitch-serif nil :family "Iosevka")
-(set-face-attribute 'variable-pitch nil :family "Iosevka Aile" :height 1.0)
+(set-face-attribute 'fixed-pitch nil :family zen/font-family)
+(set-face-attribute 'fixed-pitch-serif nil :family zen/font-family)
+(set-face-attribute 'variable-pitch nil :family zen/prose-font :height 1.0)
 
 (use-package nerd-icons-dired
   :ensure t
