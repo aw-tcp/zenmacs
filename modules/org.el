@@ -38,6 +38,12 @@
   (org-refile-use-outline-path 'file)
   (org-outline-path-complete-in-steps nil)
   (org-agenda-window-setup 'current-window)
+  ;; Set by hand: Org picks plain ASCII when a daemon loads it without a screen.
+  (org-agenda-block-separator "")
+  (org-agenda-time-grid '((daily today require-timed) (800 1000 1200 1400 1600 1800 2000)
+                          " ┄┄┄┄┄ " "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄"))
+  (org-agenda-current-time-string "◀─ now ──────────")
+  (org-agenda-tags-column -92) ; Inside the text centered by Olivetti.
   (org-agenda-restore-windows-after-quit t)
   (org-agenda-skip-scheduled-if-done t)
   (org-agenda-skip-deadline-if-done t)
@@ -60,6 +66,7 @@
                       '(org-agenda-skip-entry-if 'scheduled 'deadline))))
        (todo "WAIT" ((org-agenda-overriding-header "Waiting")))))))
   :hook ((org-capture-mode . meow-insert-mode)
+         (org-agenda-mode . olivetti-mode)
          (org-capture-after-finalize . zen/capture-close))
   :init
   (make-directory zen/notes-directory t))

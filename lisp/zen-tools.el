@@ -270,7 +270,18 @@ overwriting."
   (setq which-key-show-prefix 'top
         which-key-prefix-prefix "+"
         which-key-ellipsis "...")
-  (set-face-attribute 'which-key-key-face nil :weight 'bold))
+  (set-face-attribute 'which-key-key-face nil :weight 'bold)
+  (advice-add 'which-key--show-buffer-side-window :after #'zen/which-key-fit))
+
+(defvar which-key--buffer)
+
+(defun zen/which-key-fit (&rest _)
+  "Fit the window of Which-Key to its keys.
+It only does so for a new window: going from a long menu to a short one, as
+from SPC to SPC o, left the difference empty."
+  (when-let* ((window (get-buffer-window which-key--buffer)))
+    (let ((window-min-height 1))
+      (fit-window-to-buffer window nil 1))))
 
 (defvar zen/which-key--rule nil)
 

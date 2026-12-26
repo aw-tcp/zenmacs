@@ -1,0 +1,44 @@
+;;; zen-look-test.el --- Colors and menus -*- lexical-binding: t; -*-
+(require 'ert)
+(require 'json)
+(require 'which-key)
+(require 'zen-tools)
+(defvar zen/palette-file)
+(defvar bark-palette)
+
+(ert-deftest zen-diff-tells-added-from-removed ()
+  "A palette with one background for every change still gives three."
+  (let* ((source (expand-file-name "themes/bark-theme.el" zen-test/root))
+         (text (with-temp-buffer (insert-file-contents source) (buffer-string)))
+         (roles nil) (start 0) (file (make-temp-file "palette-")))
+    ;; Every color the theme asks for, all gray except the ones of the signs.
+    (while (string-match "(\\([a-z_0-9]+\\) " text start)
+      (setf (alist-get (intern (match-string 1 text)) roles) "#202020")
+      (setq start (match-end 0)))
+    (setf (alist-get 'bg roles) "#101010" (alist-get 'diff_add roles) "#00ff00"
+          (alist-get 'diff_change roles) "#0000ff" (alist-get 'diff_delete roles) "#ff0000")
+    (unwind-protect
+        (let ((zen/palette-file file))
+          (with-temp-file file
+            (insert (json-serialize `((roles . ,roles) (ansi . ,(make-vector 16 "#808080"))))))
+          (makunbound 'bark-palette)
+          (load source nil t)
+          (let ((colors (mapcar (lambda (name) (cadr (assq name bark-palette)))
+                                '(bg-added bg-changed bg-removed bg-added-refine
+                                  bg-changed-refine bg-removed-refine))))
+            (should (equal (car colors) "#0d360d"))
+            (should (= 6 (length (delete-dups colors))))))
+      (delete-file file))))
+
+(ert-deftest zen-which-key-shrinks-for-a-shorter-menu ()
+  (save-window-excursion
+    (delete-other-windows)
+    (let ((which-key--buffer (get-buffer-create " *zen-test-keys*")))
+      (unwind-protect
+          (let ((window (display-buffer-in-side-window
+                         which-key--buffer '((side . bottom) (window-height . 12)))))
+            (with-current-buffer which-key--buffer (insert "a\nb\nc"))
+            (should (> (window-height window) 8))
+            (zen/which-key-fit)
+            (should (<= (window-height window) 5)))
+        (kill-buffer which-key--buffer)))))

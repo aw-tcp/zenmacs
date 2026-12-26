@@ -4,6 +4,15 @@
 
 ;; Each group starts with the color name in palette.json, followed by the
 ;; matching roles in Modus.  No mode or package is enabled here.
+;; Hex by hand: before the first graphical frame, Emacs rounds named colors.
+(defun bark-mix (color base amount)
+  "Mix AMOUNT (0 to 1) of the hex COLOR into the hex BASE."
+  (let ((channel (lambda (hex start) (string-to-number (substring hex start (+ start 2)) 16))))
+    (concat "#" (mapconcat (lambda (start)
+                             (format "%02x" (round (+ (* amount (funcall channel color start))
+                                                      (* (- 1 amount) (funcall channel base start))))))
+                           '(1 3 5)))))
+
 (defconst bark-palette
   (let* ((data (with-temp-buffer
                  (insert-file-contents zen/palette-file)
@@ -11,6 +20,17 @@
          (roles (alist-get 'roles data))
          (ansi (alist-get 'ansi data))
          (colors nil))
+    ;; A palette may give every change the same background.  Then mix them from
+    ;; the colors of the signs, so that added and removed lines differ.
+    (let ((role (lambda (name) (alist-get name roles))))
+      (when (equal (funcall role 'diff_add_bg) (funcall role 'diff_delete_bg))
+        (dolist (name '(diff_add diff_change diff_delete))
+          (setf (alist-get (intern (format "%s_bg" name)) roles)
+                (bark-mix (funcall role name) (funcall role 'bg) 0.16))))
+      ;; The words that changed inside a line.
+      (dolist (name '(diff_add diff_change diff_delete))
+        (setf (alist-get (intern (format "%s_word" name)) roles)
+              (bark-mix (funcall role name) (funcall role 'bg) 0.36))))
     (dolist (group
              '((bg bg-main fringe bg-line-number-inactive bg-diff-context bg-tab-current)
                (fg fg-main variable variable-use)
@@ -65,7 +85,10 @@
                (diff_add_bg bg-added bg-added-faint bg-sage bg-green-subtle bg-green-nuanced)
                (diff_change_bg bg-changed bg-changed-faint bg-lavender bg-blue-subtle bg-blue-nuanced bg-cyan-subtle bg-cyan-nuanced)
                (diff_delete_bg bg-removed bg-removed-faint bg-clay bg-red-subtle bg-red-nuanced bg-space-err)
-               (visual bg-added-refine bg-changed-refine bg-removed-refine bg-ochre bg-yellow-subtle bg-magenta-subtle)
+               (diff_add_word bg-added-refine)
+               (diff_change_word bg-changed-refine)
+               (diff_delete_word bg-removed-refine)
+               (visual bg-ochre bg-yellow-subtle bg-magenta-subtle)
                (paper bg-yellow-nuanced bg-magenta-nuanced)
                (control rust maroon pink fg-clay)
                (copper gold fg-ochre)
@@ -108,7 +131,7 @@
     `(meow-position-highlight-number ((,c :foreground ,cyan :weight bold)))
     `(meow-position-highlight-reverse-number ((,c :foreground ,yellow :weight bold)))))
 
-(modus-themes-theme 'bark 'bark "Bark — palette from the dotfiles."
+(modus-themes-theme 'bark 'bark "Bark — colors from `zen/palette-file'."
                     'dark 'modus-themes-vivendi-palette nil
                     'bark-palette 'bark-faces)
 

@@ -5,6 +5,16 @@ The configuration is literate: every part explains itself.
 
 > Early days: the layout may still change.
 
+![The dashboard, with recent files and projects](docs/dashboard.png)
+
+| Code and Magit | Notes in Org |
+|---|---|
+| ![Python code beside the Git status](docs/git.png) | ![Notes with a table, tasks and code](docs/org.png) |
+
+The pictures use the Bark theme, which reads its colors from the JSON file in
+`zen/palette-file`. Without one, Zenmacs uses Modus Vivendi. The transparency
+depends on the compositor.
+
 ## Requirements
 
 Emacs 31 or later with tree-sitter and SQLite, Git, a C compiler, `rg` and `fd`.
