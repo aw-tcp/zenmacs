@@ -8,6 +8,7 @@
 /tramp
 /custom-vars.el
 /bookmarks.eld
+/agent/
 /agent-shell/
 /.agent-shell/
 *.elc

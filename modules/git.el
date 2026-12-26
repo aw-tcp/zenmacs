@@ -146,7 +146,10 @@
   "S" #'diff-hl-stage-dwim
   "e" #'zen/conflicts)
 
-(use-package forge :ensure t :commands forge-dispatch)
+(use-package forge
+  :ensure t
+  :commands forge-dispatch
+  :custom (forge-database-file (locate-user-emacs-file "var/forge-database.sqlite")))
 
 (zen/leader-group "v" "version control" zen/git-map)
 (define-keymap :keymap zen/open-map
