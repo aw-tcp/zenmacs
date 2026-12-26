@@ -18,7 +18,9 @@ emacs -Q --batch -l tests/check.el    # All the tests; there is no filter for on
 
 `sh tests/install.sh` installs whatever is missing at the commits in `elpaca.lock`,
 starts a daemon and checks it. It writes `elpaca/` and `var/` in the root, so run it
-in a separate clone. CI (`.github/workflows/check.yml`) runs it and then `check.el`.
+in a separate clone. CI runs it and then `check.el`: on every
+push in Ubuntu and Arch Linux (`check.yml`), and once a week in macOS (`macos.yml`), whose
+machines are often busy.
 
 ## This folder may be a live configuration
 

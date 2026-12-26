@@ -206,6 +206,7 @@
     (save-buffers-kill-terminal . "Close this Emacs window")
     (zen/restart . "Restart Emacs")
     (zen/update . "Update Zenmacs")
+    (zen/rollback . "Undo the last update")
     (zen/session-restore . "Restore the windows of the last session")
     (save-buffers-kill-emacs . "Shut down Emacs completely")
 

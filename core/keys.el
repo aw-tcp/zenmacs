@@ -258,6 +258,7 @@ Closing a pane exits immediately and never kills its buffer."
   "r" #'zen/restart
   "s" #'zen/session-restore
   "u" #'zen/update
+  "U" #'zen/rollback
   "k" #'save-buffers-kill-emacs)
 
 (defvar zen/leader-groups

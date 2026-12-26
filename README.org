@@ -5,6 +5,9 @@
 An Emacs distribution with modal editing, one leader key and a quiet interface.
 The configuration is literate: every part explains itself.
 
+Zenmacs has opinions.  It is the Emacs I want to use: Meow, =SPC= for everything, Git and a
+calm screen.  If you would rather choose each part, [[https://github.com/doomemacs/doomemacs][Doom]] is a better fit.
+
 #+begin_quote
 Early days: the layout may still change.
 #+end_quote
@@ -20,8 +23,8 @@ Early days: the layout may still change.
 - The fonts Iosevka, Iosevka Aile and Symbols Nerd Font Mono; without them it uses the
   ones of the system
 
-It is made on Linux with Wayland.  Every change is also tested on Arch Linux and macOS,
-without a screen.
+It is made on Linux with Wayland.  Every change is tested on Ubuntu and Arch Linux, and
+macOS once a week, all without a screen.
 
 * Try it
 It does not touch your current configuration:
@@ -31,11 +34,27 @@ git clone https://github.com/aw-tcp/zenmacs.git ~/zenmacs
 emacs --init-directory ~/zenmacs
 #+end_src
 
-The first start downloads the packages, at the commits in =elpaca.lock=.  Then press
-=SPC k t= for a guided tour: a panel says what to try, on a practice project, and moves on
-by itself.
+The first start downloads the packages, at the commits in =elpaca.lock=.
+
+* Take the tour
+Press =SPC k t=, or the Tour button of the dashboard.  A panel says what to try, you press the
+real keys on a practice project, and it moves on by itself.  It takes about ten minutes.
 
 [[file:docs/tour.png]]
+
+1. One key for everything: =SPC=, an object, an action
+2. Find a key you forgot
+3. Open files
+4. Search the project
+5. Switch buffers
+6. Split and close windows
+7. The terminal of the project
+8. See and stage a change in Git
+9. The agenda
+10. Your own settings
+
+=SPC k t= again skips a step, goes back or leaves.  At the end the practice project is
+deleted.  The panel also links to the tutor of Meow, which teaches how to edit text.
 
 * Keys
 Zenmacs edits with [[https://github.com/meow-edit/meow][Meow]]: =i= types, =ESC= goes back to moving.  Then =SPC= is the
@@ -125,6 +144,8 @@ covered.
 * Update
 =SPC q u= shows what is new, asks, updates and restarts.  Only the packages that changed
 are installed again.  =git pull= and a restart do the same.
+
+If something broke, =SPC q U= undoes the last update.
 
 [[file:CHANGELOG.org][CHANGELOG.org]] lists what each version changes.  To go back to one, use
 =git checkout v0.1.0= and restart.

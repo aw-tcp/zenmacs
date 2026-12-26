@@ -130,7 +130,8 @@ The lock file records the exact commit of every package and is read before any
 other source, so a fresh install rebuilds this same setup.  When it changes, the
 packages that moved are installed again at the next start.
 
-=SPC q u= updates Zenmacs: it shows what is new, asks, and restarts.
+=SPC q u= updates Zenmacs: it shows what is new, asks, and restarts.  =SPC q U= undoes the
+last update the same way, and the packages go back too.
 
 To move the packages themselves, use =M-x elpaca-fetch-all= and =elpaca-merge-all=, then
 =M-x zen/lock-packages= once it works.
@@ -178,6 +179,28 @@ The packages of the personal configuration are left out."
         (zen/git "merge" "--ff-only" "--quiet" "@{upstream}")
         (message "Updated; restart to use it")
         (zen/restart)))))
+
+(defun zen/rollback ()
+  "Show what the last update brought, and undo it and restart if accepted.
+Git keeps the commit from before a merge or a pull in ORIG_HEAD."
+  (interactive)
+  (unless (string-empty-p (zen/git "status" "--porcelain" "--untracked-files=no"))
+    (user-error "Commit or undo your changes to Zenmacs first"))
+  (let ((changes (ignore-errors
+                   (zen/git "merge-base" "--is-ancestor" "ORIG_HEAD" "HEAD")
+                   (zen/git "log" "--format=- %s" "ORIG_HEAD..HEAD"))))
+    (when (or (null changes) (string-empty-p changes))
+      (user-error "No update to undo"))
+    ;; Moving back would drop them from the branch.
+    (unless (string-empty-p (zen/git "log" "--format=%h" "@{upstream}..HEAD"))
+      (user-error "You have commits that are not published; use Git to go back"))
+    (when (save-window-excursion
+            (with-help-window "*Zenmacs update*"
+              (princ (concat "Going back removes\n\n" changes "\n")))
+            (yes-or-no-p "Undo the last update? "))
+      (zen/git "reset" "--keep" "--quiet" "ORIG_HEAD")
+      (message "Undone; restart to use it")
+      (zen/restart))))
 #+end_src
 
 ** Meow
