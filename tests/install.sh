@@ -4,7 +4,7 @@
 # It writes elpaca/ and var/ here, and reads no personal settings.
 set -eu
 
-root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+root=$(cd "$(dirname "$0")/.." && pwd)
 name=zenmacs-install-$$
 XDG_CONFIG_HOME=$(mktemp -d)
 export XDG_CONFIG_HOME
