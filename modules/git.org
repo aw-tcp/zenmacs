@@ -10,8 +10,8 @@
 * Git
 
 ** Magit
-Git.  =SPC v v= opens the status of the repository.  In Magit buffers Meow keeps
-=j= and =k= for moving, so discard is =C-k=.
+Git.  =SPC v v= opens the status of the repository.  Inside, the keys are the ones of
+Magit.
 
 #+begin_src emacs-lisp
 (use-package magit
@@ -25,9 +25,7 @@ Git.  =SPC v v= opens the status of the repository.  In Magit buffers Meow keeps
   (magit-diff-specify-hunk-foreground nil) ; Let the syntax colors through.
   (magit-save-repository-buffers 'dontask)
   (magit-format-file-function #'magit-format-file-nerd-icons)
-  :hook (git-commit-setup . meow-insert-mode) ; Start ready to type.
-  :config
-  (keymap-set magit-mode-map "C-k" #'magit-delete-thing))
+  :hook (git-commit-setup . meow-insert-mode)) ; Start ready to type.
 #+end_src
 
 ** Conflicts

@@ -155,6 +155,5 @@
   :ensure t
   :custom
   (jinx-languages zen/spell-languages)
-  :bind ("M-$" . jinx-correct)
-  :commands (jinx-next jinx-previous) ; The package autoloads neither.
+  :commands (jinx-correct jinx-next jinx-previous)
   :hook (text-mode . zen/jinx-maybe))

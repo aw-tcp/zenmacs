@@ -27,15 +27,27 @@
   (zen-test/with-folders
    (dired one)
    (dired-goto-file (expand-file-name "a.txt" one))
-   (zen/dired-select 1)
+   (dired-mark 1)
    (dired-goto-file (expand-file-name "sub" one))
-   (zen/dired-select 1)
+   (dired-mark 1)
    (zen/dired-copy)
    (dired two)
    (zen/dired-paste)
    (should (equal (zen-test/names two) '("a.txt" "sub")))
    (should (file-exists-p (expand-file-name "sub/c.txt" two)))
    (should (equal (zen-test/names one) '("a.txt" "b.txt" "sub")))))
+
+(ert-deftest zen-dired-copies-only-files ()
+  (zen-test/with-folders
+   (dired one)
+   (goto-char (point-min))
+   (should-error (zen/dired-copy) :type 'user-error)
+   (should-not zen/dired-held)
+   ;; With a region, the text.
+   (let ((transient-mark-mode t) (kill-ring nil) (interprogram-cut-function nil))
+     (set-mark (point)) (end-of-line) (activate-mark)
+     (zen/dired-copy)
+     (should (string-search "one" (car kill-ring))))))
 
 (ert-deftest zen-dired-pastes-a-copy-beside-the-original ()
   (zen-test/with-folders
@@ -70,18 +82,24 @@
                            (insert-file-contents (expand-file-name "a.txt" two))
                            (buffer-string))))))
 
-(ert-deftest zen-dired-selects-and-renames ()
+(ert-deftest zen-dired-throws-away-media ()
+  ;; Ready Player signaled an error for the new name in the trash, and the file stayed.
+  (require 'ready-player)
   (zen-test/with-folders
-   (dired one)
-   (dired-goto-file (expand-file-name "a.txt" one))
-   (zen/dired-select 1)
-   (should (equal (dired-get-marked-files t) '("a.txt")))
-   (dired-goto-file (expand-file-name "a.txt" one))
-   (zen/dired-select 1)
-   (dired-goto-file (expand-file-name "a.txt" one))
-   (cl-letf (((symbol-function 'read-string) (lambda (&rest _) "z.txt")))
-     (zen/dired-rename))
-   (should (equal (zen-test/names one) '("b.txt" "sub" "z.txt")))))
+   (let ((file (expand-file-name "clip.mp4" one)) (trash-directory two)
+         (delete-by-moving-to-trash t)
+         (file-name-handler-alist (copy-sequence file-name-handler-alist))
+         (auto-mode-alist auto-mode-alist))
+     (write-region "12345" nil file nil 'silent)
+     (ready-player-add-to-auto-mode-alist)
+     (with-temp-buffer
+       (insert-file-contents (expand-file-name "modules/media.el" zen-test/root))
+       (search-forward "(define-advice ready-player-file-name-handler")
+       (goto-char (match-beginning 0))
+       (eval (read (current-buffer)) t))
+     (move-file-to-trash file)
+     (should-not (directory-files one nil "clip"))
+     (should (equal (zen-test/names two) '("clip.mp4"))))))
 
 (ert-deftest zen-dired-hides-the-hidden-files-everywhere ()
   (zen-test/with-folders

@@ -146,9 +146,6 @@ with a gap below the end."
         agent-shell-agent-configs #'zen/installed-agents)
 
   (define-keymap :keymap agent-shell-mode-map
-    ;; Comint takes these two from the leader.
-    "C-c SPC" #'execute-extended-command
-    "C-c ." #'embark-dwim
     "<remap> <meow-insert>" #'zen/agent-insert
     "<remap> <meow-append>" #'zen/agent-append)
 

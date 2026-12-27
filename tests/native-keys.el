@@ -1,0 +1,102 @@
+;;; native-keys.el --- Zenmacs replaces no key of Emacs -*- lexical-binding: t; -*-
+;; Loaded by install.sh in the daemon.  `zen-native/replaced' asks an Emacs without
+;; configuration what every key does, in several modes, and returns the ones that differ.
+(require 'cl-lib)
+
+(defconst zen-native/modes
+  '(fundamental-mode text-mode emacs-lisp-mode python-mode org-mode dired-mode ibuffer-mode
+    help-mode special-mode compilation-mode comint-mode outline-mode diff-mode)
+  "Modes where the keys are compared.")
+
+(defconst zen-native/maps
+  '(isearch-mode-map minibuffer-local-map minibuffer-local-completion-map
+    minibuffer-local-filename-completion-map)
+  "Maps only active for a moment, compared by themselves.")
+
+(defconst zen-native/allowed
+  '(;; Modes of Emacs itself that are on.
+    minibuffer-keyboard-quit beginning-of-visual-line end-of-visual-line kill-visual-line
+    pixel-scroll-interpolate-up pixel-scroll-interpolate-down context-menu-open
+    ;; The same action: smooth, or aware of the states of Meow.
+    zen/smooth-scroll meow-describe-key meow-end-or-call-kmacro meow-end-kmacro
+    ;; In a folder, which cannot be edited, Emacs only says so.  With a region the first
+    ;; two still take its text.
+    zen/dired-copy zen/dired-cut zen/dired-paste zen/dired-preview
+    ;; The leader.
+    meow-keypad)
+  "Commands that may be on a key of Emacs, because nothing is lost.")
+
+(defun zen-native/walk (map prefix table)
+  "Put the keys of MAP, after PREFIX, in TABLE."
+  (map-keymap
+   (lambda (event binding)
+     (when (and (or (characterp event) (symbolp event))
+                (not (memq event '(remap menu-bar tool-bar tab-bar tab-line mode-line header-line
+                                         vertical-line t)))
+                (< (length prefix) 4))
+       (let ((key (vconcat prefix (vector event)))
+             (binding (if (stringp (car-safe binding)) (cdr binding) binding)))
+         (if (keymapp binding) (zen-native/walk binding key table) (puthash key t table)))))
+   map))
+
+(defun zen-native/dump ()
+  "Return (WHERE (KEY . COMMAND)...) for each mode and map."
+  (require 'ibuffer) (require 'dired) (require 'dired-x) (require 'org) (require 'comint)
+  (append
+   (mapcar
+    (lambda (mode)
+      (let ((buffer (if (eq mode 'dired-mode) (dired-noselect temporary-file-directory)
+                      (generate-new-buffer "native"))))
+        (unwind-protect
+            (with-current-buffer buffer
+              (unless (eq mode 'dired-mode) (funcall mode))
+              ;; In Normal the letters are not text; compare while typing.
+              (when (bound-and-true-p meow-normal-mode) (funcall 'meow-insert-mode 1))
+              (let ((table (make-hash-table :test 'equal)) keys)
+                (dolist (map (current-active-maps t)) (zen-native/walk map [] table))
+                (maphash (lambda (key _)
+                           (let ((command (key-binding key t)))
+                             (when (and command (symbolp command))
+                               (push (cons (key-description key) command) keys))))
+                         table)
+                (cons mode keys)))
+          (kill-buffer buffer))))
+    zen-native/modes)
+   (mapcar
+    (lambda (map)
+      (let ((table (make-hash-table :test 'equal)) keys)
+        (zen-native/walk (symbol-value map) [] table)
+        (maphash (lambda (key _)
+                   (let ((command (lookup-key (symbol-value map) key)))
+                     (when (and command (symbolp command))
+                       (push (cons (key-description key) command) keys))))
+                 table)
+        (cons map keys)))
+    zen-native/maps)))
+
+(defun zen-native/replaced ()
+  "Return the keys of Emacs that do something else here, as (WHERE KEY NATIVE OURS)."
+  (let ((file (or load-file-name (locate-user-emacs-file "tests/native-keys.el")))
+        (ours (zen-native/dump)) native replaced)
+    (with-temp-buffer
+      (let ((process-environment (cons "TERM=dumb" process-environment)))
+        (call-process (expand-file-name invocation-name invocation-directory) nil '(t nil) nil
+                      "-Q" "--batch" "-l" file "--eval"
+                      "(let ((print-length nil) (print-level nil)) (princ \"\\nKEYS\") (prin1 (zen-native/dump)))"))
+      (goto-char (point-min))
+      (search-forward "\nKEYS")
+      (setq native (read (current-buffer))))
+    (pcase-dolist (`(,where . ,keys) native)
+      (let ((table (make-hash-table :test 'equal)))
+        (pcase-dolist (`(,key . ,command) (alist-get where ours)) (puthash key command table))
+        (pcase-dolist (`(,key . ,command) keys)
+          (let ((here (gethash key table)))
+            (unless (or (eq here command) (memq here zen-native/allowed)
+                        (memq command '(ignore undefined))
+                        ;; The menu of the right button.
+                        (equal key "<mouse-3>"))
+              (push (list where key command here) replaced))))))
+    (nreverse replaced)))
+
+(provide 'native-keys)
+;;; native-keys.el ends here

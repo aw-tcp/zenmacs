@@ -4,22 +4,10 @@
 (use-package consult
   :ensure t
   :demand t
-  :bind (("C-x b" . consult-buffer)
-         ("C-x 4 b" . consult-buffer-other-window)
-         ("C-x 5 b" . consult-buffer-other-frame)
-         ("C-x t b" . consult-buffer-other-tab)
-         ("C-x r b" . consult-bookmark)
-         ("C-x p b" . consult-project-buffer)
-         ("M-y" . consult-yank-pop)
-         ("M-g g" . consult-goto-line)
-         ("M-g M-g" . consult-goto-line)
-         ("M-g i" . consult-imenu)
-         :map isearch-mode-map
-         ("M-e" . consult-isearch-history)
+  :bind (:map isearch-mode-map
          ("M-s l" . consult-line)
          :map minibuffer-local-map
-         ("M-s" . consult-history)
-         ("M-r" . consult-history))
+         ("C-c C-r" . consult-history))
   :custom
   (consult-narrow-key "<")
   ;; Include hidden files (dotfiles), but never the contents of .git.
@@ -97,8 +85,8 @@
 (use-package consult-dir
   :ensure t
   :bind (:map minibuffer-local-filename-completion-map
-         ("C-x C-d" . consult-dir)
-         ("C-x C-j" . consult-dir-jump-file)))
+         ("C-c C-d" . consult-dir)
+         ("C-c C-j" . consult-dir-jump-file)))
 
 (use-package async
   :ensure t
@@ -118,7 +106,7 @@
   :ensure t
   :demand t
   :bind (:map isearch-mode-map
-         ("M-j" . avy-isearch))
+         ("C-'" . avy-isearch))
   :custom
   (avy-timeout-seconds 0.35)
   (avy-all-windows t)
@@ -140,7 +128,7 @@
   :ensure nil
   :demand t
   :custom
-  (winner-dont-bind-my-keys t) ; Keys are defined under SPC w.
+  (winner-dont-bind-my-keys t) ; It would take C-c <left> and <right> from Org.
   (winner-boring-buffers '("*Completions*" "*Compile-Log*" "*Buffer List*"))
   (winner-boring-buffers-regexp "\\` \\*\\|\\`\\*Embark ")
   :config

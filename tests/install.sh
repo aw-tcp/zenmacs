@@ -35,3 +35,7 @@ failed=$(ask "(let (names) (dolist (queue elpaca--queues names) (dolist (entry (
 keys=$(ask '(length (zen/key-catalog))')
 echo "Installed, with $keys shortcuts"
 [ "$keys" -gt 250 ]
+
+# No key of Emacs does something else.
+replaced=$(ask "(progn (load (locate-user-emacs-file \"tests/native-keys.el\") nil t) (zen-native/replaced))")
+[ "$replaced" = nil ] || { echo "Keys of Emacs replaced: $replaced" >&2; exit 1; }

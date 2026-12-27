@@ -204,7 +204,9 @@ Git keeps the commit from before a merge or a pull in ORIG_HEAD."
 #+end_src
 
 ** Meow
-Modal editing.
+Modal editing.  In Normal the letters are commands instead of text.  In Dired, Magit and the
+like, where letters already are commands, they stay the ones of each: Meow only adds =SPC=.
+There you move with =n= and =p=, or with the arrows.
 
 #+begin_src emacs-lisp
 (use-package meow
@@ -214,8 +216,6 @@ Modal editing.
   (defun meow-setup ()
     (setq meow-cheatsheet-layout meow-cheatsheet-layout-qwerty)
     (meow-motion-define-key
-     '("j" . meow-next)
-     '("k" . meow-prev)
      '("<escape>" . ignore))
     (meow-leader-define-key
      ;; Use SPC (0-9) for digit arguments.

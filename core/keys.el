@@ -316,7 +316,6 @@ above with `define-keymap'.  A module left out leaves no dead keys."
 (keymap-global-set "C-c ." #'embark-dwim)
 (keymap-global-set "C-c '" #'popper-toggle)
 (keymap-global-set "C-c y" #'consult-yank-pop)
-(keymap-global-set "C-x C-b" #'consult-buffer) ; SPC x b
 
 (require 'zen-tools (locate-user-emacs-file "lisp/zen-tools.el"))
 (dolist (command '(zen/workspace-open zen/workspace-save zen/workspace-restore))

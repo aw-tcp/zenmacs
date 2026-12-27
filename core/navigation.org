@@ -13,28 +13,17 @@
 Search and navigation with preview; "<" narrows by group.
 
 / searches the buffer in Meow normal state; the rest is under SPC s and SPC j.
-The keys below only improve what a native key already did.
+The native keys stay native: =C-x b= is the one of Emacs, and =SPC b b= the one with
+previews.  In the minibuffer =C-c C-r= looks in the history.
 
 #+begin_src emacs-lisp
 (use-package consult
   :ensure t
   :demand t
-  :bind (("C-x b" . consult-buffer)
-         ("C-x 4 b" . consult-buffer-other-window)
-         ("C-x 5 b" . consult-buffer-other-frame)
-         ("C-x t b" . consult-buffer-other-tab)
-         ("C-x r b" . consult-bookmark)
-         ("C-x p b" . consult-project-buffer)
-         ("M-y" . consult-yank-pop)
-         ("M-g g" . consult-goto-line)
-         ("M-g M-g" . consult-goto-line)
-         ("M-g i" . consult-imenu)
-         :map isearch-mode-map
-         ("M-e" . consult-isearch-history)
+  :bind (:map isearch-mode-map
          ("M-s l" . consult-line)
          :map minibuffer-local-map
-         ("M-s" . consult-history)
-         ("M-r" . consult-history))
+         ("C-c C-r" . consult-history))
   :custom
   (consult-narrow-key "<")
   ;; Include hidden files (dotfiles), but never the contents of .git.
@@ -129,15 +118,15 @@ so a protected file is edited without leaving Emacs.
 
 ** Consult-dir
 =SPC f D= picks a folder among the recent ones, projects and bookmarks, then a file
-in it.  Inside a file prompt, =C-x C-d= changes the folder and keeps what was typed;
-=C-x C-j= looks for a file below it.
+in it.  Inside a file prompt, =C-c C-d= changes the folder and keeps what was typed;
+=C-c C-j= looks for a file below it.
 
 #+begin_src emacs-lisp
 (use-package consult-dir
   :ensure t
   :bind (:map minibuffer-local-filename-completion-map
-         ("C-x C-d" . consult-dir)
-         ("C-x C-j" . consult-dir-jump-file)))
+         ("C-c C-d" . consult-dir)
+         ("C-c C-j" . consult-dir-jump-file)))
 #+end_src
 
 ** Background copies
@@ -168,7 +157,7 @@ Jump to any visible text: F in normal state, SPC j j or C-c j j anywhere.
   :ensure t
   :demand t
   :bind (:map isearch-mode-map
-         ("M-j" . avy-isearch))
+         ("C-'" . avy-isearch))
   :custom
   (avy-timeout-seconds 0.35)
   (avy-all-windows t)
@@ -195,7 +184,7 @@ Undo window changes: SPC w u, then u/r or arrows repeat.
   :ensure nil
   :demand t
   :custom
-  (winner-dont-bind-my-keys t) ; Keys are defined under SPC w.
+  (winner-dont-bind-my-keys t) ; It would take C-c <left> and <right> from Org.
   (winner-boring-buffers '("*Completions*" "*Compile-Log*" "*Buffer List*"))
   (winner-boring-buffers-regexp "\\` \\*\\|\\`\\*Embark ")
   :config

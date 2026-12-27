@@ -715,7 +715,10 @@ Text is centered in every Org buffer.  =SPC u o= toggles it anywhere.
   :ensure t
   :hook (org-mode . olivetti-mode)
   :custom
-  (olivetti-body-width 100))
+  (olivetti-body-width 100)
+  :config
+  ;; It takes four keys of Org, such as the one that creates a table.
+  (setcdr olivetti-mode-map nil))
 #+end_src
 
 ** Dashboard

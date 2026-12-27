@@ -611,7 +611,10 @@ it would redraw the window forever."
   :ensure t
   :hook (org-mode . olivetti-mode)
   :custom
-  (olivetti-body-width 100))
+  (olivetti-body-width 100)
+  :config
+  ;; It takes four keys of Org, such as the one that creates a table.
+  (setcdr olivetti-mode-map nil))
 
 (use-package dashboard
   :ensure t

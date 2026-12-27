@@ -1,8 +1,13 @@
 #+title: Changes in Zenmacs
 
 * Unreleased
-- Dired has colors, previews images with =TAB=, hides the hidden files with =.=, shows where
-  the links go and renames in Git the files that Git tracks.
+- No key of Emacs is replaced any more, and a test compares them.  =C-x b=, =M-y=, =M-g g=,
+  =M-$= and =C-h f/v/k/o= are the native ones; what they did is on =SPC=.  =j= and =k= are free
+  in Dired, Magit and the like, where =n= and =p= move.
+- Dired has a layer on its free keys: =TAB= previews, =,= hides the hidden files, and =M-w=,
+  =C-w= and =C-y= carry files.  =SPC o ?= shows all its keys by what they are for.  It also has
+  colors, shows where the links go and renames in Git.
+- Audio and video can go to the trash: Ready Player did not let them.
 - A calmer agenda: big titles, plain words and a color only for what is late or due.
 - =SPC k t= starts a guided tour, which is all the documentation: a panel says what to try and
   moves on by itself.  It covers every module, goes on where you left it and opens any lesson.

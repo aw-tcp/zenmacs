@@ -53,12 +53,12 @@
 
 (use-package casual
   :ensure t
-  :bind (:map isearch-mode-map ("C-o" . casual-isearch-tmenu)))
+  :bind (:map isearch-mode-map ("C-c ?" . casual-isearch-tmenu)))
 (defun zen/casual ()
   "Open a menu for the current buffer."
   (interactive)
   (call-interactively
-   (cond ((derived-mode-p 'dired-mode) #'casual-dired-tmenu)
+   (cond ((derived-mode-p 'dired-mode) #'zen/dired-help)
          ((derived-mode-p 'ibuffer-mode) #'casual-ibuffer-tmenu)
          ((derived-mode-p 'calc-mode) #'casual-calc-tmenu)
          ((derived-mode-p 'org-agenda-mode) #'casual-agenda-tmenu)
@@ -70,13 +70,7 @@
   :custom
   (vundo-compact-display t)
   :config
-  (setq vundo-glyph-alist vundo-unicode-symbols)
-  ;; Meow turns j and k into C-n and C-p.
-  (define-keymap :keymap vundo-mode-map
-    "h" #'vundo-backward
-    "l" #'vundo-forward
-    "C-n" #'vundo-next
-    "C-p" #'vundo-previous))
+  (setq vundo-glyph-alist vundo-unicode-symbols))
 
 ;; The defaults forget old changes too soon to be worth keeping on disk.
 (setq undo-limit (* 8 1024 1024)
@@ -98,7 +92,4 @@
 
 (use-package helpful
   :ensure t
-  :bind (("C-h f" . helpful-callable)
-         ("C-h v" . helpful-variable)
-         ("C-h k" . helpful-key)
-         ("C-h o" . helpful-symbol)))
+  :defer t)

@@ -51,52 +51,33 @@
 (defvar dired-movement-style)
 (defvar dired-create-empty-file-in-current-directory)
 (declare-function dired-get-filename "dired" (&optional localp no-error-if-not-filep))
-(declare-function dired-up-directory "dired")
 (declare-function dired-prev-marked-file "dired")
 (declare-function dired-next-marked-file "dired")
 (declare-function dired-create-empty-file "dired-aux")
 (declare-function dired-do-kill-lines "dired-aux")
 
+;; Every key of Dired stays as Emacs has it.  These are free there, or do nothing in a
+;; folder; a test compares them with the original map.
+(defvar zen/dired-layer
+  '(("TAB" . zen/dired-preview)
+    ("," . zen/dired-toggle-hidden)
+    ("/" . consult-line)
+    ("[" . dired-prev-marked-file)
+    ("]" . dired-next-marked-file)
+    ("M-w" . zen/dired-copy)
+    ("C-w" . zen/dired-cut)
+    ("C-y" . zen/dired-paste)
+    ("C-c +" . dired-create-empty-file))
+  "Keys that Zenmacs adds to Dired, as (KEY . COMMAND).")
+
 (with-eval-after-load 'dired
   (setq dired-movement-style 'cycle-files
         dired-create-empty-file-in-current-directory t)
-  (keymap-set dired-mode-map "-" #'dired-up-directory)
-  (keymap-set dired-mode-map "[" #'dired-prev-marked-file)
-  (keymap-set dired-mode-map "]" #'dired-next-marked-file)
-  (keymap-set dired-mode-map "C-c +" #'dired-create-empty-file)
-  (keymap-set dired-mode-map "C-c C-r" #'wdired-change-to-wdired-mode)
-  ;; Meow uses k to move and SPC k is the help group.
-  (keymap-set dired-mode-map "C-k" #'dired-do-kill-lines)
-  (keymap-set dired-mode-map "TAB" #'zen/dired-preview)
-  (keymap-set dired-mode-map "." #'zen/dired-toggle-hidden)
-  (add-hook 'dired-mode-hook #'zen/dired-apply-hidden)
-  ;; Each key does to files what it does to text in Meow.  The capitals of Dired
-  ;; stay as they were.
-  (define-keymap :keymap dired-mode-map
-    "h" #'dired-up-directory
-    "l" #'dired-find-file
-    "f" #'dired-goto-file
-    "/" #'consult-line
-    "x" #'zen/dired-select
-    ";" #'dired-toggle-marks
-    "g" #'dired-unmark-all-marks
-    "u" #'dired-undo
-    "y" #'zen/dired-copy
-    "s" #'zen/dired-cut
-    "p" #'zen/dired-paste
-    "d" #'dired-do-delete
-    "c" #'zen/dired-rename
-    "i" #'wdired-change-to-wdired-mode
-    "a" #'dired-create-empty-file
-    "A" #'dired-create-directory
-    "r" #'revert-buffer-quick
-    "," #'dired-sort-toggle-or-edit
-    "?" #'zen/dired-help))
+  (pcase-dolist (`(,key . ,command) zen/dired-layer)
+    (keymap-set dired-mode-map key command))
+  (add-hook 'dired-mode-hook #'zen/dired-apply-hidden))
 
-(defvar dired-re-mark)
 (defvar dired-recursive-copies)
-(declare-function dired-mark "dired" (arg &optional interactive))
-(declare-function dired-unmark "dired" (arg &optional interactive))
 (declare-function dired-unmark-all-marks "dired")
 (declare-function dired-get-marked-files "dired")
 (declare-function dired-current-directory "dired" (&optional localp))
@@ -106,12 +87,40 @@
 
 (defvar zen/dired-held nil "Files waiting to be pasted, as (OPERATION . FILES).")
 
+(defvar zen/dired-help-rows
+  '(("Go" ("n" dired-next-line "next") ("p" dired-previous-line "previous")
+     ("RET" dired-find-file "open") ("o" dired-find-file-other-window "beside")
+     ("^" dired-up-directory "up") ("j" dired-goto-file "to a file") ("/" consult-line "search")
+     ("q" quit-window "leave"))
+    ("Mark" ("m" dired-mark "mark") ("u" dired-unmark "unmark") ("U" dired-unmark-all-marks "none")
+     ("t" dired-toggle-marks "the others") ("[" dired-prev-marked-file "previous")
+     ("]" dired-next-marked-file "next"))
+    ("Act" ("C" dired-do-copy "copy") ("R" dired-do-rename "rename, move")
+     ("D" dired-do-delete "trash") ("Z" dired-do-compress "compress")
+     ("+" dired-create-directory "new folder") ("C-c +" dired-create-empty-file "new file"))
+    ("Carry" ("M-w" zen/dired-copy "copy") ("C-w" zen/dired-cut "cut")
+     ("C-y" zen/dired-paste "paste here"))
+    ("Later" ("d" dired-flag-file-deletion "flag") ("x" dired-do-flagged-delete "trash the flagged"))
+    ("Edit" ("C-x C-q" dired-toggle-read-only "names as text")
+     ("w" dired-copy-filename-as-kill "copy the name"))
+    ("See" ("TAB" zen/dired-preview "preview") ("," zen/dired-toggle-hidden "hidden files")
+     ("(" dired-hide-details-mode "details") ("s" dired-sort-toggle-or-edit "by date")
+     ("g" revert-buffer "again")))
+  "What `zen/dired-help' shows, as (TITLE (KEY COMMAND LABEL)...).")
+
 (defun zen/dired-help ()
-  "Show the keys of Dired that follow Meow."
+  "Show the keys of Dired by what they are for."
   (interactive)
-  (message "%s" "hl up/open · x select · ; invert · g clear · [] marked · y copy · s cut · p paste
-d trash · c rename · i edit names · aA new file/folder · u undo marks
-f go to file · / search · TAB preview · . hidden files · o other window · r reload · , sort"))
+  (let ((message-log-max nil))
+    (message "%s"
+             (mapconcat
+              (lambda (row)
+                (concat (propertize (format "%-6s" (car row)) 'face 'shadow)
+                        (mapconcat (lambda (entry)
+                                     (concat (propertize (car entry) 'face 'help-key-binding)
+                                             " " (nth 2 entry)))
+                                   (cdr row) "   ")))
+              zen/dired-help-rows "\n"))))
 
 (defvar dired-omit-files)
 (defvar dired-omit-extensions)
@@ -155,32 +164,31 @@ Git refuses to move a file to another one, and the file stayed where it was."
               (equal (zen/repository file) (zen/repository newname)))))
     (apply rename file newname args)))
 
-(defun zen/dired-select (arg)
-  "Mark the file at point, or unmark it, and move down.  ARG repeats."
-  (interactive "p")
-  (if (save-excursion (beginning-of-line) (looking-at-p dired-re-mark))
-      (dired-unmark arg)
-    (dired-mark arg)))
-
 (defun zen/dired--hold (operation)
   "Hold the marked files, or the one at point, for OPERATION."
-  (let ((files (dired-get-marked-files)))
+  (let ((files (or (dired-get-marked-files) (user-error "Put the cursor on a file"))))
     (setq zen/dired-held (cons operation files))
     (dired-unmark-all-marks)
-    (message "%s: %s · p pastes in any folder"
+    (message "%s: %s · C-y pastes in any folder"
              (if (eq operation 'move) "Cut" "Copied")
              (if (cdr files) (format "%d files" (length files))
                (file-name-nondirectory (car files))))))
 
 (defun zen/dired-copy ()
-  "Copy the marked files, to be pasted in another folder."
+  "Copy the marked files, to be pasted in another folder.
+With a region, copy its text as everywhere."
   (interactive)
-  (zen/dired--hold 'copy))
+  (if (use-region-p)
+      (kill-ring-save (region-beginning) (region-end) t)
+    (zen/dired--hold 'copy)))
 
 (defun zen/dired-cut ()
-  "Cut the marked files.  They stay in place until pasted."
+  "Cut the marked files.  They stay in place until pasted.
+With a region, take its text as everywhere."
   (interactive)
-  (zen/dired--hold 'move))
+  (if (use-region-p)
+      (kill-region (region-beginning) (region-end) t)
+    (zen/dired--hold 'move)))
 
 (defun zen/dired--free-name (file)
   "Return a name beside FILE that nobody uses."
@@ -203,7 +211,7 @@ overwriting."
          (target (dired-current-directory))
          (here (lambda (file) (file-equal-p (file-name-directory file) target)))
          (files (seq-filter #'file-exists-p (cdr zen/dired-held))))
-    (unless files (user-error "Nothing to paste: y copies and s cuts"))
+    (unless files (user-error "Nothing to paste: M-w copies and C-w cuts"))
     (dolist (file files)
       (when (and (file-directory-p file) (not (file-symlink-p file))
                  (file-in-directory-p target file))
@@ -219,19 +227,6 @@ overwriting."
        (if (funcall here file)
            (zen/dired--free-name file)
          (expand-file-name (file-name-nondirectory file) target))))))
-
-(defun zen/dired-rename ()
-  "Change the name of each marked file, or of the one at point."
-  (interactive)
-  (require 'dired-aux)
-  (dolist (file (dired-get-marked-files))
-    (let* ((old (file-name-nondirectory file))
-           (new (read-string (format "Rename %s to: " old) old)))
-      (when (string-empty-p new) (user-error "The name is empty"))
-      (unless (equal new old)
-        (dired-create-files #'dired-rename-file "Rename" (list file)
-                            (lambda (_)
-                              (expand-file-name new (file-name-directory file))))))))
 
 (defvar-local zen/dired--preview nil "Pair (FILE . BUFFER) of the current preview.")
 

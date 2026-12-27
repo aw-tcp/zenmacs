@@ -12,9 +12,7 @@
   (magit-diff-specify-hunk-foreground nil) ; Let the syntax colors through.
   (magit-save-repository-buffers 'dontask)
   (magit-format-file-function #'magit-format-file-nerd-icons)
-  :hook (git-commit-setup . meow-insert-mode) ; Start ready to type.
-  :config
-  (keymap-set magit-mode-map "C-k" #'magit-delete-thing))
+  :hook (git-commit-setup . meow-insert-mode)) ; Start ready to type.
 
 (defun zen/conflicts ()
   "Go to a merge conflict and resolve it with single keys."

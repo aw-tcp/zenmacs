@@ -132,14 +132,17 @@ frame is a new window: the error stopped the rest of the redisplay hooks."
 #+end_src
 
 ** Dired
-Works as text does in Meow: =x= selects, and =y=, =s=, =p=, =d= and =c= act on the
-marked files or, without marks, on the one at point.  =h= and =l= go up and in.  The
-keys live in =zen-tools.el=; =?= lists them.
+The keys are the ones of Emacs, all of them: =n= and =p= move, =m= marks, =C=, =R= and =D= copy,
+rename and trash the marked files or the one at point, =^= goes up.  What you learn here works
+in any Emacs, and =SPC o ?= shows them by what they are for.
 
-=TAB= previews a text or an image.  =.= hides the files whose name starts with a dot, in
-every folder, until pressed again.  =i= edits the names as text, and the permissions too
-after showing them with =(=.  A file tracked by Git is renamed in Git, which stages the
-change.
+Zenmacs only adds a layer on the keys that were free.  =TAB= previews a text or an image, =,=
+hides the hidden files in every folder and =/= searches.  =M-w=, =C-w= and =C-y= do to files
+what they do to text everywhere: copy, cut and paste, in any folder.  With a region,
+=M-w= still copies its text.  The layer is =zen/dired-layer=, in =zen-tools.el=.
+
+=C-x C-q= edits the names as text, and the permissions too after showing them with =(=.  A
+file tracked by Git is renamed in Git, which stages the change.
 
 #+begin_src emacs-lisp
 (use-package dired

@@ -13,7 +13,8 @@
 Use =SPC= in normal state or =C-c= while inserting.  The first letter picks
 an object, the second an action.  Repeat the letter for the main command.
 Each command has a single key in this layer, and a test keeps it that way.
-Native Emacs prefixes are unchanged: =SPC x/h/c= start =C-x/C-h/C-c=;
+No key of Emacs is replaced, here or in any mode: =tests/native-keys.el= compares them with
+an Emacs without configuration.  Native Emacs prefixes are unchanged: =SPC x/h/c= start =C-x/C-h/C-c=;
 =SPC m/g= introduce Meta and Control-Meta.
 
 | After SPC or C-c | Action                    | Native equivalent |
@@ -360,7 +361,6 @@ above with `define-keymap'.  A module left out leaves no dead keys."
 (keymap-global-set "C-c ." #'embark-dwim)
 (keymap-global-set "C-c '" #'popper-toggle)
 (keymap-global-set "C-c y" #'consult-yank-pop)
-(keymap-global-set "C-x C-b" #'consult-buffer) ; SPC x b
 
 (require 'zen-tools (locate-user-emacs-file "lisp/zen-tools.el"))
 (dolist (command '(zen/workspace-open zen/workspace-save zen/workspace-restore))

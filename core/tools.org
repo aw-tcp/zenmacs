@@ -71,17 +71,18 @@ is for.  To learn how to use it all there is the tour, =SPC k t=.
 #+end_src
 
 ** Menus
-=SPC o ?= opens a menu for the current buffer.
+=SPC o ?= says what you can do in the current buffer.  In Dired it lists the keys by what they
+are for, and in others it opens a menu.
 
 #+begin_src emacs-lisp
 (use-package casual
   :ensure t
-  :bind (:map isearch-mode-map ("C-o" . casual-isearch-tmenu)))
+  :bind (:map isearch-mode-map ("C-c ?" . casual-isearch-tmenu)))
 (defun zen/casual ()
   "Open a menu for the current buffer."
   (interactive)
   (call-interactively
-   (cond ((derived-mode-p 'dired-mode) #'casual-dired-tmenu)
+   (cond ((derived-mode-p 'dired-mode) #'zen/dired-help)
          ((derived-mode-p 'ibuffer-mode) #'casual-ibuffer-tmenu)
          ((derived-mode-p 'calc-mode) #'casual-calc-tmenu)
          ((derived-mode-p 'org-agenda-mode) #'casual-agenda-tmenu)
@@ -89,8 +90,8 @@ is for.  To learn how to use it all there is the tour, =SPC k t=.
 #+end_src
 
 ** Undo tree
-=SPC o u= draws the undo history as a tree.  =h= and =l= walk back and forth, =j= and
-=k= switch branches, =d= shows the difference, =RET= accepts and =q= cancels.
+=SPC o u= draws the undo history as a tree.  =b= and =f= walk back and forth, =n= and
+=p= switch branches, =d= shows the difference, =RET= accepts and =q= cancels.
 
 #+begin_src emacs-lisp
 (use-package vundo
@@ -99,13 +100,7 @@ is for.  To learn how to use it all there is the tour, =SPC k t=.
   :custom
   (vundo-compact-display t)
   :config
-  (setq vundo-glyph-alist vundo-unicode-symbols)
-  ;; Meow turns j and k into C-n and C-p.
-  (define-keymap :keymap vundo-mode-map
-    "h" #'vundo-backward
-    "l" #'vundo-forward
-    "C-n" #'vundo-next
-    "C-p" #'vundo-previous))
+  (setq vundo-glyph-alist vundo-unicode-symbols))
 #+end_src
 
 ** Undo history
@@ -133,14 +128,11 @@ file was changed by another program.
 #+end_src
 
 ** Helpful
-Help with the source code, the callers and the keys of a command.  It takes over
-=C-h f/v/k/o= and =SPC k f/v/k/s=.
+Help with the source code, the callers and the keys of a command, on =SPC k f/v/k/s=.  =C-h=
+keeps the help of Emacs.
 
 #+begin_src emacs-lisp
 (use-package helpful
   :ensure t
-  :bind (("C-h f" . helpful-callable)
-         ("C-h v" . helpful-variable)
-         ("C-h k" . helpful-key)
-         ("C-h o" . helpful-symbol)))
+  :defer t)
 #+end_src

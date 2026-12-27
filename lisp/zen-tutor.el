@@ -17,6 +17,8 @@
 
 In Normal, {SPC} starts every command: the first letter picks an object, the second an action. Stop halfway and a menu shows the rest.
 
+In lists such as folders, Git or the agenda, the letters are the ones Emacs has there, and {n} and {p} move.
+
 Here k is help, and d the doctor, which lists what is missing in your system. {q} closes its window."
      :do (("SPC k d" zen/doctor "Open the doctor")))
     (:title "Forgot a key?"
@@ -31,32 +33,32 @@ In every list, type any part of the names, in any order, and move with the arrow
 
 {SPC f f} opens a file anywhere and {SPC f r} a recent one."
      :do (("SPC f p" consult-fd "Find garden.py")))
-    (:title "Move and select"
-     :text "Go to garden.py, and press {ESC} if the mode line does not show N. {h j k l} are the arrows.
+    (:title "Move and select" :file "garden.py"
+     :text "Press {ESC} if the mode line does not show N. {h j k l} are the arrows.
 
 First you select, then you act. {w} takes the word, {x} the line, and {x} again the next one. {g} lets go."
      :do (("w" meow-mark-word "Select a word")
           ("x" meow-line "Select a line")
           ("g" meow-cancel-selection "Let go")))
-    (:title "Copy, paste, undo"
+    (:title "Copy, paste, undo" :file "garden.py"
      :text "With something selected, a letter acts on it: {y} copies, {s} cuts, {c} changes it and {p} pastes.
 
 Select a line with {x}, copy it, paste it and undo that."
      :do (("y" meow-save "Copy the line")
           ("p" meow-yank "Paste it")
           ("u" meow-undo "Undo")))
-    (:title "Write"
+    (:title "Write" :file "garden.py"
      :text "{A} opens a line below to write in it. Add a comment there: # and what you want, so that the code still works. {ESC} goes back to Normal, and then you save.
 
 {i} types before the cursor and {a} after it. While you type, a list offers how to go on: {TAB} accepts."
      :do (("A" meow-open-below "Write a comment")
           ("SPC f s" save-buffer "Save the file")))
-    (:title "Nothing is lost"
-     :text "Undo goes back as far as you want, even after closing the file. The tree shows every version: {h} and {l} walk through them, {RET} stays there and {q} leaves.
+    (:title "Nothing is lost" :file "garden.py"
+     :text "Undo goes back as far as you want, even after closing the file. The tree shows every version: {b} and {f} walk through them, {RET} stays there and {q} leaves.
 
 {SPC y} lists all you copied, to paste any of it."
      :do (("SPC o u" vundo "Open the undo tree")))
-    (:title "Repeat an edit"
+    (:title "Repeat an edit" :file "garden.py"
      :text "Record what you do once and repeat it as often as you want. Start, change a line, move to the next one and stop.
 
 {<f4>} again repeats it. {SPC o k} lists the ones you recorded."
@@ -74,14 +76,29 @@ Select a line with {x}, copy it, paste it and undo that."
      :do (("SPC b b" consult-buffer "Switch buffer")
           ("SPC b a" mode-line-other-buffer "Return to the last one")))
     (:title "Folders"
-     :text "Dired shows a folder, and files take the keys of text: {x} selects, {y} copies, {s} cuts, {p} pastes, {c} renames and {d} throws away.
+     :text "Dired shows a folder. {n} and {p} move, {RET} opens and {^} goes up. {TAB} previews a text or an image, and again closes it. {,} hides the hidden files, {(} shows sizes and dates and {q} leaves.
 
-{h} and {l} go up and in, {TAB} previews a text or an image, {.} hides the hidden files and {i} edits the names as text. {?} lists them all.
+{SPC o ?} shows every key by what it is for: come back to it whenever you want. They are the keys of Emacs itself, so they work in any other."
+     :do (("SPC f d" dired-jump "Open this folder")
+          ("SPC o ?" zen/casual "See the keys")))
+    (:title "Files: mark, then act" :file "."
+     :text "The capitals act on a file: {C} copies, {R} renames or moves and {D} throws it away. With files marked, they act on all of them: {m} marks, {u} unmarks and {t} takes the others.
 
-Copy a file here; pasted beside itself, it gets a new name."
-     :do (("SPC f d" dired-jump "Open the folder")
-          ("y" zen/dired-copy "Copy a file")
-          ("p" zen/dired-paste "Paste it")))
+With two folders side by side, {C} and {R} already propose the other one.
+
+{d} only flags a file, and {x} throws away all the flagged at once."
+     :do (("m" dired-mark "Mark a file")
+          ("U" dired-unmark-all-marks "Unmark them all")
+          ("d" dired-flag-file-deletion "Flag one")
+          ("u" dired-unmark "On that line: change your mind")))
+    (:title "Carry files" :file "."
+     :text "Three keys do the same in all of Emacs, with text and with files: {M-w} copies, {C-w} cuts and {C-y} pastes. Go to any folder between them.
+
+Paste a file beside itself and it gets a new name.
+
+{C-x C-q} turns the names into text: edit them as you like, and {C-c C-c} renames the files."
+     :do (("M-w" zen/dired-copy "Copy a file")
+          ("C-y" zen/dired-paste "Paste it here")))
     (:title "Windows"
      :text "Split the screen, go to the other half and close it. The buffer stays open.
 
@@ -95,12 +112,12 @@ Copy a file here; pasted beside itself, it gets a new name."
 {SPC p p} goes to another project, {SPC p f} finds a file of this one and {SPC p W} opens a project in a tab, with the windows you saved there with {SPC p S}."
      :do (("SPC t n" tab-new "Open a tab")
           ("SPC t 0" tab-close "Close it")))
-    (:title "Code" :module prog
-     :text "Go to garden.py. Send it to Python: the REPL opens below and knows your functions. {SPC R s} sends only the function at the cursor and {SPC R t} runs the test there.
+    (:title "Code" :module prog :file "garden.py"
+     :text "Send this file to Python: the REPL opens below and knows your functions. {SPC R s} sends only the function at the cursor and {SPC R t} runs the test there.
 
 If the server of the language is installed, {SPC j d} goes to a definition, {SPC l a} fixes the code and {SPC l r} renames. {SPC d ?} shows the debugger. The code is put in order when you save."
      :do (("SPC R b" zen/repl-send-buffer "Send the file to Python")
-          ("SPC u h" hs-toggle-hiding "Fold a function")))
+          ("SPC u h" hs-toggle-hiding "Fold it, with the cursor on a def")))
     (:title "Terminal" :module terminal
      :text "Each project has its own terminal. It opens as a popup at the bottom, like help and compilations, and one key hides or shows it.
 
@@ -113,8 +130,8 @@ You start typing in it; {ESC} goes back to Normal. {SPC o s} opens a floating on
 {s} stages it, {c c} would commit it, {?} lists everything and {q} leaves. In a file, {SPC v ]} goes to the next change."
      :do (("SPC v v" magit-status "Open the Git status")
           ("s" magit-stage "Stage garden.py")))
-    (:title "Notes in Org" :module org
-     :text "Open README.org with {SPC f p}. An Org file is a text with headings, and {TAB} folds the one at the cursor.
+    (:title "Notes in Org" :module org :file "README.org"
+     :text "An Org file is a text with headings, and {TAB} folds the one at the cursor.
 
 {SPC i i} inserts a template: src is a block of code, which {C-c C-c} runs. {C-c C-t} turns a heading into a task and {C-c C-e} exports the file.
 
@@ -132,7 +149,7 @@ The agenda shows the day, what is next and what waits. There {t} changes a task 
 {SPC o e} opens your feeds; add one with {M-x elfeed-add-feed}, and {G} brings the news. {q} leaves. {SPC o P} starts a focus timer."
      :do (("SPC o e" elfeed "Open the feeds")))
     (:title "Music and video" :module media
-     :text "Open an audio or a video as any file, and it plays. {SPC o p} shows or hides the player, where {t} plays or stops and {?} lists the keys.")
+     :text "Open an audio or a video as any file, and it plays. {SPC o p} shows or hides the player, where {?} lists the keys. {C-c m SPC} plays or stops from anywhere.")
     (:title "Coding agents" :module agent
      :text "{SPC a} starts an agent such as Claude Code, Codex or Pi in this project, in a buffer like any other. The setting {zen/agent} picks one; without it, Zenmacs asks.
 
@@ -164,7 +181,7 @@ Its files leave no backups or history elsewhere, and no agent starts there. That
      :do (("SPC f c" zen/open-config "Open your settings"))))
   "Steps of the tour, which is the documentation of Zenmacs.
 Each :do is a list of (KEYS COMMAND LABEL); a step without it is only read.  A
-step with a :module is left out when the module is.")
+step with a :module is left out when the module is, and one with a :file opens it.")
 
 (defconst zen/tutor--same '((magit-stage-files . magit-stage))
   "Commands that count as another one, as (COMMAND . STEP-COMMAND).
@@ -410,6 +427,17 @@ Paragraphs are filled, but not lists of keys, and no line ends inside a key."
     (advice-remove command 'zen/tutor))
   (setq zen/tutor--watched nil))
 
+(defun zen/tutor--show-file (name)
+  "Show the file NAME of the practice project, where its step happens."
+  (when zen/tutor--folder
+    (let ((file (expand-file-name name zen/tutor--folder)))
+      (select-window (frame-first-window (window-main-window)))
+      (unless (equal (file-truename file)
+                     (when-let* ((here (if (derived-mode-p 'dired-mode) default-directory
+                                         buffer-file-name)))
+                       (directory-file-name (file-truename here))))
+        (find-file file)))))
+
 (defun zen/tutor--go (index)
   "Show step INDEX."
   (zen/tutor--unwatch)
@@ -429,6 +457,8 @@ Paragraphs are filled, but not lists of keys, and no line ends inside a key."
   (when (= zen/tutor--index (length zen/tutor--steps))
     (make-directory (file-name-directory zen/tutor--done-file) t)
     (write-region "" nil zen/tutor--done-file nil 'quiet))
+  (when-let* ((file (plist-get (nth zen/tutor--index zen/tutor--steps) :file)))
+    (zen/tutor--show-file file))
   (zen/tutor--draw))
 
 (defun zen/tutor-quit ()

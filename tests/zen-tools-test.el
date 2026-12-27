@@ -97,12 +97,35 @@
             ((symbol-function 'file-regular-p) (lambda (_) (ert-fail "Remote access"))))
     (should-error (zen/dired--preview-text "/ssh:host:/file") :type 'user-error)))
 
-(ert-deftest zen/dired-shortcuts-stay-local ()
-  (should (eq (keymap-lookup dired-mode-map "TAB") #'zen/dired-preview))
-  (should-not (eq (keymap-lookup global-map "TAB") #'zen/dired-preview))
-  (should (eq (keymap-lookup dired-mode-map "C-c +") #'dired-create-empty-file))
-  (should (eq (keymap-lookup dired-mode-map "C-c C-r") #'wdired-change-to-wdired-mode))
-  (should (eq (keymap-lookup dired-mode-map "-") #'dired-up-directory)))
+(ert-deftest zen/dired-layer-replaces-no-key-of-dired ()
+  ;; Another Emacs, whose Dired nobody touched.
+  (let ((taken (with-temp-buffer
+                 (call-process
+                  (expand-file-name invocation-name invocation-directory) nil '(t nil) nil
+                  "-Q" "--batch" "--eval"
+                  (format "%S" `(progn
+                                  (require 'dired-x)
+                                  (prin1 (seq-filter (lambda (key)
+                                                       (let ((command (keymap-lookup dired-mode-map key)))
+                                                         (and command (not (numberp command)))))
+                                                     ',(mapcar #'car zen/dired-layer))))))
+                 (goto-char (point-min))
+                 (read (current-buffer)))))
+    (should-not taken))
+  (pcase-dolist (`(,key . ,command) zen/dired-layer)
+    (ert-info (key)
+      (should (eq command (keymap-lookup dired-mode-map key)))
+      (should-not (eq command (keymap-lookup global-map key))))))
+
+(ert-deftest zen/dired-help-tells-the-truth ()
+  (dolist (row zen/dired-help-rows)
+    (pcase-dolist (`(,key ,command ,label) (cdr row))
+      (ert-info (key)
+        (should (stringp label))
+        (should (memq command
+                      (list (keymap-lookup dired-mode-map key)
+                            (command-remapping (keymap-lookup dired-mode-map key) nil dired-mode-map)
+                            (command-remapping 'read-only-mode nil dired-mode-map))))))))
 
 (defvar zen/debug-map)
 
