@@ -178,6 +178,23 @@ Git keeps the commit from before a merge or a pull in ORIG_HEAD."
       (message "Undone; restart to use it")
       (zen/restart))))
 
+(defvar meow-motion-mode)
+
+(defun zen/original-command (key)
+  "Return what KEY does in this mode without Meow, or nil."
+  (let* ((meow-motion-mode nil)
+         (command (key-binding key)))
+    (and (commandp command) (not (memq command '(undefined self-insert-command))) command)))
+
+(defun zen/original-key ()
+  "Do what this mode has on the key pressed with Meta, which Meow took to move."
+  (interactive)
+  (let* ((key (vector (event-basic-type last-command-event)))
+         (command (or (zen/original-command key)
+                      (user-error "This mode has nothing on %s" (key-description key)))))
+    (setq this-command command)
+    (call-interactively command)))
+
 (use-package meow
   :ensure t
   :demand t
@@ -185,6 +202,10 @@ Git keeps the commit from before a merge or a pull in ORIG_HEAD."
   (defun meow-setup ()
     (setq meow-cheatsheet-layout meow-cheatsheet-layout-qwerty)
     (meow-motion-define-key
+     '("j" . meow-next)
+     '("k" . meow-prev)
+     '("M-j" . zen/original-key)
+     '("M-k" . zen/original-key)
      '("<escape>" . ignore))
     (meow-leader-define-key
      ;; Use SPC (0-9) for digit arguments.

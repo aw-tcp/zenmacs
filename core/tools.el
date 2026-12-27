@@ -70,7 +70,11 @@
   :custom
   (vundo-compact-display t)
   :config
-  (setq vundo-glyph-alist vundo-unicode-symbols))
+  (setq vundo-glyph-alist vundo-unicode-symbols)
+  ;; Meow turns j and k into these, which moved through the lines of the drawing.
+  (define-keymap :keymap vundo-mode-map
+    "C-n" #'vundo-next
+    "C-p" #'vundo-previous))
 
 ;; The defaults forget old changes too soon to be worth keeping on disk.
 (setq undo-limit (* 8 1024 1024)

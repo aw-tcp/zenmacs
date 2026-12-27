@@ -17,7 +17,7 @@
 
 In Normal, {SPC} starts every command: the first letter picks an object, the second an action. Stop halfway and a menu shows the rest.
 
-In lists such as folders, Git or the agenda, the letters are the ones Emacs has there, and {n} and {p} move.
+In lists such as folders, Git or the agenda, the letters are the ones Emacs has there, and {j} and {k} go down and up.
 
 Here k is help, and d the doctor, which lists what is missing in your system. {q} closes its window."
      :do (("SPC k d" zen/doctor "Open the doctor")))
@@ -76,9 +76,9 @@ Select a line with {x}, copy it, paste it and undo that."
      :do (("SPC b b" consult-buffer "Switch buffer")
           ("SPC b a" mode-line-other-buffer "Return to the last one")))
     (:title "Folders"
-     :text "Dired shows a folder. {n} and {p} move, {RET} opens and {^} goes up. {TAB} previews a text or an image, and again closes it. {,} hides the hidden files, {(} shows sizes and dates and {q} leaves.
+     :text "Dired shows a folder. {j} and {k} move, {l} opens and {h} goes up. {TAB} previews a text or an image, and again closes it. {,} hides the hidden files, {(} shows sizes and dates and {q} leaves.
 
-{SPC o ?} shows every key by what it is for: come back to it whenever you want. They are the keys of Emacs itself, so they work in any other."
+{SPC o ?} shows every key by what it is for: come back to it whenever you want. Most are the keys of Emacs itself. What a list had on {j} and {k} is on {M-j} and {M-k}."
      :do (("SPC f d" dired-jump "Open this folder")
           ("SPC o ?" zen/casual "See the keys")))
     (:title "Files: mark, then act" :file "."
@@ -96,7 +96,7 @@ With two folders side by side, {C} and {R} already propose the other one.
 
 Paste a file beside itself and it gets a new name.
 
-{C-x C-q} turns the names into text: edit them as you like, and {C-c C-c} renames the files."
+{e} turns the names into text: edit them as you like, and {C-c C-c} renames the files."
      :do (("M-w" zen/dired-copy "Copy a file")
           ("C-y" zen/dired-paste "Paste it here")))
     (:title "Windows"

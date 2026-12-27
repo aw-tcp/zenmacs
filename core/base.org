@@ -52,6 +52,9 @@ by other programs reload by themselves, and scripts become executable when saved
 #+begin_src emacs-lisp
 (keymap-global-set "<escape>" #'keyboard-escape-quit)
 (keymap-global-set "C-+" #'text-scale-increase)
+;; C-z hid the window, which C-x C-z does too.  Undo is what every other program has there.
+(keymap-global-set "C-z" #'undo)
+(keymap-global-set "C-S-z" #'undo-redo)
 
 ;; C-TAB cycles through windows; C-S-TAB cycles backwards.
 (defun zen/other-window-reverse ()
@@ -132,8 +135,8 @@ frame is a new window: the error stopped the rest of the redisplay hooks."
 #+end_src
 
 ** Dired
-The keys are the ones of Emacs, all of them: =n= and =p= move, =m= marks, =C=, =R= and =D= copy,
-rename and trash the marked files or the one at point, =^= goes up.  What you learn here works
+The keys are the ones of Emacs: =j= and =k= move, =h= goes up a folder and =l= goes in, =m= marks, =C=, =R= and =D= copy,
+rename and trash the marked files or the one at point.  What you learn here works
 in any Emacs, and =SPC o ?= shows them by what they are for.
 
 Zenmacs only adds a layer on the keys that were free.  =TAB= previews a text or an image, =,=
@@ -141,7 +144,10 @@ hides the hidden files in every folder and =/= searches.  =M-w=, =C-w= and =C-y=
 what they do to text everywhere: copy, cut and paste, in any folder.  With a region,
 =M-w= still copies its text.  The layer is =zen/dired-layer=, in =zen-tools.el=.
 
-=C-x C-q= edits the names as text, and the permissions too after showing them with =(=.  A
+Three good keys were wasted and changed hands: =h= was a help that =C-h m= has, =l= drew the
+line again, now on =M-l=, and =e= opened, as =RET= does.  =zen/dired-moved= lists them.
+
+=e= edits the names as text, and the permissions too after showing them with =(=.  A
 file tracked by Git is renamed in Git, which stages the change.
 
 #+begin_src emacs-lisp

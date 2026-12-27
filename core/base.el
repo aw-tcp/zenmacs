@@ -33,6 +33,9 @@
 
 (keymap-global-set "<escape>" #'keyboard-escape-quit)
 (keymap-global-set "C-+" #'text-scale-increase)
+;; C-z hid the window, which C-x C-z does too.  Undo is what every other program has there.
+(keymap-global-set "C-z" #'undo)
+(keymap-global-set "C-S-z" #'undo-redo)
 
 ;; C-TAB cycles through windows; C-S-TAB cycles backwards.
 (defun zen/other-window-reverse ()

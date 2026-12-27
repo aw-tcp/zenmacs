@@ -117,15 +117,33 @@
       (should (eq command (keymap-lookup dired-mode-map key)))
       (should-not (eq command (keymap-lookup global-map key))))))
 
+(ert-deftest zen/dired-moved-keys-lose-nothing ()
+  (pcase-dolist (`(,key ,command ,where) zen/dired-moved)
+    (ert-info (key)
+      (should (eq command (keymap-lookup dired-mode-map key)))
+      ;; A number when Dired has only the start of the key.
+      (let ((there (keymap-lookup dired-mode-map where)))
+        (should (commandp (if (or (null there) (numberp there))
+                              (keymap-lookup global-map where)
+                            there)))))))
+
 (ert-deftest zen/dired-help-tells-the-truth ()
   (dolist (row zen/dired-help-rows)
     (pcase-dolist (`(,key ,command ,label) (cdr row))
       (ert-info (key)
         (should (stringp label))
-        (should (memq command
+        (when command
+          (should (memq command
                       (list (keymap-lookup dired-mode-map key)
                             (command-remapping (keymap-lookup dired-mode-map key) nil dired-mode-map)
-                            (command-remapping 'read-only-mode nil dired-mode-map))))))))
+                            (command-remapping 'read-only-mode nil dired-mode-map)))))))))
+
+(ert-deftest zen-original-key-is-the-one-of-the-mode ()
+  (with-temp-buffer
+    (use-local-map (define-keymap "j" #'dired-goto-file "k" #'undefined))
+    (should (eq #'dired-goto-file (zen/original-command "j")))
+    (should-not (zen/original-command "k"))
+    (let ((last-command-event ?\M-k)) (should-error (zen/original-key) :type 'user-error))))
 
 (defvar zen/debug-map)
 

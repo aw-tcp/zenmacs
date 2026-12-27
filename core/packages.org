@@ -205,10 +205,31 @@ Git keeps the commit from before a merge or a pull in ORIG_HEAD."
 
 ** Meow
 Modal editing.  In Normal the letters are commands instead of text.  In Dired, Magit and the
-like, where letters already are commands, they stay the ones of each: Meow only adds =SPC=.
-There you move with =n= and =p=, or with the arrows.
+like, where letters already are commands, they stay the ones of each: Meow only adds =SPC=,
+and =j= and =k= to go down and up, as everywhere.
+
+What a mode had on those two is on =M-j= and =M-k=: in Dired they go to a file and hide
+lines, in Magit they jump and discard.  It is one rule for every mode, also the ones of
+packages you add, so none needs keys of its own.
 
 #+begin_src emacs-lisp
+(defvar meow-motion-mode)
+
+(defun zen/original-command (key)
+  "Return what KEY does in this mode without Meow, or nil."
+  (let* ((meow-motion-mode nil)
+         (command (key-binding key)))
+    (and (commandp command) (not (memq command '(undefined self-insert-command))) command)))
+
+(defun zen/original-key ()
+  "Do what this mode has on the key pressed with Meta, which Meow took to move."
+  (interactive)
+  (let* ((key (vector (event-basic-type last-command-event)))
+         (command (or (zen/original-command key)
+                      (user-error "This mode has nothing on %s" (key-description key)))))
+    (setq this-command command)
+    (call-interactively command)))
+
 (use-package meow
   :ensure t
   :demand t
@@ -216,6 +237,10 @@ There you move with =n= and =p=, or with the arrows.
   (defun meow-setup ()
     (setq meow-cheatsheet-layout meow-cheatsheet-layout-qwerty)
     (meow-motion-define-key
+     '("j" . meow-next)
+     '("k" . meow-prev)
+     '("M-j" . zen/original-key)
+     '("M-k" . zen/original-key)
      '("<escape>" . ignore))
     (meow-leader-define-key
      ;; Use SPC (0-9) for digit arguments.

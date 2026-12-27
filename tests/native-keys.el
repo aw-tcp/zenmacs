@@ -21,10 +21,18 @@
     zen/smooth-scroll meow-describe-key meow-end-or-call-kmacro meow-end-kmacro
     ;; In a folder, which cannot be edited, Emacs only says so.  With a region the first
     ;; two still take its text.
-    zen/dired-copy zen/dired-cut zen/dired-paste zen/dired-preview
+    zen/dired-copy zen/dired-cut zen/dired-paste zen/dired-preview dired-do-redisplay
+    ;; j and k move in every list, and what the mode had there is on M-j and M-k, which
+    ;; edit text and so did nothing.
+    meow-next meow-prev zen/original-key
     ;; The leader.
     meow-keypad)
   "Commands that may be on a key of Emacs, because nothing is lost.")
+
+(defconst zen-native/moved
+  '(("C-z" . suspend-frame) ("h" . describe-mode) ("l" . dired-do-redisplay)
+    ("e" . dired-find-file))
+  "Good keys that were wasted, as (KEY . COMMAND), which must still be on another one.")
 
 (defun zen-native/walk (map prefix table)
   "Put the keys of MAP, after PREFIX, in TABLE."
@@ -41,6 +49,11 @@
 
 (defun zen-native/dump ()
   "Return (WHERE (KEY . COMMAND)...) for each mode and map."
+  ;; The spelling would compile its module, which needs the headers of Enchant.
+  (cl-letf (((symbol-function 'jinx-mode) #'ignore)) (zen-native/dump-1)))
+
+(defun zen-native/dump-1 ()
+  "Do the work of `zen-native/dump'."
   (require 'ibuffer) (require 'dired) (require 'dired-x) (require 'org) (require 'comint)
   (append
    (mapcar
@@ -93,6 +106,9 @@
           (let ((here (gethash key table)))
             (unless (or (eq here command) (memq here zen-native/allowed)
                         (memq command '(ignore undefined))
+                        (and (equal command (alist-get key zen-native/moved nil nil #'equal))
+                             (seq-some (lambda (entry) (eq command (cdr entry)))
+                                       (alist-get where ours)))
                         ;; The menu of the right button.
                         (equal key "<mouse-3>"))
               (push (list where key command here) replaced))))))

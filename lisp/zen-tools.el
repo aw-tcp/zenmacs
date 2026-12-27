@@ -56,10 +56,18 @@
 (declare-function dired-create-empty-file "dired-aux")
 (declare-function dired-do-kill-lines "dired-aux")
 
-;; Every key of Dired stays as Emacs has it.  These are free there, or do nothing in a
-;; folder; a test compares them with the original map.
+;; The keys of Dired stay as Emacs has them, but for three good ones that were wasted.
+(defvar zen/dired-moved
+  '(("h" dired-up-directory "C-h m")      ; It was `describe-mode'.
+    ("l" dired-find-file "M-l")           ; It was `dired-do-redisplay'.
+    ("e" wdired-change-to-wdired-mode "RET")) ; It opened, as RET and f do.
+  "Keys of Dired with a better use, as (KEY COMMAND WHERE).
+WHERE is the key that does what KEY did.")
+
+;; These were free, or did nothing in a folder; a test compares them with the original map.
 (defvar zen/dired-layer
-  '(("TAB" . zen/dired-preview)
+  '(("M-l" . dired-do-redisplay)
+    ("TAB" . zen/dired-preview)
     ("," . zen/dired-toggle-hidden)
     ("/" . consult-line)
     ("[" . dired-prev-marked-file)
@@ -75,6 +83,8 @@
         dired-create-empty-file-in-current-directory t)
   (pcase-dolist (`(,key . ,command) zen/dired-layer)
     (keymap-set dired-mode-map key command))
+  (pcase-dolist (`(,key ,command ,_) zen/dired-moved)
+    (keymap-set dired-mode-map key command))
   (add-hook 'dired-mode-hook #'zen/dired-apply-hidden))
 
 (defvar dired-recursive-copies)
@@ -88,10 +98,9 @@
 (defvar zen/dired-held nil "Files waiting to be pasted, as (OPERATION . FILES).")
 
 (defvar zen/dired-help-rows
-  '(("Go" ("n" dired-next-line "next") ("p" dired-previous-line "previous")
-     ("RET" dired-find-file "open") ("o" dired-find-file-other-window "beside")
-     ("^" dired-up-directory "up") ("j" dired-goto-file "to a file") ("/" consult-line "search")
-     ("q" quit-window "leave"))
+  '(("Go" ("j k" nil "move") ("h" dired-up-directory "up") ("l" dired-find-file "open")
+     ("o" dired-find-file-other-window "beside") ("M-j" nil "to a file")
+     ("/" consult-line "search") ("q" quit-window "leave"))
     ("Mark" ("m" dired-mark "mark") ("u" dired-unmark "unmark") ("U" dired-unmark-all-marks "none")
      ("t" dired-toggle-marks "the others") ("[" dired-prev-marked-file "previous")
      ("]" dired-next-marked-file "next"))
@@ -101,12 +110,13 @@
     ("Carry" ("M-w" zen/dired-copy "copy") ("C-w" zen/dired-cut "cut")
      ("C-y" zen/dired-paste "paste here"))
     ("Later" ("d" dired-flag-file-deletion "flag") ("x" dired-do-flagged-delete "trash the flagged"))
-    ("Edit" ("C-x C-q" dired-toggle-read-only "names as text")
+    ("Edit" ("e" wdired-change-to-wdired-mode "names as text")
      ("w" dired-copy-filename-as-kill "copy the name"))
     ("See" ("TAB" zen/dired-preview "preview") ("," zen/dired-toggle-hidden "hidden files")
      ("(" dired-hide-details-mode "details") ("s" dired-sort-toggle-or-edit "by date")
      ("g" revert-buffer "again")))
-  "What `zen/dired-help' shows, as (TITLE (KEY COMMAND LABEL)...).")
+  "What `zen/dired-help' shows, as (TITLE (KEY COMMAND LABEL)...).
+The keys without a command are the ones of Meow.")
 
 (defun zen/dired-help ()
   "Show the keys of Dired by what they are for."

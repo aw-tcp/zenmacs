@@ -73,6 +73,9 @@ machines are often busy.
 - Object, then action: `SPC w d`. The same action keeps the same letter in every group.
 - Never replace a key that Emacs already has, globally or in a mode: add to the leader, or use
   one that is free there. `tests/native-keys.el`, run by `install.sh`, compares them.
+  The exception is `j` and `k`, which move in every list: `M-j` and `M-k` do what the mode had.
+  A good key with a useless command may move, if that command stays on another key; list it in
+  `zen-native/moved`.
 - Each command has a single key in the leader. A test enforces it, aliases included.
 - A new command gets a title in `lisp/zen-key-guide.el`; Which-Key shows it too.
 - The tour in `lisp/zen-tutor.el` is the only documentation for users. What a person has to
