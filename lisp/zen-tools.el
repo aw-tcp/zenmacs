@@ -153,7 +153,10 @@ The keys without a command are the ones of Meow.")
   (setq zen/dired-hide-hidden (not zen/dired-hide-hidden))
   (dolist (buffer (buffer-list))
     (with-current-buffer buffer
-      (when (derived-mode-p 'dired-mode) (zen/dired-apply-hidden))))
+      (when (and (derived-mode-p 'dired-mode)
+                 ;; A folder deleted meanwhile cannot be read again.
+                 (or (file-remote-p default-directory) (file-directory-p default-directory)))
+        (zen/dired-apply-hidden))))
   (message (if zen/dired-hide-hidden "Hidden files: not shown" "Hidden files: shown")))
 
 (defun zen/repository (file)

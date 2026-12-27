@@ -115,6 +115,9 @@
      (write-region "" nil (expand-file-name ".other" two) nil 'silent)
      (dired two)
      (should-not (dired-goto-file (expand-file-name ".other" two)))
+     ;; A folder that no longer exists does not stop the others.
+     (dired-noselect (expand-file-name "sub" one))
+     (delete-directory (expand-file-name "sub" one) t)
      (zen/dired-toggle-hidden)
      (revert-buffer)
      (should (dired-goto-file (expand-file-name ".other" two))))))
