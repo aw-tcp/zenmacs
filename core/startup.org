@@ -131,6 +131,7 @@ Without Fontconfig, guess that macOS lacks it and other systems have it."
 #+end_src
 
 * Startup
+The rest starts here, once the first window can already be drawn.
 
 #+begin_src emacs-lisp
 (setq vc-follow-symlinks t)

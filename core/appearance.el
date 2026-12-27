@@ -99,6 +99,16 @@
          `(line-number-current-line ((t (:foreground ,accent :weight bold))))
          `(tab-bar-tab ((t (:foreground ,fg :weight bold :overline ,accent))))
          `(tab-bar-tab-inactive ((t (:foreground ,quiet :overline nil))))
+         ;; The theme gives the extension the color of plain text.
+         `(diredfl-file-suffix ((t (:foreground ,sage))))
+         ;; Agenda: big titles, and a color only for what is late or due.
+         `(org-agenda-structure ((t (:foreground ,accent :weight bold :height 1.25))))
+         `(org-agenda-date-today ((t (:foreground ,quiet :weight normal :underline nil))))
+         `(org-agenda-date-weekend-today ((t (:foreground ,quiet :weight normal :underline nil))))
+         `(org-scheduled-previously ((t (:foreground ,copper))))
+         `(org-scheduled-today ((t (:foreground ,fg))))
+         `(org-scheduled ((t (:foreground ,fg))))
+         `(org-time-grid ((t (:foreground ,(zen/mix fg bg 0.3)))))
          `(ibuffer-filter-group-name ((t (:foreground ,accent :weight bold))))
          `(doom-modeline-bar ((t (:background ,copper))))
          `(doom-modeline-bar-inactive ((t (:background ,panel))))
@@ -342,6 +352,10 @@ it would redraw the window forever."
 (set-face-attribute 'fixed-pitch nil :family zen/font-family)
 (set-face-attribute 'fixed-pitch-serif nil :family zen/font-family)
 (set-face-attribute 'variable-pitch nil :family zen/prose-font :height 1.0)
+
+(use-package diredfl
+  :ensure t
+  :hook (dired-mode . diredfl-mode))
 
 (use-package nerd-icons-dired
   :ensure t
@@ -658,7 +672,7 @@ it would redraw the window forever."
                            (lambda (&rest _) (call-interactively command))
                            'dashboard-navigator "" "   ")))
                  `(,@(unless (file-exists-p (locate-user-emacs-file "var/tutor-done"))
-                       '(("nf-oct-mortar_board" "Tour" "Learn Zenmacs in ten minutes" zen/tutor)))
+                       '(("nf-oct-mortar_board" "Tour" "Learn Zenmacs by using it" zen/tutor)))
                    ("nf-oct-file" "Open" "Find a file" find-file)
                    ("nf-oct-rocket" "Projects" "Choose a project" project-switch-project)
                    ,@(when (fboundp 'zen/agenda)

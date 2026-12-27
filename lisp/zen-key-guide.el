@@ -13,7 +13,8 @@
     ("u" . "Toggles") ("v" . "Version control")
     ("w" . "Windows") ("z" . "Spelling") ("R" . "Running code and tests")
     ("S" . "Security")
-    ("B" . "Bitwarden")))
+    ("B" . "Bitwarden"))
+  "Titles of the groups of the leader, as (KEY . TITLE).")
 
 ;; Titles describe commands, not slots: a new binding must not inherit the
 ;; previous command's intent.  Keep symbols here even for deferred packages.
@@ -134,7 +135,6 @@
     (xref-go-forward . "Go forward again after going back")
 
     (zen/key-guide . "Search shortcuts by intent")
-    (zen/getting-started . "Read the Zenmacs quick start")
     (zen/tutor . "Take the guided tour")
     (zen/doctor . "Check tools, grammars and libraries")
     (denote-open-or-create . "Open or create a linked note")
@@ -353,7 +353,8 @@
     (jinx-correct-all . "Correct every misspelling")
     (jinx-next . "Go to the next misspelling")
     (jinx-previous . "Go to the previous misspelling")
-    (jinx-languages . "Choose the spelling languages")))
+    (jinx-languages . "Choose the spelling languages"))
+  "What each command does, as (COMMAND . TITLE).")
 
 (defun zen/key-guide--title (command)
   "Find the intent of COMMAND without calling or loading it."

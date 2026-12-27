@@ -80,14 +80,15 @@
       (select-window window)
     (user-error "No other window on this frame")))
 
-(defun zen/window-narrow () (interactive) (window-resize nil -4 t))
-(defun zen/window-widen () (interactive) (window-resize nil 4 t))
-(defun zen/window-shorten () (interactive) (window-resize nil -2))
-(defun zen/window-heighten () (interactive) (window-resize nil 2))
+(defun zen/window-narrow () "Make the window narrower." (interactive) (window-resize nil -4 t))
+(defun zen/window-widen () "Make the window wider." (interactive) (window-resize nil 4 t))
+(defun zen/window-shorten () "Make the window shorter." (interactive) (window-resize nil -2))
+(defun zen/window-heighten () "Make the window taller." (interactive) (window-resize nil 2))
 
 ;; Only these non-destructive actions repeat in layout mode.  Keep the
 ;; native commands' repeat maps intact outside it.
 (defvar-keymap zen/window-motion-map
+  :doc "Moves that repeat in the layout layer."
   "a" #'zen/alternate-window
   "[" #'zen/other-window-reverse
   "]" #'other-window
@@ -147,6 +148,7 @@ closed.  After any error the windows return to how they were."
   "v" #'zen/split-right)
 
 (defvar-keymap zen/layout-map
+  :doc "The layout layer: the keys of the windows, and the ones that leave it."
   :parent zen/window-map
   "q" #'ignore
   "RET" #'ignore
@@ -208,7 +210,6 @@ Closing a pane exits immediately and never kills its buffer."
   :doc "Inspect the current context without leaving it."
   "g" #'zen/key-guide
   "d" #'zen/doctor
-  "?" #'zen/getting-started
   "t" #'zen/tutor
   "k" #'helpful-key
   "f" #'helpful-callable

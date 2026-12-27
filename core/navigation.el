@@ -145,6 +145,7 @@
   (winner-boring-buffers-regexp "\\` \\*\\|\\`\\*Embark ")
   :config
   (defvar-keymap zen/winner-map
+    :doc "Keys that keep walking through the layouts."
     "u" #'zen/winner-undo
     "r" #'zen/winner-redo
     "<left>" #'zen/winner-undo

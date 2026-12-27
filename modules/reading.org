@@ -10,6 +10,9 @@
 * Reading
 
 ** Reading and tools
+PDF and EPUB files open as any other file.  =SPC o e= reads the feeds, =SPC o d= looks up
+a manual without a connection and =SPC o P= starts a focus timer.
+
 #+begin_src emacs-lisp
 (defun zen/pdf-server ()
   "Find the PDF helper on PATH or in the local build directory."

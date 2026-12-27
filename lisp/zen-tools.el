@@ -5,8 +5,8 @@
 (declare-function olivetti-mode "olivetti" (&optional arg))
 (defvar zen/debug-map)
 
-(defvar-local zen/zen--state nil)
-(defvar-local zen/zen--stop-olivetti nil)
+(defvar-local zen/zen--state nil "What Zen mode hid, to bring it back.")
+(defvar-local zen/zen--stop-olivetti nil "Function that undoes the centering of Zen mode.")
 
 (defun zen/zen--center ()
   "Enable Olivetti if needed and return a function that undoes it."
@@ -68,6 +68,8 @@
   ;; Meow uses k to move and SPC k is the help group.
   (keymap-set dired-mode-map "C-k" #'dired-do-kill-lines)
   (keymap-set dired-mode-map "TAB" #'zen/dired-preview)
+  (keymap-set dired-mode-map "." #'zen/dired-toggle-hidden)
+  (add-hook 'dired-mode-hook #'zen/dired-apply-hidden)
   ;; Each key does to files what it does to text in Meow.  The capitals of Dired
   ;; stay as they were.
   (define-keymap :keymap dired-mode-map
@@ -109,7 +111,49 @@
   (interactive)
   (message "%s" "hl up/open · x select · ; invert · g clear · [] marked · y copy · s cut · p paste
 d trash · c rename · i edit names · aA new file/folder · u undo marks
-f go to file · / search · TAB preview · o other window · r reload · , sort"))
+f go to file · / search · TAB preview · . hidden files · o other window · r reload · , sort"))
+
+(defvar dired-omit-files)
+(defvar dired-omit-extensions)
+(defvar dired-omit-verbose)
+(autoload 'dired-omit-mode "dired-x" nil t)
+
+(defvar zen/dired-hide-hidden nil
+  "Whether Dired hides the files whose name starts with a dot.")
+
+(defun zen/dired-apply-hidden ()
+  "Follow `zen/dired-hide-hidden' in this Dired buffer."
+  (when (or zen/dired-hide-hidden (bound-and-true-p dired-omit-mode))
+    ;; Only the hidden files: by default it also takes the compiled ones.
+    (setq-local dired-omit-files "\\`[.]" dired-omit-extensions nil dired-omit-verbose nil)
+    (dired-omit-mode (if zen/dired-hide-hidden 1 -1))))
+
+(defun zen/dired-toggle-hidden ()
+  "Hide or show the files whose name starts with a dot, in every folder."
+  (interactive)
+  (setq zen/dired-hide-hidden (not zen/dired-hide-hidden))
+  (dolist (buffer (buffer-list))
+    (with-current-buffer buffer
+      (when (derived-mode-p 'dired-mode) (zen/dired-apply-hidden))))
+  (message (if zen/dired-hide-hidden "Hidden files: not shown" "Hidden files: shown")))
+
+(defun zen/repository (file)
+  "Return the root of the repository that holds FILE, which may not exist, or nil."
+  (when-let* ((folder (locate-dominating-file (file-name-directory (expand-file-name file))
+                                              #'file-directory-p))
+              (backend (ignore-errors (vc-responsible-backend folder)))
+              (root (ignore-errors (vc-call-backend backend 'root folder))))
+    (file-truename root)))
+
+(defvar dired-vc-rename-file)
+(define-advice dired-rename-file (:around (rename file newname &rest args) zen-same-repository)
+  "Rename in Git only inside one repository.
+Git refuses to move a file to another one, and the file stayed where it was."
+  (let ((dired-vc-rename-file
+         (and dired-vc-rename-file
+              (not (file-remote-p file))
+              (equal (zen/repository file) (zen/repository newname)))))
+    (apply rename file newname args)))
 
 (defun zen/dired-select (arg)
   "Mark the file at point, or unmark it, and move down.  ARG repeats."
@@ -192,6 +236,7 @@ overwriting."
 (defvar-local zen/dired--preview nil "Pair (FILE . BUFFER) of the current preview.")
 
 (defun zen/dired--close-preview ()
+  "Close the preview of this Dired buffer."
   (when (buffer-live-p (cdr zen/dired--preview))
     (kill-buffer (cdr zen/dired--preview)))
   (setq zen/dired--preview nil))
@@ -210,8 +255,18 @@ overwriting."
       (decode-coding-region (point-min) (point-max) 'utf-8)
       (buffer-string))))
 
+(defun zen/dired--preview-image (file)
+  "Return the image in FILE, made to fit the preview, or nil if it is not one."
+  (when (and (display-graphic-p) (not (file-remote-p file)) (file-readable-p file))
+    ;; Not visiting it, so a private image leaves no copy.
+    (when-let* ((type (image-supported-file-p file)))
+      (create-image file type nil
+                    :max-width (round (* 0.4 (frame-pixel-width)))
+                    :max-height (round (* 0.8 (frame-pixel-height)))))))
+
 (defun zen/dired-preview ()
-  "Show the start of the file at point in Dired.  Repeat to close it."
+  "Show the image or the start of the text at point in Dired.
+Repeat to close it."
   (interactive)
   (unless (derived-mode-p 'dired-mode)
     (user-error "The preview works in Dired"))
@@ -223,7 +278,8 @@ overwriting."
                      (get-buffer-window (cdr zen/dired--preview)))))
     (zen/dired--close-preview)
     (unless close
-      (let* ((text (zen/dired--preview-text file))
+      (let* ((image (zen/dired--preview-image file))
+             (text (if image (propertize " " 'display image) (zen/dired--preview-text file)))
              (buffer (generate-new-buffer (format "*Preview: %s*" (file-name-nondirectory file)))))
         (with-current-buffer buffer
           (buffer-disable-undo)
@@ -283,7 +339,7 @@ from SPC to SPC o, left the difference empty."
     (let ((window-min-height 1))
       (fit-window-to-buffer window nil 1))))
 
-(defvar zen/which-key--rule nil)
+(defvar zen/which-key--rule nil "Rule that gives Which-Key the titles of the guide.")
 
 (defun zen/which-key-labels (catalog)
   "Show the titles of CATALOG in Which-Key without changing any binding.

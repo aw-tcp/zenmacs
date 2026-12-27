@@ -20,54 +20,151 @@ In Normal, {SPC} starts every command: the first letter picks an object, the sec
 Here k is help, and d the doctor, which lists what is missing in your system. {q} closes its window."
      :do (("SPC k d" zen/doctor "Open the doctor")))
     (:title "Forgot a key?"
-     :text "You do not have to remember them. Search by what you want to do: type split, for example. It only shows the key, it runs nothing."
+     :text "You do not have to remember them. Search by what you want to do: type split, for example. It only shows the key, it runs nothing.
+
+{SPC SPC} runs any command by its name, and {C-g} gets you out of anything."
      :do (("SPC k g" zen/key-guide "Search the keys")))
     (:title "Open files"
-     :text "This is a small practice project; nothing here matters. Find one of its files by name: type garden and press {RET}.
+     :text "This is a small practice project; nothing here matters. Find one of its files by name: type garden and press {RET}. The first file of a language may ask to install its grammar, for the colors: {y} does it.
 
-In every list, type any part of the names, in any order, and move with the arrows or {C-n} and {C-p}."
+In every list, type any part of the names, in any order, and move with the arrows or {C-n} and {C-p}.
+
+{SPC f f} opens a file anywhere and {SPC f r} a recent one."
      :do (("SPC f p" consult-fd "Find garden.py")))
+    (:title "Move and select"
+     :text "Go to garden.py, and press {ESC} if the mode line does not show N. {h j k l} are the arrows.
+
+First you select, then you act. {w} takes the word, {x} the line, and {x} again the next one. {g} lets go."
+     :do (("w" meow-mark-word "Select a word")
+          ("x" meow-line "Select a line")
+          ("g" meow-cancel-selection "Let go")))
+    (:title "Copy, paste, undo"
+     :text "With something selected, a letter acts on it: {y} copies, {s} cuts, {c} changes it and {p} pastes.
+
+Select a line with {x}, copy it, paste it and undo that."
+     :do (("y" meow-save "Copy the line")
+          ("p" meow-yank "Paste it")
+          ("u" meow-undo "Undo")))
+    (:title "Write"
+     :text "{A} opens a line below to write in it. Add a comment there: # and what you want, so that the code still works. {ESC} goes back to Normal, and then you save.
+
+{i} types before the cursor and {a} after it. While you type, a list offers how to go on: {TAB} accepts."
+     :do (("A" meow-open-below "Write a comment")
+          ("SPC f s" save-buffer "Save the file")))
+    (:title "Nothing is lost"
+     :text "Undo goes back as far as you want, even after closing the file. The tree shows every version: {h} and {l} walk through them, {RET} stays there and {q} leaves.
+
+{SPC y} lists all you copied, to paste any of it."
+     :do (("SPC o u" vundo "Open the undo tree")))
+    (:title "Repeat an edit"
+     :text "Record what you do once and repeat it as often as you want. Start, change a line, move to the next one and stop.
+
+{<f4>} again repeats it. {SPC o k} lists the ones you recorded."
+     :do (("<f3>" kmacro-start-macro-or-insert-counter "Start to record")
+          ("<f4>" meow-end-or-call-kmacro "Stop")))
     (:title "Search"
-     :text "Search the text of the whole project, or only of this file. Try the word water. The file follows while you move through the results; {RET} stays there and {ESC} goes back."
+     :text "Search the text of the whole project, or only of this file. Try the word water. The file follows while you move through the results; {RET} stays there and {ESC} goes back.
+
+{SPC j j} jumps to any text on the screen, and {SPC s r} replaces, asking each time."
      :do (("SPC s s" consult-ripgrep "Search the project")
           ("SPC s l" consult-line "Search this file")
           ("SPC s i" consult-imenu "Jump to a function")))
     (:title "Buffers"
-     :text "Every open file is a buffer, and it stays open when you leave it. Switch by name, or go back to the last one."
+     :text "Every open file is a buffer, and it stays open when you leave it. Switch by name, or go back to the last one. {SPC b k} closes it."
      :do (("SPC b b" consult-buffer "Switch buffer")
           ("SPC b a" mode-line-other-buffer "Return to the last one")))
+    (:title "Folders"
+     :text "Dired shows a folder, and files take the keys of text: {x} selects, {y} copies, {s} cuts, {p} pastes, {c} renames and {d} throws away.
+
+{h} and {l} go up and in, {TAB} previews a text or an image, {.} hides the hidden files and {i} edits the names as text. {?} lists them all.
+
+Copy a file here; pasted beside itself, it gets a new name."
+     :do (("SPC f d" dired-jump "Open the folder")
+          ("y" zen/dired-copy "Copy a file")
+          ("p" zen/dired-paste "Paste it")))
     (:title "Windows"
      :text "Split the screen, go to the other half and close it. The buffer stays open.
 
-{SPC w .} keeps the window keys active, to move and resize several at once."
+{SPC w .} keeps the window keys active, to move and resize several at once. {SPC w u} undoes a change of windows."
      :do (("SPC w v" zen/split-right "Split to the right")
           ("SPC w a" zen/alternate-window "Go to the other window")
           ("SPC w 0" delete-window "Close this window")))
+    (:title "Tabs and projects"
+     :text "A tab keeps its own windows, and takes the name of its project.
+
+{SPC p p} goes to another project, {SPC p f} finds a file of this one and {SPC p W} opens a project in a tab, with the windows you saved there with {SPC p S}."
+     :do (("SPC t n" tab-new "Open a tab")
+          ("SPC t 0" tab-close "Close it")))
+    (:title "Code" :module prog
+     :text "Go to garden.py. Send it to Python: the REPL opens below and knows your functions. {SPC R s} sends only the function at the cursor and {SPC R t} runs the test there.
+
+If the server of the language is installed, {SPC j d} goes to a definition, {SPC l a} fixes the code and {SPC l r} renames. {SPC d ?} shows the debugger. The code is put in order when you save."
+     :do (("SPC R b" zen/repl-send-buffer "Send the file to Python")
+          ("SPC u h" hs-toggle-hiding "Fold a function")))
     (:title "Terminal" :module terminal
      :text "Each project has its own terminal. It opens as a popup at the bottom, like help and compilations, and one key hides or shows it.
 
-You start typing in it; {ESC} goes back to Normal."
+You start typing in it; {ESC} goes back to Normal. {SPC o s} opens a floating one."
      :do (("SPC o t" zen/terminal "Open the terminal")
           ("SPC '" popper-toggle "Hide or show the popup")))
     (:title "Git" :module git
      :text "The practice project has a change that is not committed. Open its status, put the cursor on garden.py under Unstaged and press {TAB} to see the change.
 
-{s} stages it, {c c} would commit it, {?} lists everything and {q} leaves."
+{s} stages it, {c c} would commit it, {?} lists everything and {q} leaves. In a file, {SPC v ]} goes to the next change."
      :do (("SPC v v" magit-status "Open the Git status")
           ("s" magit-stage "Stage garden.py")))
-    (:title "Tasks and notes" :module org
-     :text "The agenda shows your day. It is empty until you write something: {SPC o c t} writes a task from anywhere, with a link back to where you were.
+    (:title "Notes in Org" :module org
+     :text "Open README.org with {SPC f p}. An Org file is a text with headings, and {TAB} folds the one at the cursor.
 
-{q} closes the agenda."
+{SPC i i} inserts a template: src is a block of code, which {C-c C-c} runs. {C-c C-t} turns a heading into a task and {C-c C-e} exports the file.
+
+{SPC o N} opens or creates a note of yours, {SPC o L} links to another and {SPC o n} searches them all."
+     :do (("TAB" org-cycle "Fold a heading")
+          ("SPC i i" tempel-insert "Insert a template")))
+    (:title "Tasks and agenda" :module org
+     :text "{SPC o c t} writes a task from anywhere, with a link back to where you were. {C-c C-c} saves it and {C-c C-k} drops it. {C-c C-s} gives it a day, and with a time it also reminds you.
+
+The agenda shows the day, what is next and what waits. There {t} changes a task and {q} leaves."
      :do (("SPC o a" zen/agenda "Open the agenda")))
-    (:title "Make it yours"
-     :text "Two files are yours, and updates never touch them. This one has the settings: fonts, modules, folders. {SPC f C} opens the other, for your own packages and keys.
+    (:title "Read" :module reading
+     :text "PDF and EPUB files open like any other. {SPC o d} looks up a manual without a connection, after {M-x devdocs-install}.
 
-Look at it and come back with {SPC b a}. Changes work after {SPC q r}, which restarts Emacs."
+{SPC o e} opens your feeds; add one with {M-x elfeed-add-feed}, and {G} brings the news. {q} leaves. {SPC o P} starts a focus timer."
+     :do (("SPC o e" elfeed "Open the feeds")))
+    (:title "Music and video" :module media
+     :text "Open an audio or a video as any file, and it plays. {SPC o p} shows or hides the player, where {t} plays or stops and {?} lists the keys.")
+    (:title "Coding agents" :module agent
+     :text "{SPC a} starts an agent such as Claude Code, Codex or Pi in this project, in a buffer like any other. The setting {zen/agent} picks one; without it, Zenmacs asks.
+
+It needs the program of the agent and your account, so there is nothing to try here.")
+    (:title "Mail" :module mail
+     :text "{SPC o m} opens your mail and {SPC o w} writes a message. The account goes in your settings, in the variables that start with {zen/mail}.")
+    (:title "Security work" :module security
+     :text "For authorized tests. {SPC S n} creates an engagement, {SPC S f} adds a finding and {SPC S r} writes the report, the worst first.
+
+Its files leave no backups or history elsewhere, and no agent starts there. That is not encryption: keep them on an encrypted disk.")
+    (:title "Passwords" :module bitwarden
+     :text "{SPC B} is your Bitwarden vault, through the program rbw. It copies a password, a user or a code, and the clipboard is cleaned after a while.")
+    (:title "A calm page"
+     :text "Zen mode centers the text and hides the rest. The same key brings it back.
+
+{SPC u} has the other switches: line numbers, line wrapping, spelling. With {SPC z z} you correct a word."
+     :do (("SPC u z" zen/zen-mode "Switch Zen mode")))
+    (:title "Ask Emacs"
+     :text "Emacs explains itself. Search a function by name to see what it does, its keys and its code. {SPC k v} does it for a variable, {SPC k k} for a key and {SPC k m} for where you are.
+
+{SPC o ?} opens a menu with what you can do in this buffer."
+     :do (("SPC k f" helpful-callable "Describe a function")))
+    (:title "Make it yours"
+     :text "Two files are yours, and updates never touch them. This one has the settings: {zen/modules} picks the parts, {zen/font} and {zen/font-size} the text, {zen/notes-directory} the folder of your notes. {SPC k v} explains each one.
+
+{SPC f C} opens the other, for your own packages and keys. Changes work after {SPC q r}, which restarts Emacs.
+
+{SPC q u} updates Zenmacs and {SPC q U} undoes it. Come back with {SPC b a}."
      :do (("SPC f c" zen/open-config "Open your settings"))))
-  "Steps of the tour.
-Each :do is a list of (KEYS COMMAND LABEL).  A step with a :module is left out
-when the module is.")
+  "Steps of the tour, which is the documentation of Zenmacs.
+Each :do is a list of (KEYS COMMAND LABEL); a step without it is only read.  A
+step with a :module is left out when the module is.")
 
 (defconst zen/tutor--same '((magit-stage-files . magit-stage))
   "Commands that count as another one, as (COMMAND . STEP-COMMAND).
@@ -79,12 +176,11 @@ Magit runs one or the other depending on what is under the cursor.")
 From here on:
 
 {SPC k g}  search a key
-{SPC k ?}  quick start
-{SPC a}    start a coding agent
+{SPC k f}  ask what something does
 {SPC q u}  update Zenmacs
-{SPC k t}  this tour again
+{SPC k t}  this tour again, or one lesson
 
-To edit faster, do the tutor of Meow, which teaches how to select and change text.
+To edit faster, do the tutor of Meow.
 
 {SPC k t} closes this panel."
   "Text of the last page.")
@@ -96,9 +192,42 @@ To edit faster, do the tutor of Meow, which teaches how to select and change tex
 (defvar zen/tutor--folder nil "Folder of the practice project.")
 (defvar zen/tutor--sides nil "Value of `window-sides-vertical' before the tour.")
 
-(defconst zen/tutor--buffer "*Zenmacs tutor*")
+(defconst zen/tutor--buffer "*Zenmacs tutor*" "Name of the panel of the tour.")
 (defconst zen/tutor--done-file (locate-user-emacs-file "var/tutor-done")
   "Exists once the tour was finished.")
+
+(defconst zen/tutor--place-file (locate-user-emacs-file "var/tutor-place")
+  "Holds the title of the step where the tour was left.")
+
+(defun zen/tutor--save-place ()
+  "Remember the current step, or forget it on the first and the last page."
+  (let ((step (nth zen/tutor--index zen/tutor--steps)))
+    (if (and step (> zen/tutor--index 0))
+        (progn (make-directory (file-name-directory zen/tutor--place-file) t)
+               (write-region (plist-get step :title) nil zen/tutor--place-file nil 'quiet))
+      (when (file-exists-p zen/tutor--place-file) (delete-file zen/tutor--place-file)))))
+
+(defun zen/tutor--place ()
+  "Return the number of the step where the tour was left, or nil."
+  (when (file-readable-p zen/tutor--place-file)
+    (zen/tutor--find (with-temp-buffer (insert-file-contents zen/tutor--place-file)
+                                       (buffer-string)))))
+
+(defun zen/tutor--find (title)
+  "Return the number of the step called TITLE in the running tour, or nil."
+  (seq-position zen/tutor--steps title
+                (lambda (step title) (equal (plist-get step :title) title))))
+
+(defun zen/tutor--choose ()
+  "Ask for a lesson and return its number."
+  (let ((titles (mapcar (lambda (step) (plist-get step :title)) zen/tutor--steps)))
+    (zen/tutor--find
+     (completing-read "Lesson: "
+                      (lambda (string predicate action)
+                        (if (eq action 'metadata)
+                            '(metadata (display-sort-function . identity)) ; In order.
+                          (complete-with-action action titles string predicate)))
+                      nil t))))
 
 (defun zen/tutor-finished-p ()
   "Return non-nil if the tour was ever finished."
@@ -222,7 +351,9 @@ Paragraphs are filled, but not lists of keys, and no line ends inside a key."
           (progn (funcall title "Done") (zen/tutor--insert zen/tutor-end) (insert "\n"))
         (funcall title (plist-get step :title))
         (zen/tutor--insert (plist-get step :text))
-        (insert "\n\n" (propertize "Try it" 'face 'bold) "\n\n")
+        (insert "\n\n")
+        (when (plist-get step :do)
+          (insert (propertize "Try it" 'face 'bold) "\n\n"))
         (pcase-dolist (`(,keys ,command ,label) (plist-get step :do))
           (let ((done (memq command zen/tutor--done)))
             (insert (propertize (if done "✓ " "· ") 'face (if done 'success 'shadow))
@@ -230,7 +361,9 @@ Paragraphs are filled, but not lists of keys, and no line ends inside a key."
                     (propertize label 'face (if done 'shadow 'default)) "\n"))))
       (insert "\n")
       (when step
-        (zen/tutor--insert "{SPC k t} skips, goes back or leaves.\n\n"))
+        (zen/tutor--insert (if (plist-get step :do)
+                               "{SPC k t} skips, goes back, chooses a lesson or leaves.\n\n"
+                             "{SPC k t} and {n} go on.\n\n")))
       (insert-text-button "Tutor of Meow" 'action (lambda (_) (zen/tutor-meow))
                           'follow-link t)
       (goto-char (point-min))))
@@ -302,6 +435,7 @@ Paragraphs are filled, but not lists of keys, and no line ends inside a key."
   "Leave the tour and delete its practice project."
   (interactive)
   (zen/tutor--unwatch)
+  (zen/tutor--save-place)
   (setq zen/tutor--steps nil
         window-sides-vertical zen/tutor--sides)
   (when-let* ((buffer (get-buffer zen/tutor--buffer)))
@@ -338,14 +472,21 @@ Paragraphs are filled, but not lists of keys, and no line ends inside a key."
       (select-window (window-main-window)))
     (find-file (expand-file-name "README.org" zen/tutor--folder))
     (let ((ignore-window-parameters t)) (delete-other-windows))
-    (zen/tutor--go 0))
+    (let ((place (zen/tutor--place)))
+      (zen/tutor--go
+       (if (and place
+                (y-or-n-p (format "Go on at \"%s\"? "
+                                  (plist-get (nth place zen/tutor--steps) :title))))
+           place
+         0))))
    ((= zen/tutor--index (length zen/tutor--steps)) (zen/tutor-quit))
    (t
     (pcase (car (read-multiple-choice
                  "Tour"
-                 '((?n "next") (?b "back") (?m "Meow tutor") (?q "quit the tour"))))
+                 '((?n "next") (?b "back") (?l "lessons") (?m "Meow tutor") (?q "quit the tour"))))
       (?n (zen/tutor--go (1+ zen/tutor--index)))
       (?b (zen/tutor--go (1- zen/tutor--index)))
+      (?l (zen/tutor--go (zen/tutor--choose)))
       (?m (zen/tutor-meow))
       (?q (zen/tutor-quit))))))
 

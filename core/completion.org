@@ -10,6 +10,7 @@
 * Minibuffer
 
 ** Vertico
+The list that opens to choose something: a command, a file or a buffer.
 
 #+begin_src emacs-lisp
 (use-package vertico

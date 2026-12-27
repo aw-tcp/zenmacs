@@ -1,7 +1,7 @@
 ;;; zen-applications-test.el --- Application shortcuts and reminders -*- lexical-binding: t; -*-
 
 (ert-deftest zen-applications-shortcuts ()
-  (dolist (binding '(("k ?" . zen/getting-started) ("k d" . zen/doctor)
+  (dolist (binding '(("k d" . zen/doctor)
                      ("o N" . denote-open-or-create) ("o B" . denote-backlinks)
                      ("o L" . denote-link) ("o ?" . zen/casual)
                      ("o e" . elfeed) ("o k" . consult-kmacro)))

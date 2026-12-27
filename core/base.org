@@ -10,6 +10,8 @@
 * Core
 
 ** Interface
+A quiet screen: no bars, no bell, no dialogs and no blinking cursor.  =C-TAB= goes from
+window to window.
 
 #+begin_src emacs-lisp
 (add-to-list 'custom-theme-load-path (locate-user-emacs-file "themes/"))
@@ -44,6 +46,8 @@
 #+end_src
 
 ** Editing
+Spaces instead of tabs, brackets in pairs and deleted files in the trash.  Files changed
+by other programs reload by themselves, and scripts become executable when saved.
 
 #+begin_src emacs-lisp
 (keymap-global-set "<escape>" #'keyboard-escape-quit)
@@ -81,6 +85,7 @@
 #+end_src
 
 ** History, backups and recovery, kept outside projects
+Everything goes to =var/=, so no project gets files that are not its own.
 
 #+begin_src emacs-lisp
 (let ((backups (locate-user-emacs-file "var/backups/"))
@@ -131,6 +136,11 @@ Works as text does in Meow: =x= selects, and =y=, =s=, =p=, =d= and =c= act on t
 marked files or, without marks, on the one at point.  =h= and =l= go up and in.  The
 keys live in =zen-tools.el=; =?= lists them.
 
+=TAB= previews a text or an image.  =.= hides the files whose name starts with a dot, in
+every folder, until pressed again.  =i= edits the names as text, and the permissions too
+after showing them with =(=.  A file tracked by Git is renamed in Git, which stages the
+change.
+
 #+begin_src emacs-lisp
 (use-package dired
   :ensure nil
@@ -141,6 +151,10 @@ keys live in =zen-tools.el=; =?= lists them.
   (dired-auto-revert-buffer t)
   (dired-dwim-target t)
   (dired-free-space nil)
+  (dired-hide-details-hide-symlink-targets nil)
+  (dired-vc-rename-file t)
+  (dired-create-destination-dirs 'ask)
+  (wdired-allow-to-change-permissions t)
   :hook (dired-mode . dired-hide-details-mode)
   :config
   ;; Repeat mode would take j for five seconds after C-x C-j and go up another
@@ -179,6 +193,7 @@ SPC f r.
 #+end_src
 
 ** Per-project style (.editorconfig)
+The =.editorconfig= of a project wins over the settings here.
 
 #+begin_src emacs-lisp
 (editorconfig-mode 1)

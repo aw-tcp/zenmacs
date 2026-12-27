@@ -73,6 +73,8 @@ machines are often busy.
 - Object, then action: `SPC w d`. The same action keeps the same letter in every group.
 - Each command has a single key in the leader. A test enforces it, aliases included.
 - A new command gets a title in `lisp/zen-key-guide.el`; Which-Key shows it too.
+- The tour in `lisp/zen-tutor.el` is the only documentation for users. What a person has to
+  learn gets a lesson there, and so does each module; a test asks for the second.
 - Every `=SPC …=` in `README.org` must exist. A test presses them, and the ones of the tour
   in `lisp/zen-tutor.el`.
 

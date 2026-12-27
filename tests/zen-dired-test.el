@@ -83,6 +83,43 @@
      (zen/dired-rename))
    (should (equal (zen-test/names one) '("b.txt" "sub" "z.txt")))))
 
+(ert-deftest zen-dired-hides-the-hidden-files-everywhere ()
+  (zen-test/with-folders
+   (dolist (name '(".secret" "a.elc")) (write-region "" nil (expand-file-name name one) nil 'silent))
+   (let ((dired-listing-switches "-Al") (zen/dired-hide-hidden nil)
+         (dired-mode-hook '(zen/dired-apply-hidden)))
+     (dired one)
+     (should (dired-goto-file (expand-file-name ".secret" one)))
+     (zen/dired-toggle-hidden)
+     (should-not (dired-goto-file (expand-file-name ".secret" one)))
+     (should (dired-goto-file (expand-file-name "a.elc" one)))
+     ;; Also in the folders opened later.
+     (write-region "" nil (expand-file-name ".other" two) nil 'silent)
+     (dired two)
+     (should-not (dired-goto-file (expand-file-name ".other" two)))
+     (zen/dired-toggle-hidden)
+     (revert-buffer)
+     (should (dired-goto-file (expand-file-name ".other" two))))))
+
+(ert-deftest zen-dired-renames-in-git-only-inside-the-repository ()
+  ;; Git refuses to move a file to another repository.
+  (zen-test/with-folders
+   (let ((dired-vc-rename-file t)
+         (git (lambda (folder &rest args)
+                (let ((default-directory folder))
+                  (with-temp-buffer
+                    (should (eq 0 (apply #'call-process "git" nil t nil "-c" "user.name=t"
+                                         "-c" "user.email=t@t" args)))
+                    (buffer-string))))))
+     (dolist (folder (list one two)) (funcall git folder "init" "-q"))
+     (funcall git one "add" ".")
+     (funcall git one "commit" "-qm" "Files")
+     (dired-rename-file (expand-file-name "a.txt" one) (expand-file-name "z.txt" one) nil)
+     (should (string-match-p "^R  a.txt -> z.txt" (funcall git one "status" "--porcelain")))
+     (dired-rename-file (expand-file-name "b.txt" one) (expand-file-name "b.txt" two) nil)
+     (should (equal (zen-test/names two) '("b.txt")))
+     (should-not (member "b.txt" (zen-test/names one))))))
+
 (ert-deftest zen-dired-copies-see-the-real-size-of-media ()
   (require 'ready-player)
   (zen-test/with-folders

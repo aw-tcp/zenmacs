@@ -215,6 +215,7 @@ PORT is returned as it came and MAX limits the results."
 #+end_src
 
 ** Keys
+On =SPC B=.
 
 #+begin_src emacs-lisp
 (defvar-keymap zen/bitwarden-map

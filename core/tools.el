@@ -3,17 +3,6 @@
 
 (defconst zen/version "0.1.0" "Version of Zenmacs.")
 
-(defun zen/getting-started ()
-  "Show the quick start without moving point in the configuration."
-  (interactive)
-  (let ((text (with-temp-buffer
-                (insert-file-contents (locate-user-emacs-file "core/tools.org"))
-                (goto-char (point-min))
-                (re-search-forward "^\\*+ Getting started$")
-                (buffer-substring (point) (progn (search-forward "#+begin_src")
-                                                 (line-beginning-position))))))
-    (with-help-window "*Zenmacs*" (princ text))))
-
 (defun zen/doctor-programs ()
   "Return the programs that Zenmacs uses, as (NAME . PURPOSE)."
   (append

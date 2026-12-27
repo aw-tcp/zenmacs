@@ -41,8 +41,13 @@
   ;; Set by hand: Org picks plain ASCII when a daemon loads it without a screen.
   (org-agenda-block-separator "")
   (org-agenda-time-grid '((daily today require-timed) (800 1000 1200 1400 1600 1800 2000)
-                          " ┄┄┄┄┄ " "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄"))
+                          "" "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄"))
   (org-agenda-current-time-string "◀─ now ──────────")
+  (org-agenda-format-date "%A, %-d %B")
+  (org-agenda-prefix-format '((agenda . "  %-10c %-12t%s") (todo . "  %-10c ")
+                              (tags . "  %-10c ") (search . "  %-10c ")))
+  (org-agenda-scheduled-leaders '("" "%d days late · "))
+  (org-agenda-deadline-leaders '("due today · " "in %d days · " "%d days ago · "))
   (org-agenda-tags-column -92) ; Inside the text centered by Olivetti.
   (org-agenda-restore-windows-after-quit t)
   (org-agenda-skip-scheduled-if-done t)
@@ -59,6 +64,7 @@
   (org-agenda-custom-commands
    '(("d" "Today"
       ((agenda "" ((org-agenda-span 1)
+                   (org-agenda-overriding-header "Today")
                    (org-deadline-warning-days 7)))
        (todo "NEXT" ((org-agenda-overriding-header "Next")))
        (todo "TODO" ((org-agenda-overriding-header "To do")

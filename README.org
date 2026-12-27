@@ -37,24 +37,17 @@ emacs --init-directory ~/zenmacs
 The first start downloads the packages, at the commits in =elpaca.lock=.
 
 * Take the tour
-Press =SPC k t=, or the Tour button of the dashboard.  A panel says what to try, you press the
-real keys on a practice project, and it moves on by itself.  It takes about ten minutes.
+Press =SPC k t=, or the Tour button of the dashboard.  This is how you learn Zenmacs; there is
+no manual to read.  A panel says what to try, you press the real keys on a practice project,
+and it moves on by itself.
 
 [[file:docs/tour.png]]
 
-1. One key for everything: =SPC=, an object, an action
-2. Find a key you forgot
-3. Open files
-4. Search the project
-5. Switch buffers
-6. Split and close windows
-7. The terminal of the project
-8. See and stage a change in Git
-9. The agenda
-10. Your own settings
+It goes from the first key to editing, files, folders, windows, code, Git, notes and your own
+settings, with a lesson for each module you use.  Leave when you want: it goes on where you
+stopped.  =SPC k t= during the tour skips a lesson, goes back, opens any other or leaves.
 
-=SPC k t= again skips a step, goes back or leaves.  At the end the practice project is
-deleted.  The panel also links to the tutor of Meow, which teaches how to edit text.
+The practice project is deleted at the end.  The panel also links to the tutor of Meow.
 
 * Keys
 Zenmacs edits with [[https://github.com/meow-edit/meow][Meow]]: =i= types, =ESC= goes back to moving.  Then =SPC= is the
@@ -64,7 +57,6 @@ second an action.  Stop halfway and a menu shows the rest.
 | Key                 | Action                                  |
 |---------------------+-----------------------------------------|
 | =SPC k t=           | Take the guided tour                    |
-| =SPC k ?=           | Read the quick start                    |
 | =SPC k g=           | Search the keys by what they do         |
 | =SPC SPC=           | Run any command                         |
 | =SPC f f=, =SPC f r=  | Open a file, a recent file              |

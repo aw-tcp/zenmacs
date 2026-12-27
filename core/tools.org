@@ -16,40 +16,11 @@ What changed in each one is in =CHANGELOG.org=.
 (defconst zen/version "0.1.0" "Version of Zenmacs.")
 #+end_src
 
-** Getting started
-New here? =SPC k t= is a guided tour of ten minutes, with real keys on a practice project.
-Use =SPC k ?= to return here, =SPC k g= to find a key and =SPC k d= to check tools.
-
-1. Capture a task with =SPC o c t= and finish with =C-c C-c=. Open today with
-   =SPC o a=. Schedule an entry with =C-c C-s= and include a time for a reminder.
-2. Open or create a note with =SPC o N=. Link notes with =SPC o L= and see
-   backlinks with =SPC o B=. Search all notes with =SPC o n=.
-3. In Org, insert a block with =SPC i i= → =src=. Run only code you trust with
-   =C-c C-c=. Export with =C-c C-e h h= (HTML) or =C-c C-e o o= (ODT).
-   Print HTML to PDF from the browser. For DOCX use =M-x zen/org-docx= with Pandoc.
-4. Record an edit with =F3=, finish with =F4= and repeat with =F4=. Pick a
-   recorded macro with =SPC o k=. Try =SPC o ?= in Dired, Ibuffer or Calc.
-5. Open PDF and EPUB files with =SPC f f=. Add a feed with =M-x elfeed-add-feed=,
-   then =SPC o e= and =G= to update. Install a manual with =M-x devdocs-install=,
-   then look up a term with =SPC o d=. No accounts or subscriptions are preset.
-6. Use =M-x project-eshell= for a shell with Lisp, =SPC o C= for Calc,
-   =SPC o P= for a focus timer and =SPC o f= for Forge in a Git repository.
-   In a file opened by an external command, finish editing with =C-x #=.
-7. Change the settings with =SPC f c=, add packages and keys with =SPC f C= and update
-   Zenmacs with =SPC q u=.
+** Doctor
+=SPC k d= lists the programs, fonts and grammars that Zenmacs looks for, and what each one
+is for.  To learn how to use it all there is the tour, =SPC k t=.
 
 #+begin_src emacs-lisp
-(defun zen/getting-started ()
-  "Show the quick start without moving point in the configuration."
-  (interactive)
-  (let ((text (with-temp-buffer
-                (insert-file-contents (locate-user-emacs-file "core/tools.org"))
-                (goto-char (point-min))
-                (re-search-forward "^\\*+ Getting started$")
-                (buffer-substring (point) (progn (search-forward "#+begin_src")
-                                                 (line-beginning-position))))))
-    (with-help-window "*Zenmacs*" (princ text))))
-
 (defun zen/doctor-programs ()
   "Return the programs that Zenmacs uses, as (NAME . PURPOSE)."
   (append

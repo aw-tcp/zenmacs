@@ -1,7 +1,12 @@
 #+title: Changes in Zenmacs
 
 * Unreleased
-- =SPC k t= starts a guided tour: a panel says what to try and moves on by itself.
+- Dired has colors, previews images with =TAB=, hides the hidden files with =.=, shows where
+  the links go and renames in Git the files that Git tracks.
+- A calmer agenda: big titles, plain words and a color only for what is late or due.
+- =SPC k t= starts a guided tour, which is all the documentation: a panel says what to try and
+  moves on by itself.  It covers every module, goes on where you left it and opens any lesson.
+  It takes the place of the quick start.
 - =SPC q U= undoes the last update.
 - =SPC w R=, =t=, =m=, =M= and =o= turn, transpose, mirror and rotate the windows.
 - =SPC R= sends code to a REPL and runs the test at point, of the file or of the project.

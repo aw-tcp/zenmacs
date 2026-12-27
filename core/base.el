@@ -115,6 +115,10 @@ frame is a new window: the error stopped the rest of the redisplay hooks."
   (dired-auto-revert-buffer t)
   (dired-dwim-target t)
   (dired-free-space nil)
+  (dired-hide-details-hide-symlink-targets nil)
+  (dired-vc-rename-file t)
+  (dired-create-destination-dirs 'ask)
+  (wdired-allow-to-change-permissions t)
   :hook (dired-mode . dired-hide-details-mode)
   :config
   ;; Repeat mode would take j for five seconds after C-x C-j and go up another

@@ -26,10 +26,12 @@
     (file-name-as-directory (file-truename dir))))
 
 (defun zen/workspace--file (root)
+  "Return the file with the snapshot of the project in ROOT."
   (expand-file-name (concat (secure-hash 'sha256 root) ".json")
                     zen/workspace-directory))
 
 (defun zen/workspace--tab-number (root)
+  "Return the number of the tab of the project in ROOT, or nil."
   ;; Display names can collide, even with unrelated, automatically named tabs.
   (when-let* ((index (cl-position root (tab-bar-tabs)
                                  :key (lambda (tab) (alist-get 'zen-root tab))
@@ -37,6 +39,7 @@
     (1+ index)))
 
 (defun zen/workspace--mark-tab (root)
+  "Give this tab to the project in ROOT, with a name no other tab has."
   (let* ((tabs (tab-bar-tabs))
          (current (assq 'current-tab tabs))
          (names (cl-loop for tab in tabs unless (eq tab current)
@@ -53,6 +56,8 @@
 ;; JSON nodes: [size, path, point, selected] or [size, direction, children].
 ;; Size is the weight in the parent's split, not an absolute requirement.
 (defun zen/workspace--snapshot (window root &optional horizontal)
+  "Describe WINDOW and the ones inside, with the files under ROOT.
+HORIZONTAL says which size counts."
   (let ((size (window-size window horizontal)))
     (if (window-live-p window)
         (let ((file (buffer-file-name (window-buffer window))))
@@ -110,6 +115,7 @@ Claim an unmarked tab for the current project.  Never save buffer contents."
     (_ (user-error "Invalid layout"))))
 
 (defun zen/workspace--read (root)
+  "Return the snapshot saved for the project in ROOT."
   (let ((file (zen/workspace--file root)))
     (unless (file-readable-p file) (user-error "No workspace saved for this project"))
     (with-temp-buffer
