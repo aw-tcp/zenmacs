@@ -25,7 +25,9 @@
                      (delete-dups (mapcar #'cdr (bound-and-true-p zen/eglot-servers))))))
    (when (memq 'org zen/modules) '(("pandoc" . "export to DOCX")))
    (when (memq 'reading zen/modules) '(("unzip" . "EPUB files")))
-   (when (memq 'mail zen/modules) '(("mu" . "mail") ("secret-tool" . "password of the mail")))))
+   (when (memq 'mail zen/modules) '(("mu" . "mail") ("secret-tool" . "password of the mail")))
+   (when (memq 'bitwarden zen/modules)
+     `((,zen/bitwarden-program . "passwords") ("wl-copy" . "copying passwords on Wayland")))))
 
 (defun zen/doctor-line (name found purpose)
   "Print a line about NAME, if it was FOUND and its PURPOSE."

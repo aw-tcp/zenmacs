@@ -398,6 +398,56 @@ started before that change simply goes unchecked."
     (flymake-mode 1)))
 #+end_src
 
+** Running code and tests
+=SPC R s= sends the selection to the REPL of the language, or the function around the
+cursor, and =SPC R t= runs the test there.  The keys are the same in every language:
+
+| Language   | REPL    | Tests                                     |
+|------------+---------+-------------------------------------------|
+| Python     | Python  | pytest, or unittest without it            |
+| JavaScript | Node    | Vitest, Jest or Mocha, or the one of Node |
+| TypeScript |         | The same                                  |
+| Go, Rust   |         | =go test=, =cargo test=                   |
+| Emacs Lisp | IELM    | ERT, in this Emacs                        |
+| Lua, Ruby  | Its own |                                           |
+| Shell      | Bash    |                                           |
+
+Each project has a REPL of its own, with the tools of its =.envrc=.  =SPC R l= runs the last
+tests again from any file, which is handy while fixing the code they test.  Another
+language is an entry in =zen/repl-programs= or =zen/test-runners=.  The code is in
+=lisp/zen-run.el=.
+
+#+begin_src emacs-lisp
+(dolist (command '(zen/repl zen/repl-send zen/repl-send-buffer
+                   zen/test-at-point zen/test-file zen/test-all zen/test-again))
+  (autoload command (locate-user-emacs-file "lisp/zen-run.el") nil t))
+#+end_src
+
+** Indentation of each file
+Code from other people keeps its own indentation: the width, and tabs or spaces, are
+guessed from the text when it opens.  An =.editorconfig=, or variables in the file or the
+folder, say it for certain, so then nothing is guessed.
+
+#+begin_src emacs-lisp
+(use-package dtrt-indent
+  :ensure t
+  ;; Loaded at once: it notices the variables of a file only if it is already there.
+  :demand t
+  :custom
+  (dtrt-indent-verbosity 0)
+  :hook (prog-mode . zen/guess-indent)
+  :init
+  (defun zen/guess-indent ()
+    "Guess the indentation of this file, unless its .editorconfig says it."
+    (unless (or (null buffer-file-name)
+                (and (hash-table-p (bound-and-true-p editorconfig-properties-hash))
+                     (or (gethash 'indent_size editorconfig-properties-hash)
+                         (gethash 'indent_style editorconfig-properties-hash))))
+      ;; Not `dtrt-indent-mode', which leaves shell scripts to a guess of Emacs that
+      ;; finds nothing there.  M-x dtrt-indent-undo goes back.
+      (dtrt-indent-try-set-offset))))
+#+end_src
+
 ** Trailing spaces
 Removed on save, only from the lines I edited, so diffs stay clean.  Text modes are
 left out: two spaces at the end of a line mean something in Markdown.
@@ -409,7 +459,7 @@ left out: two spaces at the end of a line mean something in Markdown.
 #+end_src
 
 ** Keys
-=SPC l= is for the language and =SPC d= for the debugger.
+=SPC l= is for the language, =SPC d= for the debugger and =SPC R= to run code and tests.
 
 #+begin_src emacs-lisp
 (defvar-keymap zen/lsp-map
@@ -461,7 +511,18 @@ left out: two spaces at the end of a line mean something in Markdown.
   "K" #'dape-kill
   "q" #'dape-quit)
 
+(defvar-keymap zen/run-map
+  :doc "REPL and tests."
+  "r" #'zen/repl
+  "s" #'zen/repl-send
+  "b" #'zen/repl-send-buffer
+  "t" #'zen/test-at-point
+  "f" #'zen/test-file
+  "a" #'zen/test-all
+  "l" #'zen/test-again)
+
 (zen/leader-group "l" "language" zen/lsp-map)
+(zen/leader-group "R" "run" zen/run-map)
 (zen/leader-group "d" "debug" zen/debug-map)
 (keymap-set zen/search-map "y" #'consult-eglot-symbols)
 (keymap-set zen/toggle-map "f" #'apheleia-mode)

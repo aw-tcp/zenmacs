@@ -10,7 +10,7 @@
 (unless noninteractive (error "Use emacs -Q --batch"))
 (defconst zen-test/root (file-name-directory (directory-file-name (file-name-directory load-file-name))))
 (add-to-list 'load-path (expand-file-name "lisp" zen-test/root))
-(defconst zen-test/modules '(prog git org reading mail terminal media agent security))
+(defconst zen-test/modules '(prog git org reading mail terminal media agent security bitwarden))
 
 (defun zen-test/insert-source ()
   "Insert the whole configuration in the order it loads."

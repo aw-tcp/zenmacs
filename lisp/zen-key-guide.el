@@ -11,7 +11,9 @@
     ("o" . "Tools") ("p" . "Projects") ("q" . "Quit and session")
     ("r" . "Bookmarks and registers") ("s" . "Search") ("t" . "Tabs")
     ("u" . "Toggles") ("v" . "Version control")
-    ("w" . "Windows") ("z" . "Spelling") ("S" . "Security")))
+    ("w" . "Windows") ("z" . "Spelling") ("R" . "Running code and tests")
+    ("S" . "Security")
+    ("B" . "Bitwarden")))
 
 ;; Titles describe commands, not slots: a new binding must not inherit the
 ;; previous command's intent.  Keep symbols here even for deferred packages.
@@ -24,6 +26,12 @@
     (zen/engagement-note . "Add a note with the time")
     (zen/finding-new . "Add a finding")
     (zen/engagement-report . "Write the report")
+    (zen/bitwarden-password . "Copy a password")
+    (zen/bitwarden-user . "Copy a user name")
+    (zen/bitwarden-code . "Copy a two-step login code")
+    (zen/bitwarden-open . "Open the password vault")
+    (zen/bitwarden-lock . "Lock the password vault")
+    (zen/bitwarden-sync . "Update the password vault")
     (embark-act . "Choose an action for the thing at point")
     (embark-dwim . "Run the default action on the thing at point")
     (popper-toggle . "Show or hide the popup")
@@ -166,6 +174,14 @@
     (eglot . "Start the language server")
     (eglot-reconnect . "Reconnect to the language server")
     (eglot-shutdown . "Shut down the language server")
+
+    (zen/repl . "Open the REPL of this language")
+    (zen/repl-send . "Send the selection or function to the REPL")
+    (zen/repl-send-buffer . "Send the buffer to the REPL")
+    (zen/test-at-point . "Run the test at point")
+    (zen/test-file . "Run the tests of this file")
+    (zen/test-all . "Run every test of the project")
+    (zen/test-again . "Run the last tests again")
 
     (narrow-to-region . "Narrow to the selection")
     (narrow-to-defun . "Narrow to the function")

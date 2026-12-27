@@ -212,6 +212,7 @@
      "\\`\\*Flymake diagnostics"
      "\\`\\*Async Shell Command\\*"
      "\\`\\*Shell Command Output\\*"
+     "\\`\\*REPL "
      "Output\\*\\'"
      help-mode
      helpful-mode

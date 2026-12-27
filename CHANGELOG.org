@@ -4,6 +4,9 @@
 - =SPC k t= starts a guided tour: a panel says what to try and moves on by itself.
 - =SPC q U= undoes the last update.
 - =SPC w R=, =t=, =m=, =M= and =o= turn, transpose, mirror and rotate the windows.
+- =SPC R= sends code to a REPL and runs the test at point, of the file or of the project.
+- The indentation of each file is guessed when it opens, unless its =.editorconfig= says it.
+- The module =bitwarden=, off by default, copies passwords with =SPC B= and gives them to Emacs.
 
 * 0.1.0 (2026-12-26)
 The first version.

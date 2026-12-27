@@ -288,6 +288,7 @@ popup into a normal window or the other way around.  Each project has its own po
      "\\`\\*Flymake diagnostics"
      "\\`\\*Async Shell Command\\*"
      "\\`\\*Shell Command Output\\*"
+     "\\`\\*REPL "
      "Output\\*\\'"
      help-mode
      helpful-mode

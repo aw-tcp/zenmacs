@@ -1,0 +1,350 @@
+;;; zen-run.el --- Send code to a REPL and run tests -*- lexical-binding: t; -*-
+
+;; One set of keys for every language.  `zen/repl-programs' and `zen/test-runners'
+;; say what each mode uses; add to them for a language that is missing.
+
+(require 'comint)
+(require 'compile)
+(require 'project)
+(require 'seq)
+(require 'subr-x)
+(declare-function ert-run-tests-interactively "ert" (selector))
+(declare-function python-info-current-defun "python" (&optional include-type))
+(declare-function python-shell-get-process "python" ())
+(declare-function python-shell-send-buffer "python" (&optional send-main msg))
+(declare-function python-shell-send-defun "python" (&optional arg msg))
+(declare-function python-shell-send-region "python" (start end &optional send-main msg no-cookie))
+(declare-function python-shell-send-statement "python" (&optional send-main msg))
+(declare-function run-python "python" (&optional cmd dedicated show))
+(defvar python-shell-interpreter)
+(defvar python-shell--first-prompt-received)
+
+(defvar zen/repl-programs
+  ;; Bash without line editing, where a tab in the code would ask for completions,
+  ;; and without ~/.bashrc, whose prompt may be drawn for a real terminal.
+  '((sh-base-mode "bash" "--noediting" "--norc")
+    (js-base-mode "node" "--interactive")
+    (lua-ts-mode "lua" "-i")
+    (lua-mode "lua" "-i") ; Without the grammar.
+    (ruby-base-mode "irb" "--inf-ruby-mode"))
+  "Interactive program of each mode, as (MODE PROGRAM ARGUMENT...).
+Python and Emacs Lisp are not here: they use what Emacs has for them.")
+
+(defvar zen/test-runners
+  '((python-base-mode . zen/test--python)
+    (go-ts-mode . zen/test--go)
+    (rust-ts-mode . zen/test--rust)
+    (js-base-mode . zen/test--js)
+    (typescript-ts-base-mode . zen/test--js)
+    (emacs-lisp-mode . zen/test--elisp))
+  "Function that finds the tests of each mode, as (MODE . FUNCTION).
+It receives `point', `file' or `all' and returns (FOLDER PROGRAM ARGUMENT...),
+or a function that runs the tests itself.")
+
+(defun zen/run--for-mode (alist)
+  "Return the value for the current mode in ALIST, or nil."
+  (cdr (seq-find (lambda (entry) (derived-mode-p (car entry))) alist)))
+
+(defun zen/run--root (&rest markers)
+  "Return the closest folder with one of MARKERS, or the project, or this one."
+  (when (file-remote-p default-directory)
+    (user-error "This works only with local files"))
+  (expand-file-name
+   (or (locate-dominating-file
+        default-directory
+        (lambda (folder)
+          (seq-some (lambda (marker) (file-exists-p (expand-file-name marker folder)))
+                    markers)))
+       (when-let* ((project (project-current))) (project-root project))
+       default-directory)))
+
+(defmacro zen/run--in (folder &rest body)
+  "Run BODY in FOLDER with the environment of this buffer.
+Direnv sets the environment only in the buffers of the project, and a process
+starts from a buffer of its own, which would not have it."
+  (declare (indent 1))
+  `(let ((folder ,folder) (environment process-environment) (path exec-path))
+     (with-temp-buffer
+       (let ((default-directory folder)
+             (process-environment environment)
+             (exec-path path))
+         ,@body))))
+
+(defun zen/run--python ()
+  "Return the Python of the project, or the one of the system."
+  (or (seq-some (lambda (name)
+                  (when-let* ((folder (locate-dominating-file default-directory name)))
+                    (expand-file-name name folder)))
+                '(".venv/bin/python" "venv/bin/python"))
+      (executable-find "python3")
+      (user-error "Python is not installed")))
+
+;;; REPL
+
+(defun zen/repl--python ()
+  "Return the buffer of the Python of this project, started if needed."
+  (let ((process (python-shell-get-process)))
+    (unless process
+      (let ((python (zen/run--python)))
+        (zen/run--in (zen/run--root)
+          (let ((python-shell-interpreter python)) (run-python nil 'project))))
+      (setq process (python-shell-get-process))
+      (unless process (user-error "Python did not start"))
+      ;; Emacs teaches it to receive code at the first prompt; before that it fails.
+      (with-current-buffer (process-buffer process)
+        (with-timeout (10 (user-error "Python takes too long to start"))
+          (while (not python-shell--first-prompt-received)
+            (unless (process-live-p process) (user-error "Python stopped"))
+            (accept-process-output process 0.1)))))
+    (process-buffer process)))
+
+(defun zen/repl--buffer ()
+  "Return the buffer of the REPL for this mode and project, started if needed."
+  (if (derived-mode-p 'python-base-mode)
+      (zen/repl--python)
+    (let* ((command (or (zen/run--for-mode zen/repl-programs)
+                        (user-error "No REPL for %s; see `zen/repl-programs'" major-mode)))
+           (program (car command))
+           (root (zen/run--root))
+           (name (format "*REPL %s: %s*" program (abbreviate-file-name root))))
+      (unless (comint-check-proc name)
+        (unless (executable-find program) (user-error "Install %s first" program))
+        (zen/run--in root
+          (let ((process-environment (cons "NODE_NO_READLINE=1" process-environment)))
+            (apply #'make-comint-in-buffer program name program nil (cdr command)))))
+      (get-buffer name))))
+
+(defun zen/repl ()
+  "Open the REPL of this language, one for each project."
+  (interactive)
+  (if (derived-mode-p 'emacs-lisp-mode)
+      (ielm)
+    (pop-to-buffer (zen/repl--buffer))))
+
+(defun zen/repl--send (start end)
+  "Send the text from START to END to the REPL and show it, without moving there."
+  (let ((text (string-trim (buffer-substring-no-properties start end) "\n+"))
+        (buffer (zen/repl--buffer)))
+    (save-selected-window (display-buffer buffer))
+    (comint-send-string (get-buffer-process buffer) (concat text "\n"))))
+
+(defun zen/repl--bounds ()
+  "Return the function around point, or the paragraph outside of any."
+  (let ((bounds (bounds-of-thing-at-point 'defun)))
+    (if (and bounds (<= (car bounds) (point)) (< (point) (cdr bounds)))
+        bounds
+      (or (bounds-of-thing-at-point 'paragraph) (user-error "Nothing to send here")))))
+
+(defun zen/repl-send ()
+  "Send the selection to the REPL, or else the function or paragraph at point."
+  (interactive)
+  (let ((region (when (use-region-p) (cons (region-beginning) (region-end)))))
+    (cond
+     ((derived-mode-p 'emacs-lisp-mode)
+      (if region (eval-region (car region) (cdr region) t) (eval-defun nil)))
+     ((derived-mode-p 'python-base-mode)
+      (let ((buffer (zen/repl--buffer)))
+        (save-selected-window (display-buffer buffer)))
+      (cond (region (python-shell-send-region (car region) (cdr region)))
+            ((python-info-current-defun) (python-shell-send-defun))
+            (t (python-shell-send-statement))))
+     (t (let ((bounds (or region (zen/repl--bounds))))
+          (zen/repl--send (car bounds) (cdr bounds)))))
+    (when region (deactivate-mark))))
+
+(defun zen/repl-send-buffer ()
+  "Send the whole buffer to the REPL."
+  (interactive)
+  (cond
+   ((derived-mode-p 'emacs-lisp-mode) (eval-buffer) (message "Evaluated %s" (buffer-name)))
+   ((derived-mode-p 'python-base-mode)
+    (let ((buffer (zen/repl--buffer)))
+      (save-selected-window (display-buffer buffer)))
+    (python-shell-send-buffer))
+   (t (save-restriction (widen) (zen/repl--send (point-min) (point-max))))))
+
+;;; Tests
+
+(defvar zen/test--last nil "Function that runs the last tests again.")
+
+(defun zen/test--no-test ()
+  "Say that there is no test at point."
+  (user-error "Put the cursor inside a test"))
+
+(defun zen/test--defun ()
+  "Return the names around point, from the outside in."
+  (when-let* ((name (add-log-current-defun))) (split-string name "[.:]+" t)))
+
+(defun zen/test--python (scope)
+  "Return the command for the Python tests in SCOPE.
+Without pytest, use the unittest that comes with Python."
+  (let* ((root (zen/run--root "pyproject.toml" "pytest.ini" "tox.ini" "setup.cfg" "setup.py"))
+         (python (zen/run--python))
+         (file (file-relative-name buffer-file-name root))
+         (names (when (eq scope 'point)
+                  ;; A function inside a test is not a test: stop at the first one.
+                  (let (names)
+                    (seq-some (lambda (name)
+                                (push name names)
+                                (string-prefix-p "test" name))
+                              (split-string (or (python-info-current-defun) "") "\\." t))
+                    (unless (seq-some (lambda (name) (string-match-p "\\`[Tt]est\\|Tests?\\'" name))
+                                      names)
+                      (zen/test--no-test))
+                    (nreverse names)))))
+    (if (zerop (zen/run--in root (call-process python nil nil nil "-c" "import pytest")))
+        `(,root ,python "-m" "pytest"
+                ,@(unless (eq scope 'all) (list (string-join (cons file names) "::"))))
+      `(,root ,python "-m" "unittest"
+              ,@(when names (list "-k" (string-join names ".")))
+              ,@(unless (eq scope 'all) (list file))))))
+
+(defun zen/test--go (scope)
+  "Return the command for the Go tests in SCOPE.
+Go tests whole folders, so the ones of a file are chosen by name."
+  (pcase scope
+    ('all (list (zen/run--root "go.mod") "go" "test" "./..."))
+    ('point
+     (let ((name (car (last (zen/test--defun)))))
+       (unless (and name (string-match-p "\\`\\(?:Test\\|Example\\|Fuzz\\)" name))
+         (zen/test--no-test))
+       (list default-directory "go" "test" "-run" (format "^%s$" name) ".")))
+    ('file
+     (let (names)
+       (save-excursion
+         (goto-char (point-min))
+         (while (re-search-forward "^func \\(\\(?:Test\\|Example\\|Fuzz\\)[[:alnum:]_]*\\)(" nil t)
+           (push (match-string-no-properties 1) names)))
+       (unless names (user-error "No tests in this file"))
+       (list default-directory "go" "test" "-run"
+             (format "^(%s)$" (string-join (nreverse names) "|")) ".")))))
+
+(defun zen/test--rust (scope)
+  "Return the command for the Rust tests in SCOPE."
+  (let* ((root (zen/run--root "Cargo.toml"))
+         (path (file-name-sans-extension (file-relative-name buffer-file-name root)))
+         ;; Each file in tests/ is a program; the ones in src/ are modules.
+         (program (when (string-match "\\`tests/\\([^/]+\\)" path)
+                    (list "--test" (match-string 1 path))))
+         (module (when (string-prefix-p "src/" path)
+                   (string-remove-suffix
+                    "::mod" (string-replace "/" "::" (string-remove-prefix "src/" path))))))
+    `(,root "cargo" "test"
+            ,@(unless (eq scope 'all) program)
+            ,@(pcase scope
+                ('point (or (last (zen/test--defun)) (zen/test--no-test)))
+                ('file (when (and module (not (member module '("lib" "main"))))
+                         (list (concat module "::"))))))))
+
+(defun zen/test--js-name ()
+  "Return the name of the test or group around point."
+  (let ((origin (point)) name)
+    (save-excursion
+      (end-of-line)
+      (while (and (not name)
+                  (re-search-backward
+                   (rx symbol-start (or "it" "test" "describe" "suite")
+                       (* "." (+ word)) (* space) (group "(") (* (any space "\n"))
+                       (group (any "\"'`")))
+                   nil t))
+        (let ((quote (char-after (match-beginning 2)))
+              (start (match-end 2))
+              (end (ignore-errors (scan-sexps (match-beginning 1) 1))))
+          (when (and end (<= origin end))
+            (save-excursion
+              (goto-char start)
+              (while (not (or (eobp) (eq (char-after) quote)))
+                (forward-char (if (eq (char-after) ?\\) 2 1)))
+              (setq name (buffer-substring-no-properties start (point))))))))
+    (or name (zen/test--no-test))))
+
+(defun zen/test--js (scope)
+  "Return the command for the JavaScript or TypeScript tests in SCOPE.
+Use the runner installed in the project, or the one that comes with Node."
+  (let* ((root (zen/run--root "package.json"))
+         (file (file-relative-name buffer-file-name root))
+         (one (not (eq scope 'all)))
+         ;; The runners read the name as a regular expression.
+         (name (when (eq scope 'point)
+                 (replace-regexp-in-string "[][.*+?^${}()|\\]" "\\\\\\&" (zen/test--js-name))))
+         (local (lambda (program)
+                  (let ((path (concat "node_modules/.bin/" program)))
+                    (when-let* ((folder (locate-dominating-file root path)))
+                      (expand-file-name path folder)))))
+         program)
+    (cons root
+          (cond
+           ((setq program (funcall local "vitest"))
+            `(,program "run" ,@(when one (list file)) ,@(when name (list "-t" name))))
+           ((setq program (funcall local "jest"))
+            `(,program ,@(when name (list "-t" name)) ,@(when one (list "--runTestsByPath" file))))
+           ((setq program (funcall local "mocha"))
+            `(,program ,@(when name (list "-g" name)) ,@(when one (list file))))
+           (t `("node" "--test" ,@(when name (list (concat "--test-name-pattern=" name)))
+                ,@(when one (list file))))))))
+
+(defun zen/test--elisp (scope)
+  "Return a function that runs the ERT tests in SCOPE in this Emacs."
+  (require 'ert)
+  (let ((buffer (current-buffer)) names)
+    (save-excursion
+      (if (eq scope 'point)
+          (progn (end-of-line) (beginning-of-defun))
+        (goto-char (point-min)))
+      (if (eq scope 'point)
+          (when (looking-at "(ert-deftest[ \t\n]+\\([^ \t\n()]+\\)")
+            (push (intern (match-string-no-properties 1)) names))
+        (while (re-search-forward "^(ert-deftest[ \t\n]+\\([^ \t\n()]+\\)" nil t)
+          (push (intern (match-string-no-properties 1)) names))))
+    (cond ((eq scope 'all) (lambda () (ert-run-tests-interactively t)))
+          ((null names) (zen/test--no-test))
+          (t (lambda ()
+               ;; Read again, so that the last tests run with the code of now.
+               (when (buffer-live-p buffer) (with-current-buffer buffer (eval-buffer)))
+               (ert-run-tests-interactively (cons 'member names)))))))
+
+(defun zen/test--run (scope)
+  "Run the tests in SCOPE: `point', `file' or `all'."
+  (unless buffer-file-name (user-error "Open a file of the project first"))
+  (let ((plan (funcall (or (zen/run--for-mode zen/test-runners)
+                           (user-error "No tests for %s; see `zen/test-runners'" major-mode))
+                       scope))
+        (environment process-environment)
+        (path exec-path))
+    (setq zen/test--last
+          (if (functionp plan)
+              plan
+            (lambda ()
+              (let ((process-environment environment) (exec-path path))
+                (zen/test--compile (car plan) (cdr plan))))))
+    (if (functionp plan) (funcall plan) (zen/test--compile (car plan) (cdr plan)))))
+
+(defun zen/test--compile (folder command)
+  "Run COMMAND, a list, in FOLDER and show the output as a compilation."
+  (zen/run--in folder
+    (save-some-buffers (not compilation-ask-about-save) compilation-save-buffers-predicate)
+    (compilation-start (mapconcat #'shell-quote-argument command " ") nil
+                       (lambda (_mode) "*Tests*"))))
+
+(defun zen/test-at-point ()
+  "Run the test at point."
+  (interactive)
+  (zen/test--run 'point))
+
+(defun zen/test-file ()
+  "Run the tests of this file."
+  (interactive)
+  (zen/test--run 'file))
+
+(defun zen/test-all ()
+  "Run every test of the project."
+  (interactive)
+  (zen/test--run 'all))
+
+(defun zen/test-again ()
+  "Run the last tests again, from any file."
+  (interactive)
+  (if zen/test--last (funcall zen/test--last) (user-error "No tests were run yet")))
+
+(provide 'zen-run)
+;;; zen-run.el ends here

@@ -26,7 +26,8 @@ repository change it, both in =~/.config/zenmacs/=:
 
 (defvar zen/modules '(prog git org reading terminal media agent)
   "Modules to load, each a file in modules/.
-Add `mail' to read mail and `security' to take notes of engagements.")
+Add `mail' to read mail, `security' to take notes of engagements and
+`bitwarden' to use the passwords of your vault.")
 
 ;; Appearance.
 (defvar zen/font "Iosevka:style=Medium"
@@ -52,6 +53,10 @@ Point it to a file that another program writes, and Emacs follows its colors.")
 (defvar zen/agent nil
   "Agent that SPC a starts, such as `claude-code', `codex' or `pi'.
 With nil it asks, among the ones installed.")
+
+(defvar zen/bitwarden-program "rbw"
+  "Client of the module `bitwarden': rbw, or one with the same commands.")
+(defvar zen/bitwarden-seconds 45 "Seconds that a copied password stays in the clipboard.")
 
 ;; The address comes from Git; set `zen/mail-address' to use another one.
 (defvar zen/mail-service nil

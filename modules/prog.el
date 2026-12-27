@@ -302,6 +302,28 @@ started before that change simply goes unchecked."
     (add-hook 'flymake-diagnostic-functions #'zen/qmllint nil t)
     (flymake-mode 1)))
 
+(dolist (command '(zen/repl zen/repl-send zen/repl-send-buffer
+                   zen/test-at-point zen/test-file zen/test-all zen/test-again))
+  (autoload command (locate-user-emacs-file "lisp/zen-run.el") nil t))
+
+(use-package dtrt-indent
+  :ensure t
+  ;; Loaded at once: it notices the variables of a file only if it is already there.
+  :demand t
+  :custom
+  (dtrt-indent-verbosity 0)
+  :hook (prog-mode . zen/guess-indent)
+  :init
+  (defun zen/guess-indent ()
+    "Guess the indentation of this file, unless its .editorconfig says it."
+    (unless (or (null buffer-file-name)
+                (and (hash-table-p (bound-and-true-p editorconfig-properties-hash))
+                     (or (gethash 'indent_size editorconfig-properties-hash)
+                         (gethash 'indent_style editorconfig-properties-hash))))
+      ;; Not `dtrt-indent-mode', which leaves shell scripts to a guess of Emacs that
+      ;; finds nothing there.  M-x dtrt-indent-undo goes back.
+      (dtrt-indent-try-set-offset))))
+
 (use-package ws-butler
   :ensure t
   :hook ((prog-mode conf-mode) . ws-butler-mode))
@@ -355,7 +377,18 @@ started before that change simply goes unchecked."
   "K" #'dape-kill
   "q" #'dape-quit)
 
+(defvar-keymap zen/run-map
+  :doc "REPL and tests."
+  "r" #'zen/repl
+  "s" #'zen/repl-send
+  "b" #'zen/repl-send-buffer
+  "t" #'zen/test-at-point
+  "f" #'zen/test-file
+  "a" #'zen/test-all
+  "l" #'zen/test-again)
+
 (zen/leader-group "l" "language" zen/lsp-map)
+(zen/leader-group "R" "run" zen/run-map)
 (zen/leader-group "d" "debug" zen/debug-map)
 (keymap-set zen/search-map "y" #'consult-eglot-symbols)
 (keymap-set zen/toggle-map "f" #'apheleia-mode)

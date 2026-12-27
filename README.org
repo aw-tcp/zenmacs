@@ -73,6 +73,7 @@ second an action.  Stop halfway and a menu shows the rest.
 | =SPC s s=, =SPC s l=  | Search the project, the buffer          |
 | =SPC j d=           | Go to the definition                    |
 | =SPC l a=, =SPC l r=  | Fix the code at point, rename a symbol  |
+| =SPC R s=, =SPC R t=  | Send code to a REPL, run the test here  |
 | =SPC v v=           | Git status                              |
 | =SPC w v=, =SPC w s=  | Split right, below                      |
 | =SPC o t=, =SPC o a=  | Terminal, agenda                        |
@@ -118,7 +119,7 @@ Two files in =~/.config/zenmacs/= are yours, and updates never touch them.
 
 | Module     | What it adds                                        |
 |------------+-----------------------------------------------------|
-| =prog=     | Language servers, debugger, formatting, diagnostics |
+| =prog=     | LSP, debugger, REPL, tests, formatting, diagnostics |
 | =git=      | Magit, Forge, changes in the fringe, conflicts      |
 | =org=      | Tasks, agenda, linked notes, export                 |
 | =reading=  | PDF, EPUB, feeds, offline manuals                   |
@@ -127,6 +128,7 @@ Two files in =~/.config/zenmacs/= are yours, and updates never touch them.
 | =agent=    | Coding agents in Agent Shell                        |
 | =mail=     | mu4e; off by default, needs an account              |
 | =security= | Engagements: scope, findings, report; off by default |
+| =bitwarden= | Passwords of your vault, with rbw; off by default |
 
 A module left out leaves no dead keys.  Every variable is described in
 [[file:core/startup.org][core/startup.org]], under "Personal settings".
