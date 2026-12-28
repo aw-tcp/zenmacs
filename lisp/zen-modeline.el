@@ -4,7 +4,8 @@
 ;; open towards the text, and the branch, whose sides lean the same way as the end of the
 ;; name.  So every slant after the name is parallel, and the eye goes to the name first.  The
 ;; rest is plain text with room around it, only the name is bold, and the state of Meow is
-;; the only color while all is well.
+;; the only color while all is well.  On the left, what this is: the state, the name and the
+;; mode.  On the right, how and where: the problems, the branch and the position.
 ;;
 ;; It mixes three:
 ;; - Moody, as Alvaro Ramirez (xenodium) shows it in "From vanilla to your flavor": the cuts
@@ -235,18 +236,19 @@ The mark of a buffer not saved has a place of its own, so the name does not move
             ;; As wide without the focus: the name stays in place.
             (if active (zen/modeline--state) "   ")
             (zen/modeline--name active)
-            (when active
-              (concat "  " (zen/modeline--position) (zen/modeline--odd) "  "
-                      (when-let* ((branch (zen/modeline--where))) (concat branch "  "))
-                      (zen/modeline--mode))))))
+            (when active (concat "  " (zen/modeline--mode) (zen/modeline--odd))))))
 
 (defun zen/modeline-right ()
   "Return the right half of the mode line."
   (if (not (mode-line-window-selected-p)) ""
-    (concat (string-join (delq nil (list (zen/modeline--process) (zen/modeline--debug)
-                                         (zen/modeline--health) (zen/modeline--notices)))
-                         "   ")
-            "  ")))
+    (let ((branch (zen/modeline--where)) (position (or (zen/modeline--position) "")))
+      (concat (mapconcat (lambda (part) (concat part "   "))
+                         (delq nil (list (zen/modeline--process) (zen/modeline--debug)
+                                         (zen/modeline--notices) (zen/modeline--health)))
+                         "")
+              branch
+              ;; Always as wide, or the branch would move with the cursor.
+              (make-string (max 0 (- 7 (length position))) ?\s) position "  "))))
 
 (defun zen/tab-label (name current)
   "Return the tab called NAME, which is the CURRENT one or not."

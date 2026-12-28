@@ -16,7 +16,8 @@ text.  The letter at the start is the state of Meow, and the only color while al
 blue in Normal, green while you type, yellow while the leader waits, gray where the letters
 are the ones of the mode.  The dot before the name means not saved, and has a place of its
 own, so the name never moves.  The mode opens a menu with a click, and =…= the one of the
-minor modes.  The right is for what needs attention: problems, a process, the clock of a task.
+minor modes.  So the left says what this is, and the right how and where:
+the problems and what is running when there is something to say, the branch and the position.
 
 It is in =lisp/zen-modeline.el=, only with what Emacs has, and takes ideas from Moody, from
 Mood-line and from the configuration of Gavinok.

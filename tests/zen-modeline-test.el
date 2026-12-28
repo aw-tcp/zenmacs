@@ -126,3 +126,13 @@
                                          :data)))))
   (cl-letf (((symbol-function 'display-graphic-p) #'ignore))
     (should (equal "" (zen/cut 'mode-line 'zen/modeline-ribbon ?/)))))
+
+(ert-deftest zen-modeline-branch-does-not-move-with-the-cursor ()
+  (cl-letf (((symbol-function 'mode-line-window-selected-p) #'always)
+            ((symbol-function 'zen/modeline--where) (lambda () "main")))
+    (let ((places (mapcar (lambda (position)
+                            (cl-letf (((symbol-function 'zen/modeline--position) (lambda () position)))
+                              (let ((text (zen/modeline-right)))
+                                (- (length text) (string-search "main" text)))))
+                          '("9:1" "10:12" "1000:80"))))
+      (should (= 1 (length (delete-dups places)))))))
