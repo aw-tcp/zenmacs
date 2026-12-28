@@ -1,35 +1,37 @@
-;;; zen-modeline.el --- A quiet mode line -*- lexical-binding: t; -*-
+;;; zen-modeline.el --- One color, and the rest is text -*- lexical-binding: t; -*-
 
-;; Two blocks that float on the background.  The left one holds the state of Meow, in its
-;; color, and the buffer; the right one the problems and the branch.  What is unusual appears
-;; between them.  The tabs are drawn in the same way.
+;; A block with the state of Meow is the only color while all is well.  It always takes the
+;; same room, so the name beside it never moves.  Then comes what is unusual, and on the right
+;; the problems, the branch and the position.  What is normal is not said.
 ;;
-;; Each block is one picture, lower than the line, so that it floats: the background of text
-;; would fill the whole height.  The corners are square on purpose.
+;; Only text and faces: no pictures, no icons and no packages.
 
-(require 'svg)
 (require 'seq)
 (require 'subr-x)
 (declare-function meow-insert-mode-p "meow-util" ())
 (declare-function meow-keypad-mode-p "meow-util" ())
 (declare-function meow-beacon-mode-p "meow-util" ())
 (declare-function meow-motion-mode-p "meow-util" ())
-(declare-function nerd-icons-icon-for-buffer "nerd-icons" ())
 (declare-function flymake-diagnostics "flymake" (&optional beg end))
 (declare-function flymake-diagnostic-type "flymake" (diag))
 (declare-function pdf-view-current-page "pdf-view" (&optional window))
 (declare-function pdf-cache-number-of-pages "pdf-cache" ())
 
 (defgroup zen/modeline nil "Mode line of Zenmacs." :group 'mode-line)
-(defface zen/block '((t :inherit mode-line-inactive)) "Colors of the blocks.")
 (defface zen/modeline-name '((t :weight bold)) "Name of the buffer.")
 (defface zen/modeline-modified '((t :inherit (warning bold))) "Mark of a buffer that is not saved.")
 (defface zen/modeline-quiet '((t :inherit shadow)) "What matters less.")
-(defface zen/modeline-normal '((t :inherit font-lock-function-name-face)) "Color of Normal.")
-(defface zen/modeline-insert '((t :inherit success)) "Color of Insert.")
-(defface zen/modeline-motion '((t :inherit font-lock-constant-face)) "Color of Motion.")
-(defface zen/modeline-keypad '((t :inherit warning)) "Color of the leader.")
-(defface zen/modeline-beacon '((t :inherit font-lock-keyword-face)) "Color of Beacon.")
+(defface zen/modeline-normal '((t :inherit font-lock-function-name-face :inverse-video t :weight bold))
+  "Block of the Normal state.")
+(defface zen/modeline-insert '((t :inherit success :inverse-video t :weight bold))
+  "Block of the Insert state.")
+(defface zen/modeline-motion '((t :inherit shadow :inverse-video t :weight bold))
+  "Block of the Motion state.")
+(defface zen/modeline-keypad '((t :inherit warning :inverse-video t :weight bold))
+  "Block shown while the leader waits for a key.")
+(defface zen/modeline-beacon '((t :inherit font-lock-keyword-face :inverse-video t :weight bold))
+  "Block of the Beacon state.")
+(defface zen/tab-current '((t :inherit highlight :weight bold)) "The current tab.")
 
 (defvar zen/modeline-branch-length 24 "Most characters of a branch that are shown.")
 
@@ -41,133 +43,29 @@
     (when help (put-text-property 0 (length text) 'help-echo help text))
     text))
 
-;;; Blocks
-
-(defun zen/block--color (face attribute)
-  "Return the color of FACE for ATTRIBUTE, or the one of the frame."
-  (let ((color (face-attribute face attribute nil t)))
-    (if (and (stringp color) (color-name-to-rgb color))
-        (apply #'color-rgb-to-hex (append (color-name-to-rgb color) '(2)))
-      (if (eq attribute :foreground) "#d0d0d0" "#202020"))))
-
-(defvar zen/block--font nil "Size of the font in use, as (NAME . PIXELS).")
-(defun zen/block--font-size ()
-  "Return the size of the font in pixels."
-  (let ((name (face-font 'default)))
-    (unless (equal name (car zen/block--font))
-      (setq zen/block--font
-            (cons name (or (ignore-errors (aref (font-info name) 2))
-                           (round (* 0.75 (frame-char-height)))))))
-    (cdr zen/block--font)))
-
-(defvar zen/block--drawn (make-hash-table :test 'equal) "Pictures already described.")
-
-(defun zen/block--picture (parts fill)
-  "Return the picture of a block of color FILL with PARTS, as in `zen/block'."
-  (let* ((cell (frame-char-width)) (size (zen/block--font-size))
-         (family (face-attribute 'default :family))
-         (key (list parts fill cell size family)))
-    (or (gethash key zen/block--drawn)
-        (let* ((height (+ size 10)) (base (round (+ (/ height 2.0) (* size 0.35))))
-               (pad (+ cell 3)) (x pad) shapes)
-          (when (> (hash-table-count zen/block--drawn) 300) (clrhash zen/block--drawn))
-          (pcase-dolist (`(,text ,color . ,options) parts)
-            (let ((width (if (plist-get options :icon) (* 2 cell) (* cell (string-width text))))
-                  (pill (plist-get options :pill)))
-              ;; The state paints the whole start of the block.
-              (when pill
-                (push (lambda (svg) (svg-rectangle svg 0 0 (+ width (* 2 pad)) height :fill pill))
-                      shapes))
-              (let ((x x))
-                (push (lambda (svg)
-                        (if (plist-get options :icon)
-                            (svg-text svg text :x (+ x (* 0.75 cell)) :y (+ base 1) :fill color
-                                      :text-anchor "middle" :font-size size
-                                      :font-family "Symbols Nerd Font Mono")
-                          (svg-text svg text :x x :y base :fill color :font-size size
-                                    :font-family family
-                                    :font-weight (if (plist-get options :bold) "bold" "500"))))
-                      shapes))
-              (setq x (+ x width (cond (pill (* 2 pad)) ((plist-get options :tight) (* 0.35 cell)) (t cell))))))
-          (setq x (- x cell))
-          (let* ((alone (and (null (cdr parts)) (plist-get (cddr (car parts)) :pill)))
-                 (width (if alone (+ x cell) (+ x pad)))
-                 (svg (svg-create width height)))
-            (when alone (setq width (- width pad)) (dom-set-attribute svg 'width width))
-            (svg-rectangle svg 0 0 width height :fill fill)
-            (dolist (shape (nreverse shapes)) (funcall shape svg))
-            (puthash key (svg-image svg :ascent 'center :scale 1) zen/block--drawn))))))
-
-(defun zen/block (parts &optional fill help)
-  "Return a block with PARTS, each (TEXT COLOR OPTION...), over the color FILL.
-The options are :bold, :icon for a glyph of the icon font, :tight for no space after it, and
-:pill COLOR to paint the start of the block, only for the first part.  HELP is
-the text for the mouse.  Without pictures it is colored text."
-  (let ((fill (or fill (zen/block--color 'zen/block :background))))
-    (if (and (display-graphic-p) (image-type-available-p 'svg))
-        (propertize (zen/modeline--text (mapconcat #'car parts " "))
-                    'display (zen/block--picture parts fill) 'help-echo help)
-      (mapconcat (pcase-lambda (`(,text ,color . ,options))
-                   (zen/modeline--text
-                    (if (plist-get options :pill) (concat " " text " ") text)
-                    (if-let* ((pill (plist-get options :pill)))
-                        `(:background ,pill :foreground ,color :weight bold)
-                      `(:foreground ,color :weight ,(if (plist-get options :bold) 'bold 'normal)))
-                    help))
-                 parts " "))))
-
-;;; Parts
-
 (defun zen/modeline--state ()
-  "Return the state of Meow as (NAME FACE HELP), or nil without Meow."
-  (cond ((not (bound-and-true-p meow-global-mode)) nil)
-        ((meow-insert-mode-p) '("Insert" zen/modeline-insert "You type"))
-        ((meow-keypad-mode-p) '("Leader" zen/modeline-keypad "Waiting for a key"))
-        ((meow-beacon-mode-p) '("Beacon" zen/modeline-beacon "Editing many places"))
-        ((meow-motion-mode-p) '("Motion" zen/modeline-motion "The letters are the ones of the mode"))
-        (t '("Normal" zen/modeline-normal "The letters are commands"))))
+  "Return the block with the state of Meow, or nothing without Meow."
+  (if (not (bound-and-true-p meow-global-mode)) " "
+    (pcase-let ((`(,letter ,face ,help)
+                 (cond ((meow-insert-mode-p) '("I" zen/modeline-insert "Insert: you type"))
+                       ((meow-keypad-mode-p) '("L" zen/modeline-keypad "Leader: waiting for a key"))
+                       ((meow-beacon-mode-p) '("B" zen/modeline-beacon "Beacon: editing many places"))
+                       ((meow-motion-mode-p) '("M" zen/modeline-motion "Motion: the letters of the mode"))
+                       (t '("N" zen/modeline-normal "Normal: the letters are commands")))))
+      (zen/modeline--text (concat " " letter " ") face help))))
 
-(defun zen/modeline--narrow-p () "Whether this window has room only for the name."
+(defun zen/modeline--narrow-p () "Whether this window has room for little."
   (< (window-width) 60))
 
-(defvar-local zen/modeline--icon nil "Icon of this buffer, as ((MODE . FILE) ICON FACE).")
-(defun zen/modeline--icon ()
-  "Return the icon of this buffer as a part of a block, or nil."
-  (let ((key (cons major-mode buffer-file-name)))
-    (unless (equal key (car zen/modeline--icon))
-      (setq zen/modeline--icon
-            (cons key (ignore-errors
-                        (require 'nerd-icons)
-                        (let* ((icon (nerd-icons-icon-for-buffer))
-                               (face (get-text-property 0 'face icon)))
-                          (list (substring-no-properties icon)
-                                (or (plist-get (car (ensure-list (and (listp face) (listp (car face)) face)))
-                                               :inherit)
-                                    (and (listp face) (plist-get face :inherit))
-                                    (and (symbolp face) face))))))))
-    (pcase (cdr zen/modeline--icon)
-      (`(,icon ,face) (list icon (zen/block--color (or face 'zen/block) :foreground) :icon t)))))
-
 (defun zen/modeline--name (active)
-  "Return the block with the name of the buffer, for an ACTIVE window or not."
-  (let* ((state (and active (zen/modeline--state)))
-         (modified (and buffer-file-name (buffer-modified-p)))
-         (ink (zen/block--color (if active 'zen/block 'zen/modeline-quiet) :foreground))
-         (name (truncate-string-to-width (string-trim (buffer-name))
-                                         (max 12 (/ (window-width) 2)) nil nil t)))
-    (zen/block
-     (delq nil
-           (list (when state
-                   (list (if (zen/modeline--narrow-p) (substring (car state) 0 1) (car state))
-                         (zen/block--color 'default :background)
-                         :pill (zen/block--color (nth 1 state) :foreground) :bold t))
-                 (when active (zen/modeline--icon))
-                 (list name ink :bold active)
-                 (when modified
-                   (list "•" (zen/block--color 'zen/modeline-modified :foreground) :bold t))))
-     nil
-     (concat (abbreviate-file-name (or buffer-file-name default-directory))
-             (when modified "\nNot saved") (when state (concat "\n" (car state) ": " (nth 2 state)))))))
+  "Return the name of the buffer, for an ACTIVE window or not."
+  (concat
+   (zen/modeline--text (truncate-string-to-width (string-trim (buffer-name))
+                                                 (max 12 (/ (window-width) 2)) nil nil t)
+                       (if active 'zen/modeline-name 'zen/modeline-quiet)
+                       (abbreviate-file-name (or buffer-file-name default-directory)))
+   (when (and buffer-file-name (buffer-modified-p))
+     (zen/modeline--text " •" 'zen/modeline-modified "Not saved"))))
 
 (defun zen/modeline--odd ()
   "Return what is unusual about this buffer."
@@ -218,21 +116,22 @@ the text for the mouse.  Without pictures it is colored text."
     (cons errors warnings)))
 
 (defun zen/modeline--health ()
-  "Return the block with the problems and the branch, or nil without any."
+  "Say how many errors and warnings there are, or nil without any."
   (pcase-let* ((`(,errors . ,warnings) (zen/modeline--problems))
-               (branch (and (not (zen/modeline--narrow-p)) (zen/modeline--branch)))
-               (quiet (zen/block--color 'zen/modeline-quiet :foreground))
-               (count (lambda (number icon face)
-                        (when (> number 0)
-                          (let ((color (zen/block--color face :foreground)))
-                            (list (list icon color :icon t :tight t)
-                                  (list (number-to-string number) color :bold t)))))))
-    (when-let* ((parts (append (funcall count errors "\uea87" 'error)
-                               (funcall count warnings "\uea6c" 'warning)
-                               (when branch (list (list "\ue725" quiet :icon t :tight t)
-                                                  (list branch quiet))))))
-      (zen/block parts nil (format "%d errors, %d warnings%s" errors warnings
-                                     (if branch (concat "\nBranch " branch) ""))))))
+               (say (lambda (number word face)
+                      (when (> number 0)
+                        (zen/modeline--text
+                         (if (zen/modeline--narrow-p) (format "%d%s" number (substring word 0 1))
+                           (format "%d %s%s" number word (if (= number 1) "" "s")))
+                         face)))))
+    (when-let* ((parts (delq nil (list (funcall say errors "error" 'error)
+                                       (funcall say warnings "warning" 'warning)))))
+      (string-join parts "  "))))
+
+(defun zen/modeline--where ()
+  "Return the branch, quiet, unless there is no room."
+  (when-let* (((not (zen/modeline--narrow-p))) (branch (zen/modeline--branch)))
+    (zen/modeline--text branch 'zen/modeline-quiet "Branch")))
 
 (defun zen/modeline--position ()
   "Return the line and the column."
@@ -247,34 +146,34 @@ the text for the mouse.  Without pictures it is colored text."
       (zen/modeline--text (format "%d of %d" (pdf-view-current-page) (pdf-cache-number-of-pages))
                           'zen/modeline-quiet))))
 
-(defun zen/modeline--strut (height)
-  "Return a space without width that makes the line HEIGHT times as tall."
+(defun zen/modeline--strut ()
+  "Return a space without width that gives the line some room."
   (if (display-graphic-p)
-      (propertize " " 'display `(space :width (0) :height ,height :ascent 66)) ""))
+      (propertize " " 'display '(space :width (0) :height 1.4 :ascent 69)) ""))
 
 (defun zen/modeline-left ()
   "Return the left half of the mode line."
   (let ((active (mode-line-window-selected-p)))
-    (concat (zen/modeline--strut 1.75) (zen/modeline--name active)
+    (concat (zen/modeline--strut)
+            ;; As wide without the focus: the name stays in place.
+            (if active (zen/modeline--state) "   ")
+            "  " (zen/modeline--name active)
             (when active (zen/modeline--odd)))))
 
 (defun zen/modeline-right ()
   "Return the right half of the mode line."
   (if (not (mode-line-window-selected-p)) ""
-    (string-join (delq nil (list (zen/modeline--process) (zen/modeline--debug)
-                                 (zen/modeline--page) (zen/modeline--position)
-                                 ;; Without it, some room before the edge.
-                                 (or (zen/modeline--health) "")))
-                 "  ")))
+    (concat (string-join (delq nil (list (zen/modeline--process) (zen/modeline--debug)
+                                         (zen/modeline--health) (zen/modeline--where)
+                                         (zen/modeline--page) (zen/modeline--position)))
+                         "   ")
+            " ")))
 
-(defun zen/tab-block (name current)
+(defun zen/tab-label (name current)
   "Return the tab called NAME, which is the CURRENT one or not."
-  (let ((name (truncate-string-to-width name 28 nil nil t)))
-    (concat (zen/modeline--strut 1.75)
-            (if current
-                (zen/block (list (list name (zen/block--color 'default :background) :bold t))
-                             (zen/block--color 'zen/modeline-normal :foreground))
-              (zen/block (list (list name (zen/block--color 'zen/modeline-quiet :foreground))))))))
+  (concat (zen/modeline--strut)
+          (propertize (concat "  " (truncate-string-to-width name 28 nil nil t) "  ")
+                      'face (if current 'zen/tab-current 'zen/modeline-quiet))))
 
 (defconst zen/modeline-format
   '("%e" (:eval (zen/modeline-left)) mode-line-format-right-align (:eval (zen/modeline-right)))

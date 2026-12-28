@@ -13,7 +13,7 @@
 
 (defvar zen/tutor-steps
   '((:title "One key for everything"
-     :text "Zenmacs has two states. In Insert you type; {ESC} takes you to Normal, where the letters are commands. The bottom of the window says which.
+     :text "Zenmacs has two states. In Insert you type; {ESC} takes you to Normal, where the letters are commands. The block at the bottom shows I or N.
 
 In Normal, {SPC} starts every command: the first letter picks an object, the second an action. Stop halfway and a menu shows the rest.
 
@@ -34,7 +34,7 @@ In every list, type any part of the names, in any order, and move with the arrow
 {SPC f f} opens a file anywhere and {SPC f r} a recent one. There, {DEL} after a slash goes up a folder."
      :do (("SPC f p" consult-fd "Find garden.py")))
     (:title "Move and select" :file "garden.py"
-     :text "Press {ESC} if the bottom does not say Normal. {h j k l} are the arrows.
+     :text "Press {ESC} if the bottom does not show N. {h j k l} are the arrows.
 
 First you select, then you act. {w} takes the word, {x} the line, and {x} again the next one. {g} lets go."
      :do (("w" meow-mark-word "Select a word")

@@ -10,11 +10,13 @@
 * Appearance
 
 ** Mode line
-Two blocks that float on the background, in =lisp/zen-modeline.el=.  The left one says the
-state of Meow, in its color, and the buffer; an orange dot means not saved.  The right one
-holds the problems, when there are some, and the branch.  A process, a selection, a remote
-host or a narrowed buffer show up beside them while they last.  The other windows only show
-their name, and a narrow one keeps the first letter of the state.
+One color, and the rest is text.  The block on the left is the state of Meow: blue in Normal,
+green while you type, yellow while the leader waits, gray where the letters are the ones of
+the mode.  It always takes the same room, so the name beside it never moves; a dot after the
+name means not saved.  On the right, the problems when there are some, the branch and the
+position.  A process, a selection, a remote host or a narrowed buffer show up while they last.
+
+It is in =lisp/zen-modeline.el=, made only of what Emacs has: no pictures, icons or packages.
 
 #+begin_src emacs-lisp
 (use-package nerd-icons
@@ -28,18 +30,14 @@ their name, and a narrow one keeps the first letter of the state.
 (zen/modeline-setup)
 
 ;; Popups, the dashboard and Agent Shell do not need a mode line.
-(use-package hide-mode-line
-  :ensure t
-  :hook ((dashboard-mode . hide-mode-line-mode)
-         (agent-shell-mode . hide-mode-line-mode)
-         (popper-open-popup . hide-mode-line-mode))
-  :config
-  (defun zen/show-mode-line (&optional buffer)
-    "Show the mode line of BUFFER again once it stops being a popup."
-    (with-current-buffer (or buffer (current-buffer))
-      (hide-mode-line-mode -1)))
-  (with-eval-after-load 'popper
-    (advice-add 'popper-raise-popup :after #'zen/show-mode-line)))
+(dolist (hook '(dashboard-mode-hook agent-shell-mode-hook popper-open-popup-hook))
+  (add-hook hook #'mode-line-invisible-mode))
+(defun zen/show-mode-line (&optional buffer)
+  "Show the mode line of BUFFER again once it stops being a popup."
+  (with-current-buffer (or buffer (current-buffer))
+    (mode-line-invisible-mode -1)))
+(with-eval-after-load 'popper
+  (advice-add 'popper-raise-popup :after #'zen/show-mode-line))
 #+end_src
 
 ** Spacing
@@ -126,7 +124,8 @@ not cover are mixed from it here.
         (apply #'custom-theme-set-faces 'user
                (mapcar (lambda (face)
                          `(,face ((t (:background ,bg :box nil :overline nil :underline nil
-                                      :foreground ,(if (memq face '(header-line header-line-active))
+                                      :foreground ,(if (memq face '(header-line header-line-active
+                                                                         mode-line mode-line-active))
                                                        fg quiet))))))
                        '(mode-line mode-line-active mode-line-inactive header-line
                          header-line-active header-line-inactive tab-bar tab-bar-tab
@@ -148,7 +147,7 @@ not cover are mixed from it here.
          `(org-scheduled ((t (:foreground ,fg))))
          `(org-time-grid ((t (:foreground ,(zen/mix fg bg 0.3)))))
          `(ibuffer-filter-group-name ((t (:foreground ,accent :weight bold))))
-         `(zen/block ((t (:foreground ,fg :background ,(zen/mix fg bg 0.13)))))
+         `(zen/tab-current ((t (:foreground ,fg :background ,(zen/mix fg bg 0.13) :weight bold))))
          `(zen/modeline-quiet ((t (:foreground ,quiet))))
          `(zen/modeline-modified ((t (:foreground ,copper :weight bold))))
          ;; Agent Shell: separate user input, tool activity and Markdown.
@@ -324,7 +323,6 @@ Windows without focus get darker.
 
 ** Tabs
 The tab bar only shows up with two or more tabs, each named after its project.
-They are blocks, as in the mode line.
 
 #+begin_src emacs-lisp
 (defun zen/tab-name ()
@@ -337,8 +335,8 @@ They are blocks, as in the mode line.
         (buffer-name buffer)))))
 
 (defun zen/tab-format (tab _index)
-  "Format TAB as a block, filled with color if it is the current one."
-  (concat (zen/tab-block (alist-get 'name tab) (eq (car tab) 'current-tab)) " "))
+  "Format TAB with some room, and a background if it is the current one."
+  (zen/tab-label (alist-get 'name tab) (eq (car tab) 'current-tab)))
 
 (setq tab-bar-show 1
       tab-bar-close-button-show nil

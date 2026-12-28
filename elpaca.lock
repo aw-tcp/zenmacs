@@ -385,20 +385,6 @@
                     :source "elpaca-menu-lock-file" :id helpful :type git
                     :protocol https :inherit t :depth treeless :ref
                     "03756fa6ad4dcca5e0920622b1ee3f70abfc4e39"))
- (hide-mode-line :source "elpaca-menu-lock-file" :recipe
-                 (:package "hide-mode-line" :repo
-                           "hlissner/emacs-hide-mode-line" :fetcher github
-                           :files
-                           ("*.el" "*.el.in" "dir" "*.info" "*.texi" "*.texinfo"
-                            "doc/dir" "doc/*.info" "doc/*.texi" "doc/*.texinfo"
-                            "lisp/*.el" "docs/dir" "docs/*.info" "docs/*.texi"
-                            "docs/*.texinfo"
-                            (:exclude ".dir-locals.el" "test.el" "tests.el"
-                                      "*-test.el" "*-tests.el" "LICENSE"
-                                      "README*" "*-pkg.el"))
-                           :source "elpaca-menu-lock-file" :id hide-mode-line
-                           :type git :protocol https :inherit t :depth treeless
-                           :ref "2325a2caf51b0978569add201b3e84815b5b7973"))
  (hl-todo :source "elpaca-menu-lock-file" :recipe
           (:package "hl-todo" :fetcher github :repo "tarsius/hl-todo" :files
                     ("*.el" "*.el.in" "dir" "*.info" "*.texi" "*.texinfo"
@@ -840,19 +826,17 @@
                   :files ("wgrep.el") :source "elpaca-menu-lock-file" :id wgrep
                   :type git :protocol https :inherit t :depth treeless :ref
                   "49f09ab9b706d2312cab1199e1eeb1bcd3f27f6f"))
- (with-editor :source "elpaca-menu-lock-file" :recipe
-              (:package "with-editor" :fetcher github :repo "magit/with-editor"
-                        :files
-                        ("*.el" "*.el.in" "dir" "*.info" "*.texi" "*.texinfo"
-                         "doc/dir" "doc/*.info" "doc/*.texi" "doc/*.texinfo"
-                         "lisp/*.el" "docs/dir" "docs/*.info" "docs/*.texi"
-                         "docs/*.texinfo"
-                         (:exclude ".dir-locals.el" "test.el" "tests.el"
-                                   "*-test.el" "*-tests.el" "LICENSE" "README*"
-                                   "*-pkg.el"))
-                        :source "elpaca-menu-lock-file" :id with-editor :type
-                        git :protocol https :inherit t :depth treeless :ref
-                        "c4629bb44e54eb24fa3cd8b99779d7cb8f14d868"))
+ (with-editor :source "elpaca-menu-lock-file"
+   :recipe
+   (:package "with-editor" :fetcher github :repo "magit/with-editor" :files
+             ("*.el" "*.el.in" "dir" "*.info" "*.texi" "*.texinfo" "doc/dir"
+              "doc/*.info" "doc/*.texi" "doc/*.texinfo" "lisp/*.el" "docs/dir"
+              "docs/*.info" "docs/*.texi" "docs/*.texinfo"
+              (:exclude ".dir-locals.el" "test.el" "tests.el" "*-test.el"
+                        "*-tests.el" "LICENSE" "README*" "*-pkg.el"))
+             :source "elpaca-menu-lock-file" :id with-editor :type git :protocol
+             https :inherit t :depth treeless :ref
+             "c4629bb44e54eb24fa3cd8b99779d7cb8f14d868"))
  (ws-butler :source "elpaca-menu-lock-file" :recipe
             (:package "ws-butler" :fetcher git :url
                       "https://https.git.savannah.gnu.org/git/elpa/nongnu.git"

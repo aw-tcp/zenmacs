@@ -1,8 +1,8 @@
 #+title: Changes in Zenmacs
 
 * Unreleased
-- The mode line is two blocks that float on the background: the state of Meow, in its color,
-  with the buffer, and the problems with the branch.  The tabs look the same.
+- A calmer mode line: a block with the state of Meow is its only color, and the rest is text,
+  the problems in words.  It uses no icons and no packages, and the tabs look the same.
 - With a translucent window, dark frames no longer show around the tabs, the path and the mode
   line, and the tabs do not run past the end.
 

@@ -101,7 +101,7 @@
         (org-capture nil "q")
         (setq zen/quick-capture t)
         (delete-other-windows)
-        (hide-mode-line-mode 1))
+        (mode-line-invisible-mode 1))
     ((error quit) (delete-frame nil t)))
   nil)
 

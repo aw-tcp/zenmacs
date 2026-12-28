@@ -12,18 +12,14 @@
 (zen/modeline-setup)
 
 ;; Popups, the dashboard and Agent Shell do not need a mode line.
-(use-package hide-mode-line
-  :ensure t
-  :hook ((dashboard-mode . hide-mode-line-mode)
-         (agent-shell-mode . hide-mode-line-mode)
-         (popper-open-popup . hide-mode-line-mode))
-  :config
-  (defun zen/show-mode-line (&optional buffer)
-    "Show the mode line of BUFFER again once it stops being a popup."
-    (with-current-buffer (or buffer (current-buffer))
-      (hide-mode-line-mode -1)))
-  (with-eval-after-load 'popper
-    (advice-add 'popper-raise-popup :after #'zen/show-mode-line)))
+(dolist (hook '(dashboard-mode-hook agent-shell-mode-hook popper-open-popup-hook))
+  (add-hook hook #'mode-line-invisible-mode))
+(defun zen/show-mode-line (&optional buffer)
+  "Show the mode line of BUFFER again once it stops being a popup."
+  (with-current-buffer (or buffer (current-buffer))
+    (mode-line-invisible-mode -1)))
+(with-eval-after-load 'popper
+  (advice-add 'popper-raise-popup :after #'zen/show-mode-line))
 
 (use-package spacious-padding
   :ensure t
@@ -97,7 +93,8 @@
         (apply #'custom-theme-set-faces 'user
                (mapcar (lambda (face)
                          `(,face ((t (:background ,bg :box nil :overline nil :underline nil
-                                      :foreground ,(if (memq face '(header-line header-line-active))
+                                      :foreground ,(if (memq face '(header-line header-line-active
+                                                                         mode-line mode-line-active))
                                                        fg quiet))))))
                        '(mode-line mode-line-active mode-line-inactive header-line
                          header-line-active header-line-inactive tab-bar tab-bar-tab
@@ -119,7 +116,7 @@
          `(org-scheduled ((t (:foreground ,fg))))
          `(org-time-grid ((t (:foreground ,(zen/mix fg bg 0.3)))))
          `(ibuffer-filter-group-name ((t (:foreground ,accent :weight bold))))
-         `(zen/block ((t (:foreground ,fg :background ,(zen/mix fg bg 0.13)))))
+         `(zen/tab-current ((t (:foreground ,fg :background ,(zen/mix fg bg 0.13) :weight bold))))
          `(zen/modeline-quiet ((t (:foreground ,quiet))))
          `(zen/modeline-modified ((t (:foreground ,copper :weight bold))))
          ;; Agent Shell: separate user input, tool activity and Markdown.
@@ -291,8 +288,8 @@
         (buffer-name buffer)))))
 
 (defun zen/tab-format (tab _index)
-  "Format TAB as a block, filled with color if it is the current one."
-  (concat (zen/tab-block (alist-get 'name tab) (eq (car tab) 'current-tab)) " "))
+  "Format TAB with some room, and a background if it is the current one."
+  (zen/tab-label (alist-get 'name tab) (eq (car tab) 'current-tab)))
 
 (setq tab-bar-show 1
       tab-bar-close-button-show nil

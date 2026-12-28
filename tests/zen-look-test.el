@@ -124,7 +124,7 @@
               ((symbol-function 'custom-theme-set-faces)
                (lambda (_theme &rest faces) (setq set (append faces set)))))
       (zen/theme-extras))
-    (should (assq 'zen/block set))
+    (should (assq 'zen/tab-current set))
     (dolist (face '(mode-line-active header-line tab-bar tab-bar-tab))
       (let ((spec (cadr (car (cadr (assq face set))))))
         (should (equal "#101010" (plist-get spec :background)))
