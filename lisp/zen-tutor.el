@@ -50,7 +50,7 @@ Select a line with {x}, copy it, paste it and undo that."
           ("p" meow-yank "Paste it")
           ("u" meow-undo "Undo")))
     (:title "Write" :file "garden.py"
-     :text "{A} opens a line below to write in it. Add a comment there: # and what you want, so that the code still works. {ESC} goes back to Normal, and then you save.
+     :text "{A} opens a line below to write in it. Add a comment there: # and what you want, so that the code still works. {ESC} goes back to Normal, and then you save. Until then the name at the bottom is in italics.
 
 {i} types before the cursor and {a} after it. While you type, a list offers how to go on: {TAB} accepts."
      :do (("A" meow-open-below "Write a comment")

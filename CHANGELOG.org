@@ -3,8 +3,8 @@
 * Unreleased
 - A new mode line: a dark band where only the name and the branch are cut, with slanted sides,
   after a letter in the color of the state of Meow.  It mixes ideas of Moody, Mood-line and
-  Gavinok, without any package, and says the problems in words.  A click on the mode opens
-  its menu.  The tabs have the same colors.
+  Gavinok, without any package, and says the problems in words.  The name is in italics
+  while the file is not saved.  A click on the mode opens its menu.  The tabs have the same colors.
 - What you ask for is done, without "are you sure?": restart, quit, update, undo the update,
   delete to the trash and install a grammar.  It still asks before losing something for good.
 - With a translucent window, dark frames no longer show around the tabs, the path and the mode

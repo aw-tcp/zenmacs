@@ -10,8 +10,8 @@
 ;; It mixes three:
 ;; - Moody, as Alvaro Ramirez (xenodium) shows it in "From vanilla to your flavor": the cuts
 ;;   and where they go, and the modes behind a "…".
-;; - The one of Gavin Jaeger-Freeborn (Gavinok): the dot in a place of its own before the
-;;   name, the position only in the window in use, and nothing that Emacs does not have.
+;; - The one of Gavin Jaeger-Freeborn (Gavinok): the position only in the window in use, and
+;;   nothing that Emacs does not have.
 ;; - Mood-line: parts told apart by space alone, and the state of the keys first.
 ;;
 ;; Only text and faces, but for the cuts: small pictures as tall as the line.
@@ -31,7 +31,7 @@
 (defgroup zen/modeline nil "Mode line of Zenmacs." :group 'mode-line)
 (defface zen/modeline-name '((t :weight bold)) "Name of the buffer.")
 (defface zen/modeline-ribbon '((t :inherit default)) "What is cut in the band.")
-(defface zen/modeline-modified '((t :inherit (warning bold))) "Mark of a buffer that is not saved.")
+(defface zen/modeline-modified '((t :slant italic)) "Name of a buffer that is not saved.")
 (defface zen/modeline-quiet '((t :inherit shadow)) "What matters less.")
 (defface zen/modeline-normal '((t :inherit bold))
   "Letter of the Normal state.")
@@ -108,31 +108,18 @@ SIDE is `\\' or `/', the way it leans.  A terminal has no cuts."
   (add-face-text-property 0 (length text) 'zen/modeline-ribbon t text)
   text)
 
-(defvar zen/modeline--mark nil "The mark and its width, as (FONT MARK . PIXELS).")
-(defun zen/modeline--mark (modified)
-  "Return the mark of a buffer not saved if it is MODIFIED, or as much empty room.
-The dot takes one column in some fonts and two in others, so the room is in pixels."
-  (let ((font (face-font 'default)))
-    (unless (and zen/modeline--mark (equal font (car zen/modeline--mark)))
-      (let ((mark (if (char-displayable-p ?⦁) "⦁" "•")))
-        (setq zen/modeline--mark (cons font (cons mark (string-pixel-width mark)))))))
-  (pcase-let* ((`(,_ ,mark . ,width) zen/modeline--mark) (cell (frame-char-width))
-               (rest (lambda (pixels) (propertize " " 'display `(space :width (,pixels))))))
-    (if modified
-        (concat " " (zen/modeline--text mark 'zen/modeline-modified "Not saved")
-                (funcall rest (max 1 (- (* 3 cell) width))))
-      (concat "  " (funcall rest (* 2 cell))))))
-
 (defun zen/modeline--name (active)
   "Return the name of the buffer, for an ACTIVE window or not.
-The mark of a buffer not saved has a place of its own, so the name does not move."
-  (let ((text (concat
-               (zen/modeline--mark (and buffer-file-name (buffer-modified-p)))
-               (zen/modeline--text (truncate-string-to-width (string-trim (buffer-name))
-                                                             (max 12 (/ (window-width) 2)) nil nil t)
-                                   (if active 'zen/modeline-name 'zen/modeline-quiet)
-                                   (abbreviate-file-name (or buffer-file-name default-directory)))
-               "   ")))
+It is in italics while it is not saved, which takes the same room and no sign."
+  (let* ((modified (and buffer-file-name (buffer-modified-p)))
+         (text (zen/modeline--text
+                (truncate-string-to-width (string-trim (buffer-name))
+                                          (max 12 (/ (window-width) 2)) nil nil t)
+                (if active 'zen/modeline-name 'zen/modeline-quiet)
+                (concat (abbreviate-file-name (or buffer-file-name default-directory))
+                        (when modified "\nNot saved")))))
+    (when modified (add-face-text-property 0 (length text) 'zen/modeline-modified nil text))
+    (setq text (concat "  " text "  "))
     (if active
         (concat (zen/modeline--state) (zen/cut 'mode-line 'zen/modeline-ribbon ?\\)
                 (zen/modeline--ribbon text)

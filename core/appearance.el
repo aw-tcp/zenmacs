@@ -123,7 +123,6 @@
          `(zen/tab-current ((t (:foreground ,fg :background ,bg :weight bold))))
          `(zen/modeline-ribbon ((t (:foreground ,fg :background ,bg))))
          `(zen/modeline-quiet ((t (:foreground ,quiet))))
-         `(zen/modeline-modified ((t (:foreground ,copper :weight bold))))
          ;; Agent Shell: separate user input, tool activity and Markdown.
          `(agent-shell-model ((t (:foreground ,copper :weight bold))))
          `(agent-shell-buffer-name ((t (:foreground ,accent :weight bold))))

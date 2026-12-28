@@ -21,9 +21,7 @@
   (with-temp-buffer
     (setq buffer-file-name "/tmp/zen.txt")
     (insert "one\ntwo\n")
-    (should (string-match-p "[•⦁]" (zen-test/modeline)))
     (set-buffer-modified-p nil)
-    (should-not (string-match-p "[•⦁]" (zen-test/modeline)))
     (should-not (string-search "narrowed" (zen-test/modeline)))
     (narrow-to-region 1 3)
     (setq buffer-read-only t)
@@ -86,16 +84,20 @@
     (cl-letf (((symbol-function 'zen/modeline--problems) (lambda () '(0 . 0))))
       (should-not (zen/modeline--health)))))
 
-(ert-deftest zen-modeline-mark-does-not-move-the-name ()
+(ert-deftest zen-modeline-not-saved-is-in-italics ()
   (with-temp-buffer
     (rename-buffer "zen-name" t)
     (setq buffer-file-name "/tmp/zen-name")
     (insert "text")
-    (let ((changed (zen/modeline--name t)))
+    (let* ((changed (zen/modeline--name t))
+           (place (string-search "zen-name" changed))
+           (faces (lambda (text) (ensure-list (get-text-property place 'face text)))))
+      (should (memq 'zen/modeline-modified (funcall faces changed)))
       (set-buffer-modified-p nil)
-      (should (string-match-p "[•⦁]" changed))
-      (should (= (string-search "zen-name" changed)
-                 (string-search "zen-name" (zen/modeline--name t)))))
+      (let ((saved (zen/modeline--name t)))
+        (should-not (memq 'zen/modeline-modified (funcall faces saved)))
+        ;; The same text: nothing moves.
+        (should (equal (substring-no-properties changed) (substring-no-properties saved)))))
     (setq buffer-file-name nil)))
 
 (ert-deftest zen-modeline-mode-opens-menus ()
