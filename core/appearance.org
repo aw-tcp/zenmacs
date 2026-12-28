@@ -10,12 +10,12 @@
 * Appearance
 
 ** Mode line
-A dark band where the name of the buffer and the branch are cut, with slanted sides, in the
-color of the page.
-The block at the start is the state of Meow: blue in Normal, green while you type, yellow
-while the leader waits, gray where the letters are the ones of the mode.  The dot before the
-name means not saved; both have a place of their own, so the name never moves.  Then come the
-position, the branch and the mode, which opens a menu with a click, and =…= the one of the
+A dark band with only two things cut in it, in the color of the page: the name, whose sides
+open towards the text, and the branch, whose sides lean the same way.  The rest is plain
+text.  The letter at the start is the state of Meow, and the only color while all is well:
+blue in Normal, green while you type, yellow while the leader waits, gray where the letters
+are the ones of the mode.  The dot before the name means not saved, and has a place of its
+own, so the name never moves.  The mode opens a menu with a click, and =…= the one of the
 minor modes.  The right is for what needs attention: problems, a process, the clock of a task.
 
 It is in =lisp/zen-modeline.el=, only with what Emacs has, and takes ideas from Moody, from
@@ -343,7 +343,7 @@ The tab bar only shows up with two or more tabs, each named after its project.
         (buffer-name buffer)))))
 
 (defun zen/tab-format (tab _index)
-  "Format TAB with some room, cut in the band if it is the current one."
+  "Format TAB with some room, in the color of the page if it is the current one."
   (zen/tab-label (alist-get 'name tab) (eq (car tab) 'current-tab)))
 
 (defun zen/tab-rest ()

@@ -1,10 +1,10 @@
 #+title: Changes in Zenmacs
 
 * Unreleased
-- A mode line of ribbons: the name and the branch are cut in a dark band with slanted sides,
-  after the state of Meow in its color.  It mixes ideas of Moody, Mood-line and Gavinok, without
-  any package, and says the problems in words.  A click on the mode opens its menu.  The tabs
-  look the same.
+- A new mode line: a dark band where only the name and the branch are cut, with slanted sides,
+  and a letter in the color of the state of Meow.  It mixes ideas of Moody, Mood-line and
+  Gavinok, without any package, and says the problems in words.  A click on the mode opens
+  its menu.  The tabs have the same colors.
 - With a translucent window, dark frames no longer show around the tabs, the path and the mode
   line, and the tabs do not run past the end.
 

@@ -293,7 +293,7 @@
         (buffer-name buffer)))))
 
 (defun zen/tab-format (tab _index)
-  "Format TAB with some room, cut in the band if it is the current one."
+  "Format TAB with some room, in the color of the page if it is the current one."
   (zen/tab-label (alist-get 'name tab) (eq (car tab) 'current-tab)))
 
 (defun zen/tab-rest ()
