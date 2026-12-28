@@ -10,14 +10,15 @@
 * Appearance
 
 ** Mode line
-A dark band where the name of the buffer and the branch are cut with the color of the page.
+A dark band where the name of the buffer and the branch are cut, with slanted sides, in the
+color of the page.
 The block at the start is the state of Meow: blue in Normal, green while you type, yellow
 while the leader waits, gray where the letters are the ones of the mode.  The dot before the
 name means not saved; both have a place of their own, so the name never moves.  Then come the
 position, the branch and the mode, which opens a menu with a click, and =…= the one of the
 minor modes.  The right is for what needs attention: problems, a process, the clock of a task.
 
-It is in =lisp/zen-modeline.el=, only with what Emacs has, and it takes ideas from Moody, from
+It is in =lisp/zen-modeline.el=, only with what Emacs has, and takes ideas from Moody, from
 Mood-line and from the configuration of Gavinok.
 
 #+begin_src emacs-lisp

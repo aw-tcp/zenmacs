@@ -5,17 +5,17 @@
 ;; most to what one looks at least, all on the left; the right is for what needs attention.
 ;;
 ;; It mixes three:
-;; - Moody, as Alvaro Ramirez (xenodium) shows it in "From vanilla to your flavor": the cuts,
-;;   the progress through the file, and the modes behind a "…".
+;; - Moody, as Alvaro Ramirez (xenodium) shows it in "From vanilla to your flavor": the
+;;   slanted cuts, and the modes behind a "…".
 ;; - The one of Gavin Jaeger-Freeborn (Gavinok): the dot in a place of its own before the
 ;;   name, the position only in the window in use, and nothing that Emacs does not have.
 ;; - Mood-line: parts told apart by space alone, and the state of the keys first.
 ;;
-;; Only text and faces.  The cuts are straight: slanted ones are pictures, which stay opaque
-;; when the window is translucent and show a seam.
+;; Only text and faces, but for the cuts: small pictures as tall as the line.
 
 (require 'seq)
 (require 'subr-x)
+(require 'svg)
 (declare-function meow-insert-mode-p "meow-util" ())
 (declare-function meow-keypad-mode-p "meow-util" ())
 (declare-function meow-beacon-mode-p "meow-util" ())
@@ -53,21 +53,66 @@
     text))
 
 (defun zen/modeline--state ()
-  "Return the block with the state of Meow, or nothing without Meow."
-  (if (not (bound-and-true-p meow-global-mode)) " "
+  "Return the block with the state of Meow, cut at its end."
+  (if (not (bound-and-true-p meow-global-mode)) "   "
     (pcase-let ((`(,letter ,face ,help)
                  (cond ((meow-insert-mode-p) '("I" zen/modeline-insert "Insert: you type"))
                        ((meow-keypad-mode-p) '("L" zen/modeline-keypad "Leader: waiting for a key"))
                        ((meow-beacon-mode-p) '("B" zen/modeline-beacon "Beacon: editing many places"))
                        ((meow-motion-mode-p) '("M" zen/modeline-motion "Motion: the letters of the mode"))
                        (t '("N" zen/modeline-normal "Normal: the letters are commands")))))
-      (zen/modeline--text (concat " " letter " ") face help))))
+      (propertize (zen/cut face 'zen/modeline-ribbon ?\\ (concat " " letter " "))
+                  'help-echo help))))
 
 (defun zen/modeline--narrow-p () "Whether this window has room for little."
   (< (window-width) 60))
 
+;;; Cuts
+
+(defun zen/modeline--color (face)
+  "Return the background of FACE in hexadecimal as it looks on the screen, or nil.
+In a translucent window Emacs lets what is behind show through the background of
+the text but not through a picture.  A dark gray, measured over a real one,
+stands for it, so that one does not see where one ends and the other starts."
+  (when-let* ((color (color-name-to-rgb (or (face-background face nil t) ""))))
+    (let* ((alpha (frame-parameter nil 'alpha-background))
+           (alpha (cond ((integerp alpha) (/ alpha 100.0)) ((floatp alpha) alpha) (t 1.0))))
+      (apply #'color-rgb-to-hex
+             (append (mapcar (lambda (value) (+ (* alpha value) (* (- 1 alpha) 0.14))) color)
+                     '(2))))))
+
+(defvar zen/cut--pictures (make-hash-table :test 'equal) "Pictures of the cuts, by what they show.")
+
+(defun zen/cut (left right side &optional text)
+  "Return a cut between the background of the face LEFT and the one of RIGHT.
+SIDE is `\\' or `/', the way it leans.  TEXT goes before it, on the color of LEFT and in the
+same picture.  A terminal has no cuts, only the text."
+  (let ((from (zen/modeline--color left)) (to (zen/modeline--color right))
+        (text (or text "")))
+    (if (not (and (display-graphic-p) (image-type-available-p 'svg) from to))
+        (propertize text 'face left)
+      (let* ((height (round (* 1.45 (frame-char-height)))) (lean (round (* 0.42 height)))
+             (start (* (length text) (frame-char-width))) (width (+ start lean))
+             (family (face-attribute 'default :family))
+             (key (list from to side height text family)))
+        (propertize
+         (if (string-empty-p text) " " text) 'face right 'display
+         (or (gethash key zen/cut--pictures)
+             (let ((svg (svg-create width height)))
+               (svg-rectangle svg 0 0 width height :fill to)
+               (svg-polygon svg (if (eq side ?/)
+                                    `((0 . 0) (,width . 0) (,start . ,height) (0 . ,height))
+                                  `((0 . 0) (,start . 0) (,width . ,height) (0 . ,height)))
+                            :fill from)
+               (unless (string-empty-p text)
+                 (svg-text svg (string-trim text) :x (/ start 2.0) :y (* 0.68 height)
+                           :text-anchor "middle" :font-family family :font-weight "bold"
+                           :font-size (* 0.75 (frame-char-height))
+                           :fill (or (face-foreground left nil t) "#000000")))
+               (puthash key (svg-image svg :ascent 68 :scale 1) zen/cut--pictures))))))))
+
 (defun zen/modeline--ribbon (text)
-  "Return TEXT cut in the band."
+  "Return TEXT with the color of the page."
   (add-face-text-property 0 (length text) 'zen/modeline-ribbon t text)
   text)
 
@@ -82,7 +127,7 @@ The mark of a buffer not saved has a place of its own, so the name does not move
                                                              (max 12 (/ (window-width) 2)) nil nil t)
                                    (if active 'zen/modeline-name 'zen/modeline-quiet)
                                    (abbreviate-file-name (or buffer-file-name default-directory)))
-               "   ")))
+               "  ")))
     (if active (zen/modeline--ribbon text) text)))
 
 (defun zen/modeline--odd ()
@@ -149,15 +194,14 @@ The mark of a buffer not saved has a place of its own, so the name does not move
 (defun zen/modeline--where ()
   "Return the branch cut in the band, unless there is no room."
   (when-let* (((not (zen/modeline--narrow-p))) (branch (zen/modeline--branch)))
-    (zen/modeline--ribbon (concat "  " (zen/modeline--text branch nil "Branch") "  "))))
+    (concat (zen/cut 'mode-line 'zen/modeline-ribbon ?\\)
+            (zen/modeline--ribbon (concat " " (zen/modeline--text branch nil "Branch") " "))
+            (zen/cut 'zen/modeline-ribbon 'mode-line ?/))))
 
 (defun zen/modeline--position ()
-  "Return the line, the column and how far through the buffer the window is."
+  "Return the line and the column, or the page."
   (if (derived-mode-p 'pdf-view-mode) (zen/modeline--page)
-    (concat (zen/modeline--text (format "%s:%d" (format-mode-line "%l") (1+ (current-column))))
-            (unless (zen/modeline--narrow-p)
-              (zen/modeline--text (concat "  " (string-trim (format-mode-line "%o")))
-                                  'zen/modeline-quiet "How far through the buffer")))))
+    (zen/modeline--text (format "%s:%d" (format-mode-line "%l") (1+ (current-column))))))
 
 (defun zen/modeline--mode ()
   "Return the major mode, which opens its menu, and a mark with the one of the minor modes."
@@ -194,11 +238,13 @@ The mark of a buffer not saved has a place of its own, so the name does not move
   (let ((active (mode-line-window-selected-p)))
     (concat (zen/modeline--strut)
             ;; As wide without the focus: the name stays in place.
-            (if active (zen/modeline--state) "   ")
+            (if active (zen/modeline--state)
+              (concat "   " (zen/cut 'mode-line-inactive 'mode-line-inactive ?\\)))
             (zen/modeline--name active)
             (when active
-              (concat "  " (zen/modeline--position) (zen/modeline--odd) "  "
-                      (when-let* ((branch (zen/modeline--where))) (concat branch "  "))
+              (concat (zen/cut 'zen/modeline-ribbon 'mode-line ?/)
+                      " " (zen/modeline--position) (zen/modeline--odd) " "
+                      (when-let* ((branch (zen/modeline--where))) (concat branch " "))
                       (zen/modeline--mode))))))
 
 (defun zen/modeline-right ()
@@ -211,9 +257,14 @@ The mark of a buffer not saved has a place of its own, so the name does not move
 
 (defun zen/tab-label (name current)
   "Return the tab called NAME, which is the CURRENT one or not."
-  (concat (zen/modeline--strut)
-          (propertize (concat "  " (truncate-string-to-width name 28 nil nil t) "  ")
-                      'face (if current 'zen/tab-current 'zen/modeline-quiet))))
+  (let ((text (concat " " (truncate-string-to-width name 28 nil nil t) " ")))
+    (concat (zen/modeline--strut)
+            (if current
+                ;; It opens towards the page below, and the ones of the mode line to the one above.
+                (concat (zen/cut 'tab-bar 'zen/tab-current ?/)
+                        (propertize text 'face 'zen/tab-current)
+                        (zen/cut 'zen/tab-current 'tab-bar ?\\))
+              (propertize (concat " " text " ") 'face 'tab-bar)))))
 
 (defconst zen/modeline-format
   '("%e" (:eval (zen/modeline-left)) mode-line-format-right-align (:eval (zen/modeline-right)))
