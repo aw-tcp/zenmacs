@@ -108,13 +108,26 @@ SIDE is `\\' or `/', the way it leans.  A terminal has no cuts."
   (add-face-text-property 0 (length text) 'zen/modeline-ribbon t text)
   text)
 
+(defvar zen/modeline--mark nil "The mark and its width, as (FONT MARK . PIXELS).")
+(defun zen/modeline--mark (modified)
+  "Return the mark of a buffer not saved if it is MODIFIED, or as much empty room.
+The dot takes one column in some fonts and two in others, so the room is in pixels."
+  (let ((font (face-font 'default)))
+    (unless (and zen/modeline--mark (equal font (car zen/modeline--mark)))
+      (let ((mark (if (char-displayable-p ?⦁) "⦁" "•")))
+        (setq zen/modeline--mark (cons font (cons mark (string-pixel-width mark)))))))
+  (pcase-let* ((`(,_ ,mark . ,width) zen/modeline--mark) (cell (frame-char-width))
+               (rest (lambda (pixels) (propertize " " 'display `(space :width (,pixels))))))
+    (if modified
+        (concat " " (zen/modeline--text mark 'zen/modeline-modified "Not saved")
+                (funcall rest (max 1 (- (* 3 cell) width))))
+      (concat "  " (funcall rest (* 2 cell))))))
+
 (defun zen/modeline--name (active)
   "Return the name of the buffer, for an ACTIVE window or not.
 The mark of a buffer not saved has a place of its own, so the name does not move."
   (let ((text (concat
-               (if (and buffer-file-name (buffer-modified-p))
-                   (zen/modeline--text " • " 'zen/modeline-modified "Not saved")
-                 "   ")
+               (zen/modeline--mark (and buffer-file-name (buffer-modified-p)))
                (zen/modeline--text (truncate-string-to-width (string-trim (buffer-name))
                                                              (max 12 (/ (window-width) 2)) nil nil t)
                                    (if active 'zen/modeline-name 'zen/modeline-quiet)
