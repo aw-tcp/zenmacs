@@ -56,19 +56,15 @@
     text))
 
 (defun zen/modeline--state ()
-  "Return the state of Meow on its color, up to the cut where the name starts.
-Every name has six letters, so that nothing moves; a narrow window shows the first."
-  (pcase-let ((`(,name ,face ,help)
-               (cond ((not (bound-and-true-p meow-global-mode)) '("" mode-line nil))
-                     ((meow-insert-mode-p) '("Insert" zen/modeline-insert "You type"))
-                     ((meow-keypad-mode-p) '("Leader" zen/modeline-keypad "Waiting for a key"))
-                     ((meow-beacon-mode-p) '("Beacon" zen/modeline-beacon "Editing many places"))
-                     ((meow-motion-mode-p) '("Motion" zen/modeline-motion "The letters of the mode"))
-                     (t '("Normal" zen/modeline-normal "The letters are commands")))))
-    (propertize (zen/cut face 'zen/modeline-ribbon ?\\
-                         (concat " " (if (zen/modeline--narrow-p) (substring name 0 (min 1 (length name)))
-                                       name)
-                                 " "))
+  "Return the letter of the state of Meow on its color, up to the cut before the name."
+  (pcase-let ((`(,letter ,face ,help)
+               (cond ((not (bound-and-true-p meow-global-mode)) '(" " mode-line nil))
+                     ((meow-insert-mode-p) '("I" zen/modeline-insert "Insert: you type"))
+                     ((meow-keypad-mode-p) '("L" zen/modeline-keypad "Leader: waiting for a key"))
+                     ((meow-beacon-mode-p) '("B" zen/modeline-beacon "Beacon: editing many places"))
+                     ((meow-motion-mode-p) '("M" zen/modeline-motion "Motion: the letters of the mode"))
+                     (t '("N" zen/modeline-normal "Normal: the letters are commands")))))
+    (propertize (zen/cut face 'zen/modeline-ribbon ?\\ (concat " " letter " "))
                 'help-echo help)))
 
 (defun zen/modeline--narrow-p () "Whether this window has room for little."
@@ -139,9 +135,7 @@ The mark of a buffer not saved has a place of its own, so the name does not move
         (concat (zen/modeline--state) (zen/modeline--ribbon text)
                 (zen/cut 'zen/modeline-ribbon 'mode-line ?/))
       ;; As wide without the focus: the name stays in place.
-      (concat (zen/cut 'mode-line-inactive 'mode-line-inactive ?\\
-                       (make-string (if (zen/modeline--narrow-p) 3 8) ?\s))
-              text))))
+      (concat (zen/cut 'mode-line-inactive 'mode-line-inactive ?\\ "   ") text))))
 
 (defun zen/modeline--odd ()
   "Return what is unusual about this buffer."
