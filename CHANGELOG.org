@@ -1,5 +1,10 @@
 #+title: Changes in Zenmacs
 
+* Unreleased
+- The mode line is only the name of the buffer on a thin line.  Its color is the state of Meow:
+  green while you type.  The branch and the problems stay on the right; the line, the mode and
+  the icon are gone.  =zen/state-letter= brings the letter of the state back.
+
 * 0.2.0 (2026-12-27)
 - =?= asks what can be done here: a menu with only what works at the cursor, in code, Org, text,
   PDF and lists of results.  Each line shows the key of the leader.  =SPC o ?= opens it anywhere.

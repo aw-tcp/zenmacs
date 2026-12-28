@@ -36,6 +36,11 @@
       :tab-width 4
       :right-divider-width 1
       :fringe-width 8))
+  ;; A line instead of a band, above the mode line and below the path.
+  (spacious-padding-subtle-frame-lines
+   '( :mode-line-active zen/modeline-line :mode-line-inactive zen/modeline-line-inactive
+      :header-line-active zen/modeline-line-inactive
+      :header-line-inactive zen/modeline-line-inactive))
   :config
   (spacious-padding-mode 1))
 
@@ -111,7 +116,8 @@
          `(org-scheduled ((t (:foreground ,fg))))
          `(org-time-grid ((t (:foreground ,(zen/mix fg bg 0.3)))))
          `(ibuffer-filter-group-name ((t (:foreground ,accent :weight bold))))
-         `(zen/modeline-bar ((t (:background ,copper))))
+         `(zen/modeline-line ((t (:foreground ,(zen/mix fg bg 0.38)))))
+         `(zen/modeline-line-inactive ((t (:foreground ,(zen/mix fg bg 0.18)))))
          `(zen/modeline-quiet ((t (:foreground ,quiet))))
          `(zen/modeline-modified ((t (:foreground ,copper :weight bold))))
          ;; Agent Shell: separate user input, tool activity and Markdown.
@@ -147,7 +153,9 @@
          `(vertico-posframe-border-2 ((t (:background ,edge))))
          `(vertico-posframe-border-3 ((t (:background ,edge))))
          `(vertico-posframe-border-4 ((t (:background ,edge))))
-         `(vertico-posframe-border-fallback ((t (:background ,edge)))))))))
+         `(vertico-posframe-border-fallback ((t (:background ,edge)))))
+        ;; It read the colors of the lines before they were these.
+        (when (bound-and-true-p spacious-padding-mode) (spacious-padding-set-faces))))))
 (zen/theme-extras)
 (add-hook 'enable-theme-functions #'zen/theme-extras)
 

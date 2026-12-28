@@ -10,10 +10,14 @@
 * Appearance
 
 ** Mode line
-Ours, in =lisp/zen-modeline.el=.  On the left, the state of Meow, the buffer and what is
-unusual about it; on the right, the branch, the problems, the mode and the position.  It
-says nothing about what is normal: no encoding, no percentage, no list of minor modes.  The
-other windows only show their name.
+The name of the buffer on a thin line, in =lisp/zen-modeline.el=.  The color of the name is
+the state of Meow: green while you type, the one of the text in Normal, yellow while the
+leader waits.  A dot means not saved.  On the right, the branch, and the problems when there
+are some.  A process, a selection, a remote host or a narrowed buffer show up while they last.
+
+The rest is already on the screen: the numbers at the side say the line, the top of the
+window the path, and the code its language.  Who does not tell the colors apart can set
+=zen/state-letter=, which adds the letter of the state.
 
 #+begin_src emacs-lisp
 (use-package nerd-icons
@@ -57,6 +61,11 @@ by side, with only a thin line between them.
       :tab-width 4
       :right-divider-width 1
       :fringe-width 8))
+  ;; A line instead of a band, above the mode line and below the path.
+  (spacious-padding-subtle-frame-lines
+   '( :mode-line-active zen/modeline-line :mode-line-inactive zen/modeline-line-inactive
+      :header-line-active zen/modeline-line-inactive
+      :header-line-inactive zen/modeline-line-inactive))
   :config
   (spacious-padding-mode 1))
 #+end_src
@@ -139,7 +148,8 @@ not cover are mixed from it here.
          `(org-scheduled ((t (:foreground ,fg))))
          `(org-time-grid ((t (:foreground ,(zen/mix fg bg 0.3)))))
          `(ibuffer-filter-group-name ((t (:foreground ,accent :weight bold))))
-         `(zen/modeline-bar ((t (:background ,copper))))
+         `(zen/modeline-line ((t (:foreground ,(zen/mix fg bg 0.38)))))
+         `(zen/modeline-line-inactive ((t (:foreground ,(zen/mix fg bg 0.18)))))
          `(zen/modeline-quiet ((t (:foreground ,quiet))))
          `(zen/modeline-modified ((t (:foreground ,copper :weight bold))))
          ;; Agent Shell: separate user input, tool activity and Markdown.
@@ -175,7 +185,9 @@ not cover are mixed from it here.
          `(vertico-posframe-border-2 ((t (:background ,edge))))
          `(vertico-posframe-border-3 ((t (:background ,edge))))
          `(vertico-posframe-border-4 ((t (:background ,edge))))
-         `(vertico-posframe-border-fallback ((t (:background ,edge)))))))))
+         `(vertico-posframe-border-fallback ((t (:background ,edge)))))
+        ;; It read the colors of the lines before they were these.
+        (when (bound-and-true-p spacious-padding-mode) (spacious-padding-set-faces))))))
 (zen/theme-extras)
 (add-hook 'enable-theme-functions #'zen/theme-extras)
 

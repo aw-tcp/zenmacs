@@ -1,8 +1,9 @@
 ;;; zen-modeline.el --- A quiet mode line -*- lexical-binding: t; -*-
 
-;; On the left, where I am: the state of Meow, the buffer and what is odd about it.  On the
-;; right, how it is: what runs, the branch, the problems, the mode and the position.
-;; What is normal is not said, and the other windows only say their name.
+;; The name of the buffer on a thin line, and nothing else while all is normal.  The color of
+;; the name is the state of Meow.  What is unusual appears beside it, and the branch and the
+;; problems on the right.  The line and the path are already on the screen: the numbers show
+;; one and the top of the window the other.
 
 (require 'seq)
 (require 'subr-x)
@@ -10,26 +11,21 @@
 (declare-function meow-keypad-mode-p "meow-util" ())
 (declare-function meow-beacon-mode-p "meow-util" ())
 (declare-function meow-motion-mode-p "meow-util" ())
-(declare-function meow-normal-mode-p "meow-util" ())
-(declare-function nerd-icons-icon-for-buffer "nerd-icons" ())
-(declare-function nerd-icons-octicon "nerd-icons" (name &rest args))
 (declare-function flymake-diagnostics "flymake" (&optional beg end))
 (declare-function flymake-diagnostic-type "flymake" (diag))
 (declare-function pdf-view-current-page "pdf-view" (&optional window))
 (declare-function pdf-cache-number-of-pages "pdf-cache" ())
 
 (defgroup zen/modeline nil "Mode line of Zenmacs." :group 'mode-line)
-(defface zen/modeline-bar '((t :inherit highlight)) "Mark at the start of the line.")
+(defface zen/modeline-line '((t :inherit shadow)) "Line above the window in use.")
+(defface zen/modeline-line-inactive '((t :inherit shadow)) "Line above the other windows.")
 (defface zen/modeline-name '((t :weight bold)) "Name of the buffer.")
-(defface zen/modeline-modified '((t :inherit (warning bold))) "Name of a modified buffer.")
+(defface zen/modeline-modified '((t :inherit (warning bold))) "Mark of a buffer that is not saved.")
 (defface zen/modeline-quiet '((t :inherit shadow)) "What matters less.")
-(defface zen/modeline-normal '((t :weight bold)) "Letter of the Normal state.")
-(defface zen/modeline-insert '((t :inherit (success bold))) "Letter of the Insert state.")
-(defface zen/modeline-motion '((t :inherit (font-lock-function-name-face bold)))
-  "Letter of the Motion state.")
-(defface zen/modeline-keypad '((t :inherit (warning bold))) "Letter of the Keypad state.")
+(defface zen/modeline-insert '((t :inherit (success bold))) "Name while you type.")
+(defface zen/modeline-keypad '((t :inherit (warning bold))) "Name while the leader waits for a key.")
 (defface zen/modeline-beacon '((t :inherit (font-lock-keyword-face bold)))
-  "Letter of the Beacon state.")
+  "Name while Meow edits many places.")
 
 (defvar zen/modeline-branch-length 24 "Most characters of a branch that are shown.")
 
@@ -42,42 +38,25 @@
     text))
 
 (defun zen/modeline--state ()
-  "Return the letter of the state of Meow."
-  (if (not (bound-and-true-p meow-global-mode)) ""
-    (pcase-let ((`(,letter ,face ,name)
-                 (cond ((meow-insert-mode-p) '("I" zen/modeline-insert "Insert: you type"))
-                       ((meow-keypad-mode-p) '("K" zen/modeline-keypad "Keypad: a command"))
-                       ((meow-beacon-mode-p) '("B" zen/modeline-beacon "Beacon: many places"))
-                       ((meow-motion-mode-p) '("M" zen/modeline-motion "Motion: the keys of the mode"))
-                       ((meow-normal-mode-p) '("N" zen/modeline-normal "Normal: letters are commands"))
-                       (t '("·" zen/modeline-quiet "")))))
-      (concat (zen/modeline--text letter face name) "  "))))
-
-(defvar-local zen/modeline--icon nil "Icon of this buffer, as ((MODE . FILE) . ICON).")
-(defun zen/modeline--icon ()
-  "Return the icon of this buffer."
-  (let ((key (cons major-mode buffer-file-name)))
-    (unless (equal key (car zen/modeline--icon))
-      (setq zen/modeline--icon
-            (cons key (or (ignore-errors
-                            (require 'nerd-icons)
-                            (let ((icon (nerd-icons-icon-for-buffer)))
-                              (and (stringp icon) (concat icon " "))))
-                          ""))))
-    (cdr zen/modeline--icon)))
+  "Return the state of Meow as (LETTER FACE HELP)."
+  (cond ((not (bound-and-true-p meow-global-mode)) '("" zen/modeline-name nil))
+        ((meow-insert-mode-p) '("I" zen/modeline-insert "Insert: you type"))
+        ((meow-keypad-mode-p) '("K" zen/modeline-keypad "Keypad: a command"))
+        ((meow-beacon-mode-p) '("B" zen/modeline-beacon "Beacon: many places"))
+        ((meow-motion-mode-p) '("M" zen/modeline-name "Motion: the keys of the mode"))
+        (t '("N" zen/modeline-name "Normal: letters are commands"))))
 
 (defun zen/modeline--name (active)
   "Return the name of the buffer, for an ACTIVE window or not."
-  (let ((modified (and buffer-file-name (buffer-modified-p))))
+  (pcase-let ((`(,letter ,face ,help) (zen/modeline--state)))
     (concat
-     (zen/modeline--text (buffer-name)
-                         (cond ((not active) 'zen/modeline-quiet)
-                               (modified 'zen/modeline-modified)
-                               (t 'zen/modeline-name))
-                         (if buffer-file-name (abbreviate-file-name buffer-file-name)
-                           (abbreviate-file-name default-directory)))
-     ;; A sign too, for who does not see the color.
-     (when modified (zen/modeline--text " •" 'zen/modeline-modified "Not saved")))))
+     (when (and active (bound-and-true-p zen/state-letter) (not (string-empty-p letter)))
+       (concat (zen/modeline--text letter face help) "  "))
+     (zen/modeline--text (buffer-name) (if active face 'zen/modeline-quiet)
+                         (concat (abbreviate-file-name (or buffer-file-name default-directory))
+                                 (when (and active help) (concat "\n" help))))
+     (when (and buffer-file-name (buffer-modified-p))
+       (zen/modeline--text " •" 'zen/modeline-modified "Not saved")))))
 
 (defun zen/modeline--odd ()
   "Return what is unusual about this buffer."
@@ -134,53 +113,32 @@
                                                      "Warnings"))))))
         (when parts (string-join parts " "))))))
 
-(defun zen/modeline--mode ()
-  "Return the name of the mode, without the details that some add after it."
-  (string-trim (substring-no-properties
-                (cond ((stringp mode-name) (format-mode-line mode-name))
-                      ((stringp (car-safe mode-name)) (car mode-name))
-                      (t (format-mode-line mode-name))))))
+(defun zen/modeline--page ()
+  "Return the page of a PDF, which has no line numbers."
+  (when (derived-mode-p 'pdf-view-mode)
+    (ignore-errors
+      (zen/modeline--text (format "%d of %d" (pdf-view-current-page) (pdf-cache-number-of-pages))
+                          'zen/modeline-quiet))))
 
-(defun zen/modeline--position ()
-  "Return the line and column, or the page."
-  (zen/modeline--text
-   (if (derived-mode-p 'pdf-view-mode)
-       (or (ignore-errors (format "%d of %d" (pdf-view-current-page) (pdf-cache-number-of-pages)))
-           "")
-     (format "%s:%d" (format-mode-line "%l") (current-column)))))
-
-(defun zen/modeline--space (width)
-  "Return a space WIDTH pixels wide that also makes the line taller."
-  ;; A terminal cannot draw it: there it is a plain space.
-  (if (display-graphic-p)
-      (propertize " " 'display `(space :width (,width) :height 1.45 :ascent 68))
-    " "))
+(defun zen/modeline--strut ()
+  "Return a space without width that makes the line taller."
+  (if (display-graphic-p) (propertize " " 'display '(space :width (0) :height 1.45 :ascent 68)) ""))
 
 (defun zen/modeline-left ()
   "Return the left half of the mode line."
   (let ((active (mode-line-window-selected-p)))
-    ;; The padding of the line covers the first three pixels of the mark.
-    (concat (if active
-                (propertize (zen/modeline--space 6) 'face 'zen/modeline-bar)
-              (zen/modeline--space 6))
-            "  "
-            (when active (zen/modeline--state))
-            (when active (zen/modeline--icon))
-            (zen/modeline--name active)
+    (concat (zen/modeline--strut) " " (zen/modeline--name active)
             (when active (zen/modeline--odd)))))
 
 (defun zen/modeline-right ()
   "Return the right half of the mode line."
   (if (not (mode-line-window-selected-p)) ""
     (concat
-     (string-join
-      (delq nil (list (zen/modeline--process) (zen/modeline--debug) (zen/modeline--branch)
-                      (zen/modeline--problems)
-                      (zen/modeline--text (zen/modeline--mode)
-                                          'zen/modeline-quiet)
-                      (zen/modeline--position)))
-      "   ")
-     "  ")))
+     (string-join (delq nil (list (zen/modeline--process) (zen/modeline--debug)
+                                  (zen/modeline--problems) (zen/modeline--branch)
+                                  (zen/modeline--page)))
+                  "   ")
+     " ")))
 
 (defconst zen/modeline-format
   '("%e" (:eval (zen/modeline-left)) mode-line-format-right-align (:eval (zen/modeline-right)))

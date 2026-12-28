@@ -3,6 +3,8 @@
 (require 'cl-lib)
 (require 'flymake)
 (require 'zen-modeline)
+(defvar meow-global-mode)
+(defvar zen/state-letter nil)
 
 (defun zen-test/modeline ()
   "Return the text of both halves, as if this window was the selected one."
@@ -58,3 +60,20 @@
   (with-temp-buffer
     (zen-test/modeline)
     (should-not (text-properties-at 0 (buffer-name)))))
+
+(ert-deftest zen-modeline-colors-the-name-by-the-state ()
+  (let ((meow-global-mode t) (zen/state-letter nil) insert)
+    (cl-letf (((symbol-function 'meow-insert-mode-p) (lambda () insert))
+              ((symbol-function 'meow-keypad-mode-p) #'ignore)
+              ((symbol-function 'meow-beacon-mode-p) #'ignore)
+              ((symbol-function 'meow-motion-mode-p) #'ignore))
+      (with-temp-buffer
+        (rename-buffer "zen-name" t)
+        (should (eq 'zen/modeline-name (get-text-property 0 'face (zen/modeline--name t))))
+        (setq insert t)
+        (should (eq 'zen/modeline-insert (get-text-property 0 'face (zen/modeline--name t))))
+        (should (equal "zen-name" (substring-no-properties (zen/modeline--name t))))
+        ;; For who does not tell the colors apart.
+        (let ((zen/state-letter t))
+          (should (equal "I  zen-name" (substring-no-properties (zen/modeline--name t))))
+          (should (equal "zen-name" (substring-no-properties (zen/modeline--name nil)))))))))

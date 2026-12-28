@@ -128,9 +128,7 @@
 
 ;; Extra faces, used once their packages load.
 (defconst bark-faces
-  '(`(zen/modeline-normal ((,c :foreground ,cursor :weight bold)))
-    `(zen/modeline-insert ((,c :foreground ,green :weight bold)))
-    `(zen/modeline-motion ((,c :foreground ,blue :weight bold)))
+  '(`(zen/modeline-insert ((,c :foreground ,green :weight bold)))
     `(zen/modeline-keypad ((,c :foreground ,yellow :weight bold)))
     `(zen/modeline-beacon ((,c :foreground ,magenta :weight bold)))
     `(meow-normal-cursor ((,c :background ,cursor)))
