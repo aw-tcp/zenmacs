@@ -12,9 +12,9 @@
 ** Mode line
 A dark band with only two things cut in it, in the color of the page: the name, whose sides
 open towards the text, and the branch, whose sides lean the same way.  The rest is plain
-text.  The letter at the start is the state of Meow, and the only
-color while all is well: blue in Normal, green while you type, yellow while the leader waits,
-gray where the letters are the ones of the mode.  The dot before the name means not saved, and has a place of its
+text.  The letter at the start is the state of Meow: white in Normal,
+green while you type, yellow while the leader waits, gray where the letters are the ones of
+the mode.  So there is no color at all while nothing happens.  The dot before the name means not saved, and has a place of its
 own, so the name never moves.  The mode opens a menu with a click, and =…= the one of the
 minor modes.  So the left says what this is, and the right how and where:
 the problems and what is running when there is something to say, the branch and the position.

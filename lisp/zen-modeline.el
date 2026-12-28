@@ -3,7 +3,8 @@
 ;; Only two things are cut in the band, with the color of the page: the name, whose sides
 ;; open towards the text, and the branch, whose sides lean the same way as the end of the
 ;; name.  So every slant after the name is parallel.  The rest is plain text with room around
-;; it, and the letter with the state of Meow is the only color while all is well.  On the left, what this is: the state, the name and the
+;; it, and there is no color in Normal while all is well: the letter with the
+;; state of Meow gets one in the others.  On the left, what this is: the state, the name and the
 ;; mode.  On the right, how and where: the problems, the branch and the position.
 ;;
 ;; It mixes three:
@@ -32,7 +33,7 @@
 (defface zen/modeline-ribbon '((t :inherit default)) "What is cut in the band.")
 (defface zen/modeline-modified '((t :inherit (warning bold))) "Mark of a buffer that is not saved.")
 (defface zen/modeline-quiet '((t :inherit shadow)) "What matters less.")
-(defface zen/modeline-normal '((t :inherit (font-lock-function-name-face bold)))
+(defface zen/modeline-normal '((t :inherit bold))
   "Letter of the Normal state.")
 (defface zen/modeline-insert '((t :inherit (success bold)))
   "Letter of the Insert state.")
