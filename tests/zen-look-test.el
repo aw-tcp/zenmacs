@@ -115,3 +115,18 @@
       (makunbound 'bark-palette)
       (load (expand-file-name "themes/bark-theme.el" zen-test/root) nil t)
       (should (eq (cdr case) (and (bark-light-p) t))))))
+
+(ert-deftest zen-theme-extras-draw-no-boxes ()
+  "They are opaque, and showed as dark frames in a translucent window."
+  (let (set)
+    (cl-letf (((symbol-function 'face-background) (lambda (&rest _) "#101010"))
+              ((symbol-function 'face-foreground) (lambda (&rest _) "#d0d0d0"))
+              ((symbol-function 'custom-theme-set-faces)
+               (lambda (_theme &rest faces) (setq set (append faces set)))))
+      (zen/theme-extras))
+    (should (assq 'zen/block set))
+    (dolist (face '(mode-line-active header-line tab-bar tab-bar-tab))
+      (let ((spec (cadr (car (cadr (assq face set))))))
+        (should (equal "#101010" (plist-get spec :background)))
+        (should (plist-member spec :box))
+        (should-not (plist-get spec :box))))))

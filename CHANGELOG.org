@@ -1,9 +1,10 @@
 #+title: Changes in Zenmacs
 
 * Unreleased
-- The mode line is only the name of the buffer on a thin line.  Its color is the state of Meow:
-  green while you type.  The branch and the problems stay on the right; the line, the mode and
-  the icon are gone.  =zen/state-letter= brings the letter of the state back.
+- The mode line is two blocks that float on the background: the state of Meow, in its color,
+  with the buffer, and the problems with the branch.  The tabs look the same.
+- With a translucent window, dark frames no longer show around the tabs, the path and the mode
+  line, and the tabs do not run past the end.
 
 * 0.2.0 (2026-12-27)
 - =?= asks what can be done here: a menu with only what works at the cursor, in code, Org, text,

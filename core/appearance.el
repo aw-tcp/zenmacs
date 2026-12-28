@@ -36,11 +36,6 @@
       :tab-width 4
       :right-divider-width 1
       :fringe-width 8))
-  ;; A line instead of a band, above the mode line and below the path.
-  (spacious-padding-subtle-frame-lines
-   '( :mode-line-active zen/modeline-line :mode-line-inactive zen/modeline-line-inactive
-      :header-line-active zen/modeline-line-inactive
-      :header-line-inactive zen/modeline-line-inactive))
   :config
   (spacious-padding-mode 1))
 
@@ -97,14 +92,22 @@
              (selection (zen/mix accent bg 0.24))
              (quiet (zen/mix fg bg (if light 0.72 0.62))))
         (apply #'custom-theme-set-faces 'user (zen/banner-faces sage bg))
+        ;; Without the boxes that give them room: they are opaque, and with a translucent
+        ;; frame they were seen as dark frames around the tabs and the path.
+        (apply #'custom-theme-set-faces 'user
+               (mapcar (lambda (face)
+                         `(,face ((t (:background ,bg :box nil :overline nil :underline nil
+                                      :foreground ,(if (memq face '(header-line header-line-active))
+                                                       fg quiet))))))
+                       '(mode-line mode-line-active mode-line-inactive header-line
+                         header-line-active header-line-inactive tab-bar tab-bar-tab
+                         tab-bar-tab-inactive)))
         (custom-theme-set-faces
          'user
          ;; Keep the gutter quiet except at the insertion point.
          `(line-number ((t (:foreground ,quiet))))
          `(window-divider ((t (:foreground ,(zen/mix fg bg 0.18)))))
          `(line-number-current-line ((t (:foreground ,accent :weight bold))))
-         `(tab-bar-tab ((t (:foreground ,fg :weight bold :overline ,accent))))
-         `(tab-bar-tab-inactive ((t (:foreground ,quiet :overline nil))))
          ;; The theme gives the extension the color of plain text.
          `(diredfl-file-suffix ((t (:foreground ,sage))))
          ;; Agenda: big titles, and a color only for what is late or due.
@@ -116,8 +119,7 @@
          `(org-scheduled ((t (:foreground ,fg))))
          `(org-time-grid ((t (:foreground ,(zen/mix fg bg 0.3)))))
          `(ibuffer-filter-group-name ((t (:foreground ,accent :weight bold))))
-         `(zen/modeline-line ((t (:foreground ,(zen/mix fg bg 0.38)))))
-         `(zen/modeline-line-inactive ((t (:foreground ,(zen/mix fg bg 0.18)))))
+         `(zen/block ((t (:foreground ,fg :background ,(zen/mix fg bg 0.13)))))
          `(zen/modeline-quiet ((t (:foreground ,quiet))))
          `(zen/modeline-modified ((t (:foreground ,copper :weight bold))))
          ;; Agent Shell: separate user input, tool activity and Markdown.
@@ -153,9 +155,7 @@
          `(vertico-posframe-border-2 ((t (:background ,edge))))
          `(vertico-posframe-border-3 ((t (:background ,edge))))
          `(vertico-posframe-border-4 ((t (:background ,edge))))
-         `(vertico-posframe-border-fallback ((t (:background ,edge)))))
-        ;; It read the colors of the lines before they were these.
-        (when (bound-and-true-p spacious-padding-mode) (spacious-padding-set-faces))))))
+         `(vertico-posframe-border-fallback ((t (:background ,edge)))))))))
 (zen/theme-extras)
 (add-hook 'enable-theme-functions #'zen/theme-extras)
 
@@ -291,12 +291,13 @@
         (buffer-name buffer)))))
 
 (defun zen/tab-format (tab _index)
-  "Format TAB with some padding and no buttons."
-  (propertize (concat "  " (alist-get 'name tab) "  ")
-              'face (funcall tab-bar-tab-face-function tab)))
+  "Format TAB as a block, filled with color if it is the current one."
+  (concat (zen/tab-block (alist-get 'name tab) (eq (car tab) 'current-tab)) " "))
 
 (setq tab-bar-show 1
       tab-bar-close-button-show nil
+      tab-bar-auto-width nil ; Each one as wide as its name.
+      tab-bar-separator "" ; It would also push the first one away from the edge.
       tab-bar-new-tab-choice "*scratch*"
       tab-bar-tab-name-function #'zen/tab-name
       tab-bar-tab-name-format-function #'zen/tab-format
