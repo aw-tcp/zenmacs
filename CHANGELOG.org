@@ -18,6 +18,25 @@
 - =SPC w R=, =t=, =m=, =M= and =o= turn, transpose, mirror and rotate the windows.
 - =SPC R= sends code to a REPL and runs the test at point, of the file or of the project.
 - The indentation of each file is guessed when it opens, unless its =.editorconfig= says it.
+- Markdown opens in the mode made for it here, centered and with the sizes of Org.  A package
+  took its place.
+- =C-c C-l= in a list, which keeps it in a buffer, works again.
+- In a file prompt =DEL= goes up a whole folder, and =SPC s .= opens the last list again.
+- =SPC s w= searches the project for the word here.
+- =SPC f y= copies the path of the file, =SPC f Y= its place in the project with the line, and
+  =SPC v y= a link to it.  =SPC f x= throws the file away and =SPC f == shows what is not saved.
+- Colors in =.gitignore=, =.env=, the units of systemd and the packages of Gentoo and Arch.
+- =S= puts the selection inside brackets or quotes, or changes the ones around the cursor.
+- =y= and =M-w= copy the line when nothing is selected, instead of an error.
+- Org files open with the drawers of properties closed.
+- =SPC R x= runs the file.
+- Ruff checks Python beside the language server, which only knew about types.
+- The practice files of the tour, and the rest of =var/=, stay out of the recent files and the
+  projects.
+- The letters of the dashboard follow the palette.
+- Messages that nobody asked for, such as "No event to add", stay in =*Messages*=.
+- Windows no longer flash when they get the focus; =zen/flash-windows= brings it back.
+- =M-e= and the like see a sentence after one space.
 - The module =bitwarden=, off by default, copies passwords with =SPC B= and gives them to Emacs.
 
 * 0.1.0 (2026-12-26)

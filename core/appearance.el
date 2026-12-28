@@ -78,6 +78,23 @@
                        '(2)))
       base)))
 
+;; Named, so that a new palette also colors a dashboard already open.
+(dolist (face '(zen/banner-1 zen/banner-2 zen/banner-3 zen/banner-4 zen/banner-5
+                zen/banner-text zen/banner-shadow zen/banner-shade))
+  (custom-declare-face face '((t)) "Lettering of the dashboard." :group 'faces))
+
+(defun zen/banner-faces (green bg)
+  "Return the settings of the lettering, mixed from GREEN and the background BG."
+  (append
+   (cl-mapcar (lambda (face color) `(,face ((t (:foreground ,color :background ,color)))))
+              '(zen/banner-1 zen/banner-2 zen/banner-3 zen/banner-4 zen/banner-5)
+              (list (zen/mix "#ffffff" green 0.55) (zen/mix "#ffffff" green 0.28) green
+                    (zen/mix green bg 0.8) (zen/mix green bg 0.64)))
+   (let ((shadow (zen/mix green bg 0.28)))
+     `((zen/banner-text ((t (:foreground ,green))))
+       (zen/banner-shadow ((t (:foreground ,shadow))))
+       (zen/banner-shade ((t (:foreground ,shadow :background ,shadow))))))))
+
 (defun zen/theme-extras (&rest _)
   "Color what the theme does not cover."
   (let ((bg (face-background 'default nil t))
@@ -91,6 +108,7 @@
              (edge (zen/mix accent bg 0.42))
              (selection (zen/mix accent bg 0.24))
              (quiet (zen/mix fg bg 0.62)))
+        (apply #'custom-theme-set-faces 'user (zen/banner-faces sage bg))
         (custom-theme-set-faces
          'user
          ;; Keep the gutter quiet except at the insertion point.
@@ -206,6 +224,8 @@
         '((consult-line (:not posframe))
           (consult-line-multi (:not posframe))
           (consult-ripgrep (:not posframe))
+          (zen/search-here (:not posframe))
+          (vertico-repeat (:not posframe))
           (consult-git-grep (:not posframe))
           (zen/search-todos (:not posframe))
           (zen/search-notes (:not posframe))
@@ -289,7 +309,7 @@ it would redraw the window forever."
 
   (advice-add 'winpulse--cleanup-window :override #'zen/winpulse-cleanup)
   (advice-add 'winpulse-window :after #'zen/winpulse-expire)
-  (winpulse-mode 1))
+  (when zen/flash-windows (winpulse-mode 1)))
 
 (defun zen/tab-name ()
   "Name a tab after its project, or its buffer outside projects."
@@ -455,7 +475,7 @@ it would redraw the window forever."
      ((or (memq this-command zen/pulse-quiet-commands)
           (mouse-event-p last-command-event))
       nil)
-     ;; Winpulse flashes the window; the line only matters after a jump, and new
+     ;; The dimming shows the window; the line only matters after a jump, and new
      ;; windows, such as popups, already draw attention by themselves.
      ((not (eq (selected-window) (plist-get before :window)))
       (and (memq this-command zen/pulse-jump-commands)
@@ -624,7 +644,7 @@ it would redraw the window forever."
     "Format of an item; the gap is widened to align the second column.")
 
   (defun zen/dashboard-banner ()
-    "Set Zenmacs in mint block letters with a darker inline shadow."
+    "Set Zenmacs in block letters with a darker inline shadow."
     (insert "\n")
     (let ((start (point))
           (file (locate-user-emacs-file "banner.txt")))
@@ -634,15 +654,15 @@ it would redraw the window forever."
             (forward-char (cadr (insert-file-contents file)))
             (save-excursion
               (goto-char start)
-              (dolist (mint '("#caf6e1" "#abe9ce" "#8cdbbc" "#70c5a9" "#57ad94"))
+              (dotimes (row 5)
                 (while (re-search-forward "█+" (pos-eol) t)
                   ;; Fill the whole cell, including any gaps between font rows.
                   (put-text-property (match-beginning 0) (point) 'face
-                                     `(:foreground ,mint :background ,mint)))
+                                     (intern (format "zen/banner-%d" (1+ row)))))
                 (forward-line 1))
               (goto-char start)
               (while (re-search-forward "▓+" nil t)
-                (put-text-property (match-beginning 0) (point) 'face '(:background "#295346")))
+                (put-text-property (match-beginning 0) (point) 'face 'zen/banner-shade))
               ;; Reverse upper blocks for lower halves so the shadow reaches
               ;; the bottom edge without relying on underline placement.
               (when (display-graphic-p)
@@ -652,15 +672,19 @@ it would redraw the window forever."
                     (when lower (subst-char-in-region (1- (point)) (point) ?▄ ?▀))
                     (put-text-property (1- (point)) (point) 'face
                                        `(:overline t :inverse-video ,lower)))))))
-        (insert (propertize "Z E N M A C S\n" 'face '(:foreground "#8cdbbc" :weight bold))))
+        (insert (propertize "Z E N M A C S\n" 'face '(:inherit zen/banner-text :weight bold))))
       (dashboard-center-text start (point))
-      (add-face-text-property start (point) '(:inherit fixed-pitch :foreground "#295346") t)
+      (add-face-text-property start (point) '(zen/banner-shadow fixed-pitch) t)
       (add-text-properties start (point) '(cursor-intangible t inhibit-isearch t)))
     (insert "\n"))
 
   (defun zen/dashboard-prepare ()
     "Refresh the date and the buttons, and leave out an empty bookmark list."
     (require 'bookmark)
+    ;; A tour left halfway keeps its folder; it is not a project of anyone.
+    (let ((inhibit-message t))
+      (dolist (root (project-known-project-roots))
+        (when (zen/state-file-p root) (project-forget-project root))))
     (let ((recentf-list nil)) ; Reading the bookmarks is not a visit.
       (bookmark-maybe-load-default-file))
     (setq dashboard-items `((recents . 8) (projects . 5)

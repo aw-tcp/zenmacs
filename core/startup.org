@@ -38,6 +38,9 @@ Without it the interface uses the monospaced font of the system.")
 (defvar zen/opacity 100 "Opacity of the background, from 0 to 100.")
 (defvar zen/window-borders t
   "Whether the desktop draws the title and the borders of the window.")
+(defvar zen/flash-windows nil
+  "Whether a window flashes when it gets the focus.
+Without it, only the other windows are dimmed.")
 (defvar zen/palette-file (locate-user-emacs-file "themes/bark.json")
   "JSON palette for the Bark theme, or nil to use Modus Vivendi.
 Point it to a file that another program writes, and Emacs follows its colors.")

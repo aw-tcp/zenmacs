@@ -25,6 +25,8 @@ an Emacs without configuration.  Native Emacs prefixes are unchanged: =SPC x/h/c
 | f O / b O        | In another frame          | C-x 5 f / b       |
 | f t / b t        | In another tab            | C-x t f / b       |
 | f s / f w        | Save / save as            | C-x C-s / C-x C-w |
+| f y / f Y        | Copy the path / the path and line in the project |  |
+| s w / s .        | Search the word here / open the last list again |   |
 | p p / p f / p b  | Project / file / buffer   | C-x p p / f / b   |
 | w 0 / 1 / 2 / 3  | Close / only / below / right | C-x 0 / 1 / 2 / 3 |
 | b / w / t + [ or ] | Previous / next buffer, window or tab |       |
@@ -74,6 +76,10 @@ the leader, never in the original package maps.
   "S" #'save-some-buffers
   "w" #'write-file
   "R" #'rename-visited-file
+  "x" #'zen/delete-file
+  "y" #'zen/copy-path
+  "Y" #'zen/copy-place
+  "=" #'diff-buffer-with-file
   "d" #'dired-jump
   "D" #'consult-dir
   "u" #'sudo-edit
@@ -83,6 +89,8 @@ the leader, never in the original package maps.
 (defvar-keymap zen/search-map
   :doc "Search."
   "s" #'consult-ripgrep
+  "w" #'zen/search-here
+  "." #'vertico-repeat
   "g" #'consult-git-grep
   "l" #'consult-line
   "L" #'consult-line-multi
@@ -363,6 +371,9 @@ above with `define-keymap'.  A module left out leaves no dead keys."
 (keymap-global-set "C-c y" #'consult-yank-pop)
 
 (require 'zen-tools (locate-user-emacs-file "lisp/zen-tools.el"))
+(autoload 'zen/surround (locate-user-emacs-file "lisp/zen-surround.el") nil t)
+(dolist (command '(zen/copy-path zen/copy-place zen/delete-file))
+  (autoload command (locate-user-emacs-file "lisp/zen-files.el") nil t))
 (dolist (command '(zen/workspace-open zen/workspace-save zen/workspace-restore))
   (autoload command (locate-user-emacs-file "lisp/zen-workspaces.el") nil t))
 (autoload 'zen/tutor (locate-user-emacs-file "lisp/zen-tutor.el") nil t)

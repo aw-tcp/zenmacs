@@ -25,6 +25,8 @@
     ;; j and k move in every list, and what the mode had there is on M-j and M-k, which
     ;; edit text and so did nothing.
     meow-next meow-prev zen/original-key
+    ;; The one of Emacs, but for buffers that are all PDF.
+    pdf-occur-ibuffer-do-occur
     ;; The leader.
     meow-keypad)
   "Commands that may be on a key of Emacs, because nothing is lost.")

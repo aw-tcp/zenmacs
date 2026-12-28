@@ -17,7 +17,7 @@ the project, so deleting or encrypting its folder would leave the data of a clie
 In the folders of =zen/private-folders= none of that is written, and no coding agent starts.
 
 This is not encryption: use a disk or a folder that is encrypted.  It also does not cover
-the clipboard history of the desktop, the searches typed in the minibuffer, or an agent
+the trash, where deleted files go, the clipboard history of the desktop, the searches typed in the minibuffer, or an agent
 started somewhere else, which can read any file that you can.
 
 #+begin_src emacs-lisp

@@ -184,7 +184,7 @@ Without one, Emacs rounds every color to what a terminal can show."
   :ensure nil
   :defer t
   :custom
-  (org-edit-src-content-indentation 0)
+  (org-src-content-indentation 0)
   (org-src-preserve-indentation t)
   (org-src-window-setup 'current-window))
 

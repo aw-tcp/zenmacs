@@ -56,6 +56,17 @@ previews.  In the minibuffer =C-c C-r= looks in the history.
                     (format "[%c-%c]*$" consult--tofu-char
                             (+ consult--tofu-char consult--tofu-range -1))))))
   (add-to-list 'orderless-style-dispatchers #'zen/orderless-consult-eol)
+  (defun zen/search-here ()
+    "Search the project for the selection, or for the symbol at point."
+    (interactive)
+    (let ((text (if (use-region-p)
+                    (buffer-substring-no-properties (region-beginning) (region-end))
+                  (thing-at-point 'symbol t))))
+      (when (or (null text) (string-match-p "\n" text))
+        (user-error "Select part of a line, or put the cursor on a word"))
+      (when (use-region-p) (deactivate-mark))
+      (consult-ripgrep nil (regexp-quote text))))
+  (consult-customize zen/search-here :preview-key '(:debounce 0.4 any))
   ;; Consult's own autoload lacks the interactive flag, so keys would fail.
   (autoload 'consult-compile-error "consult-compile" nil t)
   (meow-normal-define-key '("/" . consult-line)))
@@ -90,8 +101,7 @@ SPC e (C-. in the minibuffer) shows actions for the target.
 (use-package embark-consult
   :ensure t
   :after (embark consult)
-  :demand t
-  :hook (embark-collect-mode . consult-preview-at-point-mode))
+  :demand t) ; It previews the lines of Embark Collect by itself.
 #+end_src
 
 ** Editable search results
@@ -279,6 +289,7 @@ popup into a normal window or the other way around.  Each project has its own po
      "\\`\\*Async Shell Command\\*"
      "\\`\\*Shell Command Output\\*"
      "\\`\\*REPL "
+     "\\`\\*Run\\*"
      "Output\\*\\'"
      help-mode
      helpful-mode

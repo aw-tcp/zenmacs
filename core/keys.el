@@ -29,6 +29,10 @@
   "S" #'save-some-buffers
   "w" #'write-file
   "R" #'rename-visited-file
+  "x" #'zen/delete-file
+  "y" #'zen/copy-path
+  "Y" #'zen/copy-place
+  "=" #'diff-buffer-with-file
   "d" #'dired-jump
   "D" #'consult-dir
   "u" #'sudo-edit
@@ -38,6 +42,8 @@
 (defvar-keymap zen/search-map
   :doc "Search."
   "s" #'consult-ripgrep
+  "w" #'zen/search-here
+  "." #'vertico-repeat
   "g" #'consult-git-grep
   "l" #'consult-line
   "L" #'consult-line-multi
@@ -318,6 +324,9 @@ above with `define-keymap'.  A module left out leaves no dead keys."
 (keymap-global-set "C-c y" #'consult-yank-pop)
 
 (require 'zen-tools (locate-user-emacs-file "lisp/zen-tools.el"))
+(autoload 'zen/surround (locate-user-emacs-file "lisp/zen-surround.el") nil t)
+(dolist (command '(zen/copy-path zen/copy-place zen/delete-file))
+  (autoload command (locate-user-emacs-file "lisp/zen-files.el") nil t))
 (dolist (command '(zen/workspace-open zen/workspace-save zen/workspace-restore))
   (autoload command (locate-user-emacs-file "lisp/zen-workspaces.el") nil t))
 (autoload 'zen/tutor (locate-user-emacs-file "lisp/zen-tutor.el") nil t)

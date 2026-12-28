@@ -45,6 +45,20 @@ window to window.
 (setq-default cursor-in-non-selected-windows nil)
 #+end_src
 
+** Messages
+These say what nobody asked, and stay at the bottom until the next one.  They are still
+in =*Messages*=, which =C-h e= opens.
+
+#+begin_src emacs-lisp
+(setq inhibit-message-regexps
+      '("\\`No event to add\\'" "\\`Added [0-9]+ events? for today\\'"
+        "\\`Setting up indent for shell type " "\\`Indentation variables are now local"
+        "\\`Indentation setup for shell type " "\\`Appointment reminders enabled"
+        "\\`Preparing diary" "\\`Can.t guess python-indent-offset"
+        "\\`Using vacuous schema\\'"))
+(add-to-list 'set-message-functions #'inhibit-message)
+#+end_src
+
 ** Editing
 Spaces instead of tabs, brackets in pairs and deleted files in the trash.  Files changed
 by other programs reload by themselves, and scripts become executable when saved.
@@ -68,8 +82,26 @@ by other programs reload by themselves, and scripts become executable when saved
 (setq-default indent-tabs-mode nil tab-width 4 fill-column 80)
 (setq delete-by-moving-to-trash t
       save-interprogram-paste-before-kill t
-      isearch-lazy-count t)
+      isearch-lazy-count t
+      sentence-end-double-space nil ; One space ends a sentence, as people write today.
+      kill-do-not-save-duplicates t
+      next-error-message-highlight t ; Shows which result of a list is open.
+      ediff-keep-variants nil)      ; Ediff closes the files that it opened.
+;; The references of xref read the same files as the other searches, and faster.
+(when (executable-find "rg") (setq xref-search-program 'ripgrep))
 (delete-selection-mode 1)
+
+;; Copying with nothing selected was an error, or took the text up to a mark that nobody
+;; sees.  The line is what one means, with y and with M-w.
+(defun zen/copy-line ()
+  "Copy the line at point, without its end."
+  (when (= (pos-bol) (pos-eol)) (user-error "Nothing to copy: the line is empty"))
+  (copy-region-as-kill (pos-bol) (pos-eol))
+  (when (bound-and-true-p pulsar-mode) (zen/pulse-copied (pos-bol) (pos-eol))))
+(define-advice kill-ring-save (:around (copy &optional beg &rest args) zen-line)
+  "Copy the line without a selection."
+  (interactive (lambda (spec) (if (use-region-p) (advice-eval-interactive-spec spec) (list nil nil))))
+  (if beg (apply copy beg args) (zen/copy-line)))
 (electric-pair-mode 1)
 ;; Show the line of the opening parenthesis when it is off the screen.
 (setopt show-paren-context-when-offscreen 'overlay)
@@ -101,11 +133,33 @@ Everything goes to =var/=, so no project gets files that are not its own.
         auto-save-file-name-transforms `((".*" ,autosaves sha256))))
 (setq backup-by-copying t vc-make-backup-files t
       version-control t kept-new-versions 5 delete-old-versions t)
+;; These would be written beside the configuration.
+(setq org-id-locations-file (locate-user-emacs-file "var/org-id-locations")
+      ielm-history-file-name (locate-user-emacs-file "var/ielm-history.eld")
+      url-configuration-directory (locate-user-emacs-file "var/url/")
+      nsm-settings-file (locate-user-emacs-file "var/network-security.eld"))
+
+(defun zen/state-file-p (file)
+  "Return non-nil if FILE is state of Emacs, such as the practice project of the tour.
+It may come with ~ or through a link, so a regexp does not see it."
+  (unless (file-remote-p file)
+    (let ((file (file-truename file)))
+      (seq-some (lambda (folder)
+                  (string-prefix-p (file-truename (locate-user-emacs-file folder))
+                                   (file-name-as-directory file)))
+                '("var/" "elpaca/")))))
+
+(defun zen/state-project-p (project)
+  "Return non-nil if PROJECT is state of Emacs."
+  (zen/state-file-p (project-root project)))
+(setq project-list-exclude (list #'zen/state-project-p))
 
 (use-package emacs
   :ensure nil
   :custom
   (savehist-file (locate-user-emacs-file "var/history"))
+  (history-length 1000)
+  (history-delete-duplicates t)
   (save-place-file (locate-user-emacs-file "var/places"))
   (project-list-file (locate-user-emacs-file "var/projects.eld"))
   (enable-recursive-minibuffers t)
@@ -116,8 +170,8 @@ Everything goes to =var/=, so no project gets files that are not its own.
   (display-line-numbers-grow-only t)
   (whitespace-style '(face tabs tab-mark trailing))
   (sgml-basic-offset 4)
-  (c-ts-mode-indent-offset 4)
-  (go-ts-mode-indent-offset 4))
+  (c-ts-indent-offset 4)
+  (go-ts-indent-offset 4))
 (savehist-mode 1)
 (save-place-mode 1)
 (add-hook 'minibuffer-setup-hook #'cursor-intangible-mode)
@@ -194,9 +248,7 @@ SPC f r.
   (recentf-max-saved-items 200)
   (recentf-autosave-interval 300) ; Keep the list if Emacs crashes.
   (recentf-show-messages nil)
-  (recentf-exclude (list (concat "\\`" (regexp-quote (expand-file-name (locate-user-emacs-file "var/"))))
-                         (concat "\\`" (regexp-quote (expand-file-name (locate-user-emacs-file "elpaca/"))))
-                         "\\`/tmp/" "/\\.git/" "/\\.authinfo"))
+  (recentf-exclude (list #'zen/state-file-p "\\`/tmp/" "/\\.git/" "/\\.authinfo"))
   :config
   (recentf-mode 1))
 #+end_src
@@ -241,12 +293,32 @@ is what the bundled modes are written against.
   (markdown-ts-heading-6 ((t (:inherit outline-6))))
   :hook (markdown-ts-mode . zen/markdown-setup)
   :init
+  ;; The package markdown-mode arrives with others and claims these files after this
+  ;; block, so the line above alone lost to it.
+  (add-to-list 'major-mode-remap-alist '(markdown-mode . markdown-ts-mode))
   (defun zen/markdown-setup ()
     "Center Markdown files and use a proportional font, as in Org."
     ;; Documentation popups use this mode too, without a file.
     (when buffer-file-name
       (olivetti-mode 1)
       (variable-pitch-mode 1))))
+#+end_src
+
+** Files without a mode
+Emacs opens these as plain text, without colors or comments, although it has a mode that
+reads them well.
+
+#+begin_src emacs-lisp
+(dolist (entry '(("/\\.\\(?:git\\|docker\\|npm\\|rg\\|fd\\)?ignore\\'" . conf-unix-mode)
+                 ("/\\.gitattributes\\'" . conf-unix-mode)
+                 ("/\\.env\\(?:\\.[^/]+\\)?\\'" . conf-unix-mode)
+                 ;; Units of systemd.
+                 ("\\.\\(?:service\\|socket\\|timer\\|mount\\|target\\)\\'" . conf-unix-mode)
+                 ;; Packages of Gentoo and Arch Linux.
+                 ("\\.\\(?:ebuild\\|eclass\\)\\'" . sh-mode)
+                 ("/PKGBUILD\\'" . sh-mode)))
+  ;; At the end: a package made for one of these files still wins.
+  (add-to-list 'auto-mode-alist entry t))
 #+end_src
 
 ** Which-key

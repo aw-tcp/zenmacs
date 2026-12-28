@@ -109,11 +109,31 @@ that deletes the log of the first, whose connection then fails."
 
 (use-package flymake
   :ensure nil
-  :hook (sh-base-mode . flymake-mode)
+  :hook ((sh-base-mode . flymake-mode)
+         (python-base-mode . zen/ruff-setup))
   :commands (flymake-goto-next-error flymake-goto-prev-error
              flymake-show-project-diagnostics)
   :custom
-  (flymake-show-diagnostics-at-end-of-line 'short))
+  (flymake-show-diagnostics-at-end-of-line 'short)
+  :init
+  (defun zen/ruff-setup ()
+    "Check this Python file with Ruff, if it is installed."
+    (when (and buffer-file-name (not (file-remote-p buffer-file-name))
+               (executable-find "ruff"))
+      ;; The name of the file lets Ruff follow the rules written for its folder.
+      (setq-local python-flymake-command
+                  (list "ruff" "check" "--quiet" "--output-format=concise"
+                        (concat "--stdin-filename=" buffer-file-name) "-")
+                  python-flymake-command-output-pattern
+                  (list (concat "^.*?:\\(?1:[0-9]+\\):\\(?2:[0-9]+\\): \\(?3:.*\\)$") 1 2 nil 3))
+      (flymake-mode 1)))
+
+  (defun zen/ruff-beside-eglot ()
+    "Keep Ruff when Eglot takes over the diagnostics."
+    (when (and (derived-mode-p 'python-base-mode) (eglot-managed-p)
+               (local-variable-p 'python-flymake-command))
+      (add-hook 'flymake-diagnostic-functions #'python-flymake nil t)))
+  (add-hook 'eglot-managed-mode-hook #'zen/ruff-beside-eglot))
 
 (use-package eldoc-box
   :ensure t
@@ -302,7 +322,7 @@ started before that change simply goes unchecked."
     (add-hook 'flymake-diagnostic-functions #'zen/qmllint nil t)
     (flymake-mode 1)))
 
-(dolist (command '(zen/repl zen/repl-send zen/repl-send-buffer
+(dolist (command '(zen/repl zen/repl-send zen/repl-send-buffer zen/run-file
                    zen/test-at-point zen/test-file zen/test-all zen/test-again))
   (autoload command (locate-user-emacs-file "lisp/zen-run.el") nil t))
 
@@ -382,6 +402,7 @@ started before that change simply goes unchecked."
   "r" #'zen/repl
   "s" #'zen/repl-send
   "b" #'zen/repl-send-buffer
+  "x" #'zen/run-file
   "t" #'zen/test-at-point
   "f" #'zen/test-file
   "a" #'zen/test-all

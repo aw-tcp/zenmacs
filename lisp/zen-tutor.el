@@ -31,7 +31,7 @@ Here k is help, and d the doctor, which lists what is missing in your system. {q
 
 In every list, type any part of the names, in any order, and move with the arrows or {C-n} and {C-p}.
 
-{SPC f f} opens a file anywhere and {SPC f r} a recent one."
+{SPC f f} opens a file anywhere and {SPC f r} a recent one. There, {DEL} after a slash goes up a folder."
      :do (("SPC f p" consult-fd "Find garden.py")))
     (:title "Move and select" :file "garden.py"
      :text "Press {ESC} if the mode line does not show N. {h j k l} are the arrows.
@@ -41,7 +41,9 @@ First you select, then you act. {w} takes the word, {x} the line, and {x} again 
           ("x" meow-line "Select a line")
           ("g" meow-cancel-selection "Let go")))
     (:title "Copy, paste, undo" :file "garden.py"
-     :text "With something selected, a letter acts on it: {y} copies, {s} cuts, {c} changes it and {p} pastes.
+     :text "With something selected, a letter acts on it: {y} copies, or the line with nothing selected, {s} cuts, {c} changes it and {p} pastes.
+
+{S} and a bracket or a quote puts the selection inside it. Without a selection it changes the pair around the cursor, and {DEL} removes it.
 
 Select a line with {x}, copy it, paste it and undo that."
      :do (("y" meow-save "Copy the line")
@@ -67,7 +69,7 @@ Select a line with {x}, copy it, paste it and undo that."
     (:title "Search"
      :text "Search the text of the whole project, or only of this file. Try the word water. The file follows while you move through the results; {RET} stays there and {ESC} goes back.
 
-{SPC j j} jumps to any text on the screen, and {SPC s r} replaces, asking each time."
+{SPC s .} opens the last list again where you left it, and {SPC s w} searches for the word at the cursor. {SPC j j} jumps to any text on the screen, and {SPC s r} replaces, asking each time."
      :do (("SPC s s" consult-ripgrep "Search the project")
           ("SPC s l" consult-line "Search this file")
           ("SPC s i" consult-imenu "Jump to a function")))
@@ -96,7 +98,9 @@ With two folders side by side, {C} and {R} already propose the other one.
 
 Paste a file beside itself and it gets a new name.
 
-{e} turns the names into text: edit them as you like, and {C-c C-c} renames the files."
+{e} turns the names into text: edit them as you like, and {C-c C-c} renames the files.
+
+{SPC f y} copies the path of a file, {SPC f Y} its place in the project with the line, and {SPC f x} throws away the one you are editing."
      :do (("M-w" zen/dired-copy "Copy a file")
           ("C-y" zen/dired-paste "Paste it here")))
     (:title "Windows"
@@ -113,7 +117,7 @@ Paste a file beside itself and it gets a new name.
      :do (("SPC t n" tab-new "Open a tab")
           ("SPC t 0" tab-close "Close it")))
     (:title "Code" :module prog :file "garden.py"
-     :text "Send this file to Python: the REPL opens below and knows your functions. {SPC R s} sends only the function at the cursor and {SPC R t} runs the test there.
+     :text "Send this file to Python: the REPL opens below and knows your functions. {SPC R s} sends only the function at the cursor, {SPC R x} runs the whole program and {SPC R t} the test at the cursor.
 
 If the server of the language is installed, {SPC j d} goes to a definition, {SPC l a} fixes the code and {SPC l r} renames. {SPC d ?} shows the debugger. The code is put in order when you save."
      :do (("SPC R b" zen/repl-send-buffer "Send the file to Python")
@@ -127,7 +131,7 @@ You start typing in it; {ESC} goes back to Normal. {SPC o s} opens a floating on
     (:title "Git" :module git
      :text "The practice project has a change that is not committed. Open its status, put the cursor on garden.py under Unstaged and press {TAB} to see the change.
 
-{s} stages it, {c c} would commit it, {?} lists everything and {q} leaves. In a file, {SPC v ]} goes to the next change."
+{s} stages it, {c c} would commit it, {?} lists everything and {q} leaves. In a file, {SPC v ]} goes to the next change and {SPC v y} copies a link to the line."
      :do (("SPC v v" magit-status "Open the Git status")
           ("s" magit-stage "Stage garden.py")))
     (:title "Notes in Org" :module org :file "README.org"

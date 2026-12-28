@@ -212,6 +212,9 @@ What a mode had on those two is on =M-j= and =M-k=: in Dired they go to a file a
 lines, in Magit they jump and discard.  It is one rule for every mode, also the ones of
 packages you add, so none needs keys of its own.
 
+=S= works on pairs: with a selection it puts it inside the brackets or quotes typed next, and
+without one it changes the ones around the cursor; =DEL= removes them.
+
 #+begin_src emacs-lisp
 (defvar meow-motion-mode)
 
@@ -304,6 +307,7 @@ packages you add, so none needs keys of its own.
      '("r" . meow-replace)
      '("R" . meow-swap-grab)
      '("s" . meow-kill)
+     '("S" . zen/surround)
      '("t" . meow-till)
      '("u" . meow-undo)
      '("U" . meow-undo-in-selection)

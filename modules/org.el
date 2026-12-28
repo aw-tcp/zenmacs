@@ -7,6 +7,7 @@
   (org-hide-emphasis-markers t)
   (org-auto-align-tags nil)
   (org-tags-column 0)
+  (org-startup-folded 'nofold) ; All open but the drawers, which are for Org.
   (org-modern-star 'replace) ; One icon per level: ◉ ○ ◈ ◇ ✳.
   (org-ellipsis " ▾") ; Marks folded headings, since the icons do not.
   ;; Tell my own states apart; TODO and DONE keep the colors of the theme.

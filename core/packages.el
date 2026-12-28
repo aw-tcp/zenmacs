@@ -269,6 +269,7 @@ Git keeps the commit from before a merge or a pull in ORIG_HEAD."
      '("r" . meow-replace)
      '("R" . meow-swap-grab)
      '("s" . meow-kill)
+     '("S" . zen/surround)
      '("t" . meow-till)
      '("u" . meow-undo)
      '("U" . meow-undo-in-selection)

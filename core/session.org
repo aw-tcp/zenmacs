@@ -224,7 +224,7 @@ Each Org file in =core/= and =modules/= writes the Lisp file next to it when sav
   :ensure nil
   :defer t
   :custom
-  (org-edit-src-content-indentation 0)
+  (org-src-content-indentation 0)
   (org-src-preserve-indentation t)
   (org-src-window-setup 'current-window))
 #+end_src

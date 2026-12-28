@@ -142,7 +142,10 @@
   "*" #'diff-hl-show-hunk
   "n" #'diff-hl-revert-hunk
   "S" #'diff-hl-stage-dwim
-  "e" #'zen/conflicts)
+  "e" #'zen/conflicts
+  "y" #'zen/copy-link)
+
+(autoload 'zen/copy-link (locate-user-emacs-file "lisp/zen-files.el") nil t)
 
 (use-package forge
   :ensure t

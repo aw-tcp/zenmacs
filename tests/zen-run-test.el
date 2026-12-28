@@ -116,3 +116,21 @@ The cursor starts at the first \"|\" of TEXT, which is removed."
                   editorconfig-properties-hash #s(hash-table data (indent_size "4")))
       (zen/guess-indent)
       (should (= 4 js-indent-level)))))
+
+(ert-deftest zen-run-file-compiles-and-runs ()
+  (skip-unless (executable-find "cc"))
+  (zen-test/in-file "a b.c" "#include <stdio.h>\nint main(void) { puts(\"ran\"); return 3; }\n" ignore
+    (write-region nil nil file nil 'silent)
+    (let* ((zen/run--folder nil) (command (zen/run--c)))
+      (unwind-protect
+          (with-temp-buffer
+            (setq default-directory root)
+            (should (eq 3 (call-process-shell-command command nil t)))
+            (should (equal "ran\n" (buffer-string)))
+            (should (equal '("a b.c") (directory-files root nil "\\`[^.]"))))
+        (delete-directory zen/run--folder t)))))
+
+(ert-deftest zen-run-file-names-real-functions ()
+  (dolist (entry zen/run-commands)
+    (dolist (part (if (functionp (cdr entry)) (list (cdr entry)) (cdr entry)))
+      (should (or (stringp part) (eq part 'file) (fboundp part))))))

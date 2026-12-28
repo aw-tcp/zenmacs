@@ -158,7 +158,9 @@ and =SPC v [= move between changes, =SPC v *= shows one and =SPC v n= reverts it
 #+end_src
 
 ** Keys and issues
-=SPC v= is for version control and =SPC o f= for issues and pull requests.
+=SPC v= is for version control and =SPC o f= for issues and pull requests.  =SPC v y= copies
+a link to the current lines in GitHub, GitLab, Codeberg and others, at a fixed commit, so
+that it always shows the same text.
 
 #+begin_src emacs-lisp
 ;; Built-in version control keys stay available; these take priority.
@@ -177,7 +179,10 @@ and =SPC v [= move between changes, =SPC v *= shows one and =SPC v n= reverts it
   "*" #'diff-hl-show-hunk
   "n" #'diff-hl-revert-hunk
   "S" #'diff-hl-stage-dwim
-  "e" #'zen/conflicts)
+  "e" #'zen/conflicts
+  "y" #'zen/copy-link)
+
+(autoload 'zen/copy-link (locate-user-emacs-file "lisp/zen-files.el") nil t)
 
 (use-package forge
   :ensure t

@@ -32,6 +32,32 @@ The list that opens to choose something: a command, a file or a buffer.
   (vertico-mode 1))
 #+end_src
 
+In a file prompt, =DEL= after a slash goes up a whole folder, =M-DEL= deletes a part of the
+path and =RET= enters the folder.  Typing =~/= or =/= cleans what was before it.
+
+#+begin_src emacs-lisp
+(use-package vertico-directory
+  :ensure nil
+  :after vertico
+  :demand t
+  :bind (:map vertico-map
+              ("RET" . vertico-directory-enter)
+              ("DEL" . vertico-directory-delete-char)
+              ("M-DEL" . vertico-directory-delete-word))
+  :hook (rfn-eshadow-update-overlay . vertico-directory-tidy))
+#+end_src
+
+=SPC s .= opens the last list again, with what was typed and the same candidate, to go on
+with the next result of a search.  Only this Emacs remembers it: nothing goes to disk.
+
+#+begin_src emacs-lisp
+(use-package vertico-repeat
+  :ensure nil
+  :after vertico
+  :demand t
+  :hook (minibuffer-setup . vertico-repeat-save))
+#+end_src
+
 ** Orderless
 Space-separated terms, in any order.
 

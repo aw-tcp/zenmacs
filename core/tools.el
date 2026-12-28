@@ -47,8 +47,8 @@
         (zen/doctor-line family (find-font (font-spec :family family)) purpose)))
     (when (memq 'prog zen/modules)
       (princ "\nGrammars\n")
-      (dolist (lang '(bash c cpp css go html javascript json lua python qmljs rust tsx
-                           typescript yaml))
+      (dolist (lang '(bash c cpp css go html javascript json lua markdown markdown-inline
+                         python qmljs rust toml tsx typescript yaml))
         (zen/doctor-line lang (treesit-language-available-p lang) "asked on the first file")))))
 
 (use-package casual

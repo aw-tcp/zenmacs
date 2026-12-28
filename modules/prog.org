@@ -155,7 +155,8 @@ syntax node at the cursor, and again its parent.
 
 ** Diagnostics
 The worst problem of each line is shown at its end.  Shell scripts are checked
-with ShellCheck even without a language server.
+with ShellCheck even without a language server.  In Python the server only knows about
+types, so Ruff looks for the rest, such as imports that nobody uses.
 
 Emacs only runs some checkers (ShellCheck, the Elisp compiler) on files it
 trusts.  Add your own projects to =zen/trusted-folders=, never downloaded code.
@@ -163,11 +164,31 @@ trusts.  Add your own projects to =zen/trusted-folders=, never downloaded code.
 #+begin_src emacs-lisp
 (use-package flymake
   :ensure nil
-  :hook (sh-base-mode . flymake-mode)
+  :hook ((sh-base-mode . flymake-mode)
+         (python-base-mode . zen/ruff-setup))
   :commands (flymake-goto-next-error flymake-goto-prev-error
              flymake-show-project-diagnostics)
   :custom
-  (flymake-show-diagnostics-at-end-of-line 'short))
+  (flymake-show-diagnostics-at-end-of-line 'short)
+  :init
+  (defun zen/ruff-setup ()
+    "Check this Python file with Ruff, if it is installed."
+    (when (and buffer-file-name (not (file-remote-p buffer-file-name))
+               (executable-find "ruff"))
+      ;; The name of the file lets Ruff follow the rules written for its folder.
+      (setq-local python-flymake-command
+                  (list "ruff" "check" "--quiet" "--output-format=concise"
+                        (concat "--stdin-filename=" buffer-file-name) "-")
+                  python-flymake-command-output-pattern
+                  (list (concat "^.*?:\\(?1:[0-9]+\\):\\(?2:[0-9]+\\): \\(?3:.*\\)$") 1 2 nil 3))
+      (flymake-mode 1)))
+
+  (defun zen/ruff-beside-eglot ()
+    "Keep Ruff when Eglot takes over the diagnostics."
+    (when (and (derived-mode-p 'python-base-mode) (eglot-managed-p)
+               (local-variable-p 'python-flymake-command))
+      (add-hook 'flymake-diagnostic-functions #'python-flymake nil t)))
+  (add-hook 'eglot-managed-mode-hook #'zen/ruff-beside-eglot))
 
 (use-package eldoc-box
   :ensure t
@@ -400,7 +421,7 @@ started before that change simply goes unchecked."
 
 ** Running code and tests
 =SPC R s= sends the selection to the REPL of the language, or the function around the
-cursor, and =SPC R t= runs the test there.  The keys are the same in every language:
+cursor, =SPC R x= runs the file and =SPC R t= the test at the cursor.  The keys are the same in every language:
 
 | Language   | REPL    | Tests                                     |
 |------------+---------+-------------------------------------------|
@@ -414,11 +435,11 @@ cursor, and =SPC R t= runs the test there.  The keys are the same in every langu
 
 Each project has a REPL of its own, with the tools of its =.envrc=.  =SPC R l= runs the last
 tests again from any file, which is handy while fixing the code they test.  Another
-language is an entry in =zen/repl-programs= or =zen/test-runners=.  The code is in
+language is an entry in =zen/repl-programs=, =zen/run-commands= or =zen/test-runners=.  The code is in
 =lisp/zen-run.el=.
 
 #+begin_src emacs-lisp
-(dolist (command '(zen/repl zen/repl-send zen/repl-send-buffer
+(dolist (command '(zen/repl zen/repl-send zen/repl-send-buffer zen/run-file
                    zen/test-at-point zen/test-file zen/test-all zen/test-again))
   (autoload command (locate-user-emacs-file "lisp/zen-run.el") nil t))
 #+end_src
@@ -516,6 +537,7 @@ left out: two spaces at the end of a line mean something in Markdown.
   "r" #'zen/repl
   "s" #'zen/repl-send
   "b" #'zen/repl-send-buffer
+  "x" #'zen/run-file
   "t" #'zen/test-at-point
   "f" #'zen/test-file
   "a" #'zen/test-all

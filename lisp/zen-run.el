@@ -163,6 +163,58 @@ starts from a buffer of its own, which would not have it."
     (python-shell-send-buffer))
    (t (save-restriction (widen) (zen/repl--send (point-min) (point-max))))))
 
+;;; Programs
+
+(defvar zen/run-commands
+  '((python-base-mode zen/run--python file)
+    (sh-base-mode "bash" file)
+    (js-base-mode "node" file)
+    (typescript-ts-base-mode "node" file) ; Node drops the types by itself.
+    (lua-ts-mode "lua" file)
+    (ruby-base-mode "ruby" file)
+    (go-ts-mode "go" "run" ".")
+    (rust-ts-mode "cargo" "run")
+    (c++-ts-mode . zen/run--c)
+    (c-ts-mode . zen/run--c))
+  "How to run a file of each mode, as (MODE PROGRAM ARGUMENT...).
+The symbol `file' is its path; any other one is a function that returns the text.
+A function instead of the list returns the whole shell command.")
+
+(defvar zen/run--folder nil "Private folder of the programs compiled in this session.")
+
+(defun zen/run--c ()
+  "Return the shell command that compiles this C or C++ file alone and runs it."
+  (unless (and zen/run--folder (file-directory-p zen/run--folder))
+    (setq zen/run--folder (make-temp-file "zen-run-" t)))
+  (let ((compiler (if (derived-mode-p 'c++-ts-mode) "c++" "cc"))
+        (program (shell-quote-argument
+                  (expand-file-name (file-name-base buffer-file-name) zen/run--folder))))
+    (unless (executable-find compiler) (user-error "Install %s first" compiler))
+    (format "%s -g -Wall -Wextra -o %s %s && %s" compiler program
+            (shell-quote-argument (file-name-nondirectory buffer-file-name)) program)))
+
+(defun zen/run-file ()
+  "Save this file and run it, in its folder.  The program can read what you type."
+  (interactive)
+  (unless buffer-file-name (user-error "Save the file first"))
+  (when (file-remote-p buffer-file-name) (user-error "This works only with local files"))
+  (let* ((plan (or (zen/run--for-mode zen/run-commands)
+                   (user-error "Cannot run %s; see `zen/run-commands'" major-mode)))
+         (words (unless (functionp plan)
+                  (mapcar (lambda (part)
+                            (pcase part
+                              ((pred stringp) part)
+                              ('file (file-name-nondirectory buffer-file-name))
+                              (_ (funcall part))))
+                          plan)))
+         (command (if words (mapconcat #'shell-quote-argument words " ") (funcall plan))))
+    (when (and words (not (executable-find (car words))))
+      (user-error "Install %s first" (car words)))
+    (when (buffer-modified-p) (save-buffer))
+    (zen/run--in (file-name-directory buffer-file-name)
+      (compilation-start command t
+                         (lambda (_mode) "*Run*")))))
+
 ;;; Tests
 
 (defvar zen/test--last nil "Function that runs the last tests again.")
