@@ -127,6 +127,7 @@
     (should (assq 'zen/tab-current set))
     (dolist (face '(mode-line-active header-line tab-bar tab-bar-tab))
       (let ((spec (cadr (car (cadr (assq face set))))))
-        (should (equal "#101010" (plist-get spec :background)))
+        ;; The band is darker than the page, and the path belongs to the page.
+        (should (eq (eq face 'header-line) (equal "#101010" (plist-get spec :background))))
         (should (plist-member spec :box))
         (should-not (plist-get spec :box))))))

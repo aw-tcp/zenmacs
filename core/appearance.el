@@ -83,6 +83,8 @@
              (accent (face-foreground 'font-lock-function-name-face nil t))
              (copper (face-foreground 'font-lock-constant-face nil t))
              (sage (face-foreground 'font-lock-string-face nil t))
+             ;; Around the tabs and the mode line; what is chosen there has the color of the page.
+             (band (zen/mix "#000000" bg (if light 0.09 0.42)))
              (panel (zen/mix fg bg 0.05))
              (edge (zen/mix accent bg 0.42))
              (selection (zen/mix accent bg 0.24))
@@ -92,7 +94,9 @@
         ;; frame they were seen as dark frames around the tabs and the path.
         (apply #'custom-theme-set-faces 'user
                (mapcar (lambda (face)
-                         `(,face ((t (:background ,bg :box nil :overline nil :underline nil
+                         `(,face ((t (:background ,(if (string-prefix-p "header" (symbol-name face))
+                                                       bg band)
+                                      :box nil :overline nil :underline nil
                                       :foreground ,(if (memq face '(header-line header-line-active
                                                                          mode-line mode-line-active))
                                                        fg quiet))))))
@@ -116,7 +120,8 @@
          `(org-scheduled ((t (:foreground ,fg))))
          `(org-time-grid ((t (:foreground ,(zen/mix fg bg 0.3)))))
          `(ibuffer-filter-group-name ((t (:foreground ,accent :weight bold))))
-         `(zen/tab-current ((t (:foreground ,fg :background ,(zen/mix fg bg 0.13) :weight bold))))
+         `(zen/tab-current ((t (:foreground ,fg :background ,bg :weight bold))))
+         `(zen/modeline-ribbon ((t (:foreground ,fg :background ,bg))))
          `(zen/modeline-quiet ((t (:foreground ,quiet))))
          `(zen/modeline-modified ((t (:foreground ,copper :weight bold))))
          ;; Agent Shell: separate user input, tool activity and Markdown.
@@ -288,8 +293,12 @@
         (buffer-name buffer)))))
 
 (defun zen/tab-format (tab _index)
-  "Format TAB with some room, and a background if it is the current one."
+  "Format TAB with some room, cut in the band if it is the current one."
   (zen/tab-label (alist-get 'name tab) (eq (car tab) 'current-tab)))
+
+(defun zen/tab-rest ()
+  "Return a space with the color of the bar, which goes on from it to the end."
+  `((zen-rest menu-item ,(propertize " " 'face 'tab-bar) ignore)))
 
 (setq tab-bar-show 1
       tab-bar-close-button-show nil
@@ -298,7 +307,7 @@
       tab-bar-new-tab-choice "*scratch*"
       tab-bar-tab-name-function #'zen/tab-name
       tab-bar-tab-name-format-function #'zen/tab-format
-      tab-bar-format '(tab-bar-format-tabs tab-bar-separator))
+      tab-bar-format '(tab-bar-format-tabs zen/tab-rest))
 
 (use-package pixel-scroll
   :ensure nil

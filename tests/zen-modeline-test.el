@@ -85,3 +85,26 @@
       (should (equal "1e  2w" (substring-no-properties (zen/modeline--health)))))
     (cl-letf (((symbol-function 'zen/modeline--problems) (lambda () '(0 . 0))))
       (should-not (zen/modeline--health)))))
+
+(ert-deftest zen-modeline-mark-does-not-move-the-name ()
+  (with-temp-buffer
+    (rename-buffer "zen-name" t)
+    (setq buffer-file-name "/tmp/zen-name")
+    (insert "text")
+    (let ((changed (zen/modeline--name t)))
+      (set-buffer-modified-p nil)
+      (should (string-search "•" changed))
+      (should (= (string-search "zen-name" changed)
+                 (string-search "zen-name" (zen/modeline--name t)))))
+    (setq buffer-file-name nil)))
+
+(ert-deftest zen-modeline-mode-opens-menus ()
+  (with-temp-buffer
+    (emacs-lisp-mode)
+    (cl-letf (((symbol-function 'window-width) (lambda (&rest _) 100)))
+      (let ((mode (zen/modeline--mode)))
+        (should (string-prefix-p "ELisp" (upcase-initials (substring-no-properties mode)) t))
+        (should (keymapp (get-text-property 0 'local-map mode)))
+        (should (keymapp (get-text-property (1- (length mode)) 'local-map mode)))))
+    (cl-letf (((symbol-function 'window-width) (lambda (&rest _) 40)))
+      (should-not (zen/modeline--mode)))))

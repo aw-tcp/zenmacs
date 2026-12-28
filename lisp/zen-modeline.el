@@ -1,10 +1,18 @@
-;;; zen-modeline.el --- One color, and the rest is text -*- lexical-binding: t; -*-
+;;; zen-modeline.el --- Ribbons cut in a dark band -*- lexical-binding: t; -*-
 
-;; A block with the state of Meow is the only color while all is well.  It always takes the
-;; same room, so the name beside it never moves.  Then comes what is unusual, and on the right
-;; the problems, the branch and the position.  What is normal is not said.
+;; The name and the branch are cut in a band darker than the text, with the color of the
+;; text itself, as if the page went on through them.  The order goes from what one looks at
+;; most to what one looks at least, all on the left; the right is for what needs attention.
 ;;
-;; Only text and faces: no pictures, no icons and no packages.
+;; It mixes three:
+;; - Moody, as Alvaro Ramirez (xenodium) shows it in "From vanilla to your flavor": the cuts,
+;;   the progress through the file, and the modes behind a "…".
+;; - The one of Gavin Jaeger-Freeborn (Gavinok): the dot in a place of its own before the
+;;   name, the position only in the window in use, and nothing that Emacs does not have.
+;; - Mood-line: parts told apart by space alone, and the state of the keys first.
+;;
+;; Only text and faces.  The cuts are straight: slanted ones are pictures, which stay opaque
+;; when the window is translucent and show a seam.
 
 (require 'seq)
 (require 'subr-x)
@@ -19,6 +27,7 @@
 
 (defgroup zen/modeline nil "Mode line of Zenmacs." :group 'mode-line)
 (defface zen/modeline-name '((t :weight bold)) "Name of the buffer.")
+(defface zen/modeline-ribbon '((t :inherit default)) "What is cut in the band.")
 (defface zen/modeline-modified '((t :inherit (warning bold))) "Mark of a buffer that is not saved.")
 (defface zen/modeline-quiet '((t :inherit shadow)) "What matters less.")
 (defface zen/modeline-normal '((t :inherit font-lock-function-name-face :inverse-video t :weight bold))
@@ -57,15 +66,24 @@
 (defun zen/modeline--narrow-p () "Whether this window has room for little."
   (< (window-width) 60))
 
+(defun zen/modeline--ribbon (text)
+  "Return TEXT cut in the band."
+  (add-face-text-property 0 (length text) 'zen/modeline-ribbon t text)
+  text)
+
 (defun zen/modeline--name (active)
-  "Return the name of the buffer, for an ACTIVE window or not."
-  (concat
-   (zen/modeline--text (truncate-string-to-width (string-trim (buffer-name))
-                                                 (max 12 (/ (window-width) 2)) nil nil t)
-                       (if active 'zen/modeline-name 'zen/modeline-quiet)
-                       (abbreviate-file-name (or buffer-file-name default-directory)))
-   (when (and buffer-file-name (buffer-modified-p))
-     (zen/modeline--text " •" 'zen/modeline-modified "Not saved"))))
+  "Return the name of the buffer, for an ACTIVE window or not.
+The mark of a buffer not saved has a place of its own, so the name does not move."
+  (let ((text (concat
+               (if (and buffer-file-name (buffer-modified-p))
+                   (zen/modeline--text " • " 'zen/modeline-modified "Not saved")
+                 "   ")
+               (zen/modeline--text (truncate-string-to-width (string-trim (buffer-name))
+                                                             (max 12 (/ (window-width) 2)) nil nil t)
+                                   (if active 'zen/modeline-name 'zen/modeline-quiet)
+                                   (abbreviate-file-name (or buffer-file-name default-directory)))
+               "   ")))
+    (if active (zen/modeline--ribbon text) text)))
 
 (defun zen/modeline--odd ()
   "Return what is unusual about this buffer."
@@ -129,15 +147,35 @@
       (string-join parts "  "))))
 
 (defun zen/modeline--where ()
-  "Return the branch, quiet, unless there is no room."
+  "Return the branch cut in the band, unless there is no room."
   (when-let* (((not (zen/modeline--narrow-p))) (branch (zen/modeline--branch)))
-    (zen/modeline--text branch 'zen/modeline-quiet "Branch")))
+    (zen/modeline--ribbon (concat "  " (zen/modeline--text branch nil "Branch") "  "))))
 
 (defun zen/modeline--position ()
-  "Return the line and the column."
-  (unless (derived-mode-p 'pdf-view-mode)
-    (zen/modeline--text (format "%s:%d" (format-mode-line "%l") (1+ (current-column)))
-                        'zen/modeline-quiet)))
+  "Return the line, the column and how far through the buffer the window is."
+  (if (derived-mode-p 'pdf-view-mode) (zen/modeline--page)
+    (concat (zen/modeline--text (format "%s:%d" (format-mode-line "%l") (1+ (current-column))))
+            (unless (zen/modeline--narrow-p)
+              (zen/modeline--text (concat "  " (string-trim (format-mode-line "%o")))
+                                  'zen/modeline-quiet "How far through the buffer")))))
+
+(defun zen/modeline--mode ()
+  "Return the major mode, which opens its menu, and a mark with the one of the minor modes."
+  (unless (zen/modeline--narrow-p)
+    (let ((name (string-trim (substring-no-properties
+                              (if (stringp (car-safe mode-name)) (car mode-name)
+                                (format-mode-line mode-name))))))
+      (concat (propertize (zen/modeline--text name nil "Menu of the mode")
+                          'local-map mode-line-major-mode-keymap 'mouse-face 'mode-line-highlight)
+              (propertize (zen/modeline--text " …" 'zen/modeline-quiet "Minor modes")
+                          'local-map (define-keymap "<mode-line> <down-mouse-1>" mode-line-mode-menu)
+                          'mouse-face 'mode-line-highlight)))))
+
+(defun zen/modeline--notices ()
+  "Return what other parts of Emacs want on the screen, such as the clock of a task."
+  (let ((text (string-trim (format-mode-line global-mode-string))))
+    (unless (or (string-empty-p text) (zen/modeline--narrow-p))
+      (string-replace "%" "%%" text))))
 
 (defun zen/modeline--page ()
   "Return the page of a PDF, which has no line numbers."
@@ -149,7 +187,7 @@
 (defun zen/modeline--strut ()
   "Return a space without width that gives the line some room."
   (if (display-graphic-p)
-      (propertize " " 'display '(space :width (0) :height 1.4 :ascent 69)) ""))
+      (propertize " " 'display '(space :width (0) :height 1.45 :ascent 68)) ""))
 
 (defun zen/modeline-left ()
   "Return the left half of the mode line."
@@ -157,17 +195,19 @@
     (concat (zen/modeline--strut)
             ;; As wide without the focus: the name stays in place.
             (if active (zen/modeline--state) "   ")
-            "  " (zen/modeline--name active)
-            (when active (zen/modeline--odd)))))
+            (zen/modeline--name active)
+            (when active
+              (concat "  " (zen/modeline--position) (zen/modeline--odd) "  "
+                      (when-let* ((branch (zen/modeline--where))) (concat branch "  "))
+                      (zen/modeline--mode))))))
 
 (defun zen/modeline-right ()
   "Return the right half of the mode line."
   (if (not (mode-line-window-selected-p)) ""
     (concat (string-join (delq nil (list (zen/modeline--process) (zen/modeline--debug)
-                                         (zen/modeline--health) (zen/modeline--where)
-                                         (zen/modeline--page) (zen/modeline--position)))
+                                         (zen/modeline--health) (zen/modeline--notices)))
                          "   ")
-            " ")))
+            "  ")))
 
 (defun zen/tab-label (name current)
   "Return the tab called NAME, which is the CURRENT one or not."

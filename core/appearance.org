@@ -10,13 +10,15 @@
 * Appearance
 
 ** Mode line
-One color, and the rest is text.  The block on the left is the state of Meow: blue in Normal,
-green while you type, yellow while the leader waits, gray where the letters are the ones of
-the mode.  It always takes the same room, so the name beside it never moves; a dot after the
-name means not saved.  On the right, the problems when there are some, the branch and the
-position.  A process, a selection, a remote host or a narrowed buffer show up while they last.
+A dark band where the name of the buffer and the branch are cut with the color of the page.
+The block at the start is the state of Meow: blue in Normal, green while you type, yellow
+while the leader waits, gray where the letters are the ones of the mode.  The dot before the
+name means not saved; both have a place of their own, so the name never moves.  Then come the
+position, the branch and the mode, which opens a menu with a click, and =…= the one of the
+minor modes.  The right is for what needs attention: problems, a process, the clock of a task.
 
-It is in =lisp/zen-modeline.el=, made only of what Emacs has: no pictures, icons or packages.
+It is in =lisp/zen-modeline.el=, only with what Emacs has, and it takes ideas from Moody, from
+Mood-line and from the configuration of Gavinok.
 
 #+begin_src emacs-lisp
 (use-package nerd-icons
@@ -114,6 +116,8 @@ not cover are mixed from it here.
              (accent (face-foreground 'font-lock-function-name-face nil t))
              (copper (face-foreground 'font-lock-constant-face nil t))
              (sage (face-foreground 'font-lock-string-face nil t))
+             ;; Around the tabs and the mode line; what is chosen there has the color of the page.
+             (band (zen/mix "#000000" bg (if light 0.09 0.42)))
              (panel (zen/mix fg bg 0.05))
              (edge (zen/mix accent bg 0.42))
              (selection (zen/mix accent bg 0.24))
@@ -123,7 +127,9 @@ not cover are mixed from it here.
         ;; frame they were seen as dark frames around the tabs and the path.
         (apply #'custom-theme-set-faces 'user
                (mapcar (lambda (face)
-                         `(,face ((t (:background ,bg :box nil :overline nil :underline nil
+                         `(,face ((t (:background ,(if (string-prefix-p "header" (symbol-name face))
+                                                       bg band)
+                                      :box nil :overline nil :underline nil
                                       :foreground ,(if (memq face '(header-line header-line-active
                                                                          mode-line mode-line-active))
                                                        fg quiet))))))
@@ -147,7 +153,8 @@ not cover are mixed from it here.
          `(org-scheduled ((t (:foreground ,fg))))
          `(org-time-grid ((t (:foreground ,(zen/mix fg bg 0.3)))))
          `(ibuffer-filter-group-name ((t (:foreground ,accent :weight bold))))
-         `(zen/tab-current ((t (:foreground ,fg :background ,(zen/mix fg bg 0.13) :weight bold))))
+         `(zen/tab-current ((t (:foreground ,fg :background ,bg :weight bold))))
+         `(zen/modeline-ribbon ((t (:foreground ,fg :background ,bg))))
          `(zen/modeline-quiet ((t (:foreground ,quiet))))
          `(zen/modeline-modified ((t (:foreground ,copper :weight bold))))
          ;; Agent Shell: separate user input, tool activity and Markdown.
@@ -335,8 +342,12 @@ The tab bar only shows up with two or more tabs, each named after its project.
         (buffer-name buffer)))))
 
 (defun zen/tab-format (tab _index)
-  "Format TAB with some room, and a background if it is the current one."
+  "Format TAB with some room, cut in the band if it is the current one."
   (zen/tab-label (alist-get 'name tab) (eq (car tab) 'current-tab)))
+
+(defun zen/tab-rest ()
+  "Return a space with the color of the bar, which goes on from it to the end."
+  `((zen-rest menu-item ,(propertize " " 'face 'tab-bar) ignore)))
 
 (setq tab-bar-show 1
       tab-bar-close-button-show nil
@@ -345,7 +356,7 @@ The tab bar only shows up with two or more tabs, each named after its project.
       tab-bar-new-tab-choice "*scratch*"
       tab-bar-tab-name-function #'zen/tab-name
       tab-bar-tab-name-format-function #'zen/tab-format
-      tab-bar-format '(tab-bar-format-tabs tab-bar-separator))
+      tab-bar-format '(tab-bar-format-tabs zen/tab-rest))
 #+end_src
 
 ** Smooth scrolling
