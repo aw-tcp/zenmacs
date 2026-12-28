@@ -11,6 +11,8 @@
   (magit-diff-fontify-hunk t)            ; Syntax colors in the current hunk.
   (magit-diff-specify-hunk-foreground nil) ; Let the syntax colors through.
   (magit-save-repository-buffers 'dontask)
+  (magit-delete-by-moving-to-trash t)
+  (magit-no-confirm '(trash stage-all-changes unstage-all-changes set-and-push))
   (magit-format-file-function #'magit-format-file-nerd-icons)
   :hook (git-commit-setup . meow-insert-mode)) ; Start ready to type.
 

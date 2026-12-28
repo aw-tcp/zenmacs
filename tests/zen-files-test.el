@@ -70,19 +70,21 @@
   (should-error (zen/files--link "/srv/git/b.git" "C" "f" 1 1) :type 'user-error)
   (should-error (zen/files--link "https://example.org/b" "C" "f" 1 1) :type 'user-error))
 
-(ert-deftest zen-files-delete-asks-and-uses-the-trash ()
+(ert-deftest zen-files-delete-uses-the-trash-without-asking ()
   (zen-test/with-repository
+   (goto-char (point-max))
    (insert "not saved")
-   (let (trashed)
-     (cl-letf (((symbol-function 'move-file-to-trash) (lambda (file) (push file trashed)))
-               ((symbol-function 'yes-or-no-p) #'ignore))
-       (let ((delete-by-moving-to-trash t))
-         (zen/delete-file)
-         (should-not trashed)
-         (should (buffer-live-p buffer))
-         (cl-letf (((symbol-function 'yes-or-no-p) #'always)) (zen/delete-file))
-         (should (equal trashed (list path)))
-         (should-not (buffer-live-p buffer)))))))
+   (let (trashed (delete-by-moving-to-trash t))
+     (cl-letf (((symbol-function 'move-file-to-trash)
+                (lambda (file)
+                  (push (cons file (with-temp-buffer (insert-file-contents file) (buffer-string)))
+                        trashed)))
+               ((symbol-function 'yes-or-no-p) (lambda (&rest _) (ert-fail "It asked"))))
+       (zen/delete-file)
+       (should (equal path (caar trashed)))
+       ;; Nothing typed is lost.
+       (should (string-search "not saved" (cdar trashed)))
+       (should-not (buffer-live-p buffer))))))
 
 (ert-deftest zen-files-have-a-mode ()
   "Packages load after the core and put their modes first."

@@ -71,7 +71,7 @@
                                (buffer-string))))
          (restarts 0))
     (unwind-protect
-        (cl-letf (((symbol-function 'yes-or-no-p) #'always)
+        (cl-letf (((symbol-function 'yes-or-no-p) (lambda (&rest _) (ert-fail "It asked")))
                   ((symbol-function 'zen/restart) (lambda () (cl-incf restarts))))
           (make-directory origin)
           (funcall git origin "init" "-q")
@@ -112,7 +112,7 @@
                                (insert-file-contents (expand-file-name "file" user-emacs-directory))
                                (buffer-string)))))
     (unwind-protect
-        (cl-letf (((symbol-function 'yes-or-no-p) #'always)
+        (cl-letf (((symbol-function 'yes-or-no-p) (lambda (&rest _) (ert-fail "It asked")))
                   ((symbol-function 'zen/restart) #'ignore))
           (make-directory origin)
           (funcall git origin "init" "-q")

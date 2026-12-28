@@ -89,6 +89,27 @@
         "\\`Using vacuous schema\\'"))
 (add-to-list 'set-message-functions #'inhibit-message)
 
+(setq confirm-kill-processes nil
+      confirm-nonexistent-file-or-buffer nil
+      disabled-command-function nil       ; No command needs to be allowed first.
+      async-shell-command-buffer 'new-buffer
+      large-file-warning-threshold (* 100 1024 1024))
+(remove-hook 'kill-buffer-query-functions #'process-kill-buffer-query-function)
+
+(defun zen/save-silently (args)
+  "Make the first of ARGS save every file without asking, for the commands that quit."
+  (cons t (cdr args)))
+(dolist (command '(save-buffers-kill-emacs save-buffers-kill-terminal))
+  (advice-add command :filter-args #'zen/save-silently))
+
+(defun zen/dired-quiet ()
+  "Delete without asking in this folder, because the files go to the trash.
+Those of another machine are gone for good, so there it still asks."
+  (unless (file-remote-p default-directory)
+    (setq-local dired-no-confirm '(delete compress uncompress)
+                dired-recursive-deletes 'always)))
+(add-hook 'dired-mode-hook #'zen/dired-quiet)
+
 (keymap-global-set "<escape>" #'keyboard-escape-quit)
 (keymap-global-set "C-+" #'text-scale-increase)
 ;; C-z hid the window, which C-x C-z does too.  Undo is what every other program has there.
@@ -218,7 +239,8 @@ frame is a new window: the error stopped the rest of the redisplay hooks."
   (dired-free-space nil)
   (dired-hide-details-hide-symlink-targets nil)
   (dired-vc-rename-file t)
-  (dired-create-destination-dirs 'ask)
+  (dired-create-destination-dirs 'always)
+  (dired-recursive-copies 'always)
   (wdired-allow-to-change-permissions t)
   :hook (dired-mode . dired-hide-details-mode)
   :config
@@ -248,7 +270,7 @@ frame is a new window: the error stopped the rest of the redisplay hooks."
 (use-package treesit
   :ensure nil
   :custom
-  (treesit-auto-install-grammar 'ask)
+  (treesit-auto-install-grammar 'always) ; At a fixed commit.
   (treesit-font-lock-level 4) ; Most detailed highlighting.
   (treesit-enabled-modes t)
   :config

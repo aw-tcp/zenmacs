@@ -50,12 +50,14 @@ Compilers write places like this, and coding agents understand them."
                   (user-error "This buffer has no file")))
         (buffer (or (buffer-base-buffer) (current-buffer))))
     (unless (file-exists-p file) (user-error "The file is not on the disk"))
-    (when (yes-or-no-p (format "Move %s to the trash? " (file-name-nondirectory file)))
-      (delete-file file t)
-      ;; Already in the trash: closing must not offer to save it again.
-      (with-current-buffer buffer (set-buffer-modified-p nil))
-      (kill-buffer buffer)
-      (message "In the trash: %s" (abbreviate-file-name file)))))
+    ;; What was not saved goes to the trash with it.
+    (with-current-buffer buffer
+      (when (and (buffer-modified-p) (verify-visited-file-modtime))
+        (let ((before-save-hook nil) (after-save-hook nil)) (save-buffer)))
+      (set-buffer-modified-p nil))
+    (delete-file file t)
+    (kill-buffer buffer)
+    (message "In the trash: %s" (abbreviate-file-name file))))
 
 ;;; Links
 

@@ -285,7 +285,7 @@ have something half written there, the question joins it and you send both.
         (commit (and (derived-mode-p 'magit-mode) (fboundp 'magit-commit-at-point)
                      (magit-commit-at-point))))
     (unless commit
-      (save-some-buffers nil (lambda () (and buffer-file-name (file-in-directory-p buffer-file-name root))))
+      (save-some-buffers t (lambda () (and buffer-file-name (file-in-directory-p buffer-file-name root))))
       (when (let ((default-directory root))
               (string-empty-p (shell-command-to-string "git status --porcelain")))
         (user-error "No changes to review")))

@@ -61,6 +61,8 @@ machines are often busy.
   `README.org` and, if it is on by default, in `zen/modules`.
 - Names start with `zen/` (commands and settings) or `zen-` (files, features and tests).
   `aw-keys`, `aw-scope` and `aw-leading-char-face` belong to ace-window: do not rename them.
+- Never ask "are you sure?" about what can be undone or what the user just asked for. Ask only
+  before losing something for good or running code from a file.
 - State goes in `var/`, through `locate-user-emacs-file`. Anything new that stores the text
   or the name of a file must skip `zen/private-p` in `modules/security.org`.
 - Prefer what Emacs already has to a new package. After adding or updating one, the user

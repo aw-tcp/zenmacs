@@ -4,22 +4,21 @@
 (setq server-client-instructions nil) ; No "When done with this frame..." message.
 
 (defun zen/restart ()
-  "Save and restart Emacs, then open a window once it is back."
+  "Save everything and restart Emacs, then open a window once it is back."
   (interactive)
-  (save-some-buffers)
-  (when (yes-or-no-p "Restart Emacs? ")
-    (when (and (bound-and-true-p easysession--session-loaded)
-               (zen/session-worth-saving-p))
-      (easysession-save))
-    (when (daemonp)
-      ;; Runs outside Emacs and waits for the new server to answer.
-      (call-process
-       "setsid" nil 0 nil "sh" "-c"
-       (concat "sleep 1; for i in $(seq 40); do emacsclient "
-               (when (stringp (daemonp))
-                 (concat "-s " (shell-quote-argument (daemonp)) " "))
-               "-c -n && exit; sleep 0.25; done")))
-    (kill-emacs nil t)))
+  (save-some-buffers t)
+  (when (and (bound-and-true-p easysession--session-loaded)
+             (zen/session-worth-saving-p))
+    (easysession-save))
+  (when (daemonp)
+    ;; Runs outside Emacs and waits for the new server to answer.
+    (call-process
+     "setsid" nil 0 nil "sh" "-c"
+     (concat "sleep 1; for i in $(seq 40); do emacsclient "
+             (when (stringp (daemonp))
+               (concat "-s " (shell-quote-argument (daemonp)) " "))
+             "-c -n && exit; sleep 0.25; done")))
+  (kill-emacs nil t))
 
 (defun zen/first-frame ()
   "Mix the colors again once there is a graphical screen to ask about them.

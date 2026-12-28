@@ -161,7 +161,7 @@ encryption: keep them on an encrypted disk.  [[file:modules/security.org][module
 covered.
 
 * Update
-=SPC q u= shows what is new, asks, updates and restarts.  Only the packages that changed
+=SPC q u= updates and restarts.  Only the packages that changed
 are installed again.  It follows the branch =stable=, which only moves to a commit once it
 installs from nothing and passes every test, on Ubuntu and on Arch Linux.
 
