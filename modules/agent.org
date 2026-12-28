@@ -163,3 +163,145 @@ with a gap below the end."
                                        (and (derived-mode-p 'agent-shell-mode)
                                             command))))))
 #+end_src
+
+** Ask from the code
+The agent sees where you are.  =SPC A= sends the question, and it answers in the
+conversation of this project, or in a new one:
+
+| Key       | Action                                                           |
+|-----------+------------------------------------------------------------------|
+| =SPC A f= | Fix the error or warning on this line, or the selected ones      |
+| =SPC A e= | Explain the selection, or the function here                      |
+| =SPC A r= | Review the changes not committed, or the commit at point in Magit |
+| =SPC A a= | Ask anything about this place                                    |
+
+Explaining and reviewing ask it to change nothing.  Fixing does change files, with the
+permissions that you gave the agent.  If it is busy the question waits its turn, and if you
+have something half written there, the question joins it and you send both.
+
+#+begin_src emacs-lisp
+(declare-function agent-shell-insert "agent-shell")
+(declare-function agent-shell-prompt-queue "agent-shell-prompt-queue" (prompt))
+(declare-function flymake-diagnostics "flymake" (&optional beg end))
+(declare-function flymake-diagnostic-beg "flymake" (diag))
+(declare-function flymake-diagnostic-text "flymake" (diag &optional parts))
+
+(defun zen/agent-place (start end)
+  "Say which lines go from START to END, and quote them."
+  (let* ((name (if buffer-file-name
+                   (if-let* ((project (project-current)))
+                       (file-relative-name buffer-file-name (project-root project))
+                     (abbreviate-file-name buffer-file-name))
+                 (buffer-name)))
+         (text (string-trim-right (buffer-substring-no-properties start end)))
+         ;; Longer than any fence inside the text.
+         (fence (make-string (apply #'max 3 (mapcar (lambda (run) (1+ (length run)))
+                                                    (let (runs (from 0))
+                                                      (while (string-match "`\\{3,\\}" text from)
+                                                        (push (match-string 0 text) runs)
+                                                        (setq from (match-end 0)))
+                                                      runs)))
+                             ?`)))
+    (format "%s, lines %d to %d:\n\n%s\n%s\n%s" name
+            (line-number-at-pos start t) (line-number-at-pos (max start (1- end)) t)
+            fence text fence)))
+
+(defun zen/agent-bounds ()
+  "Return the selection, or the function here, or else the paragraph."
+  (cond ((use-region-p) (cons (region-beginning) (region-end)))
+        ((and (derived-mode-p 'prog-mode)
+              (when-let* ((bounds (bounds-of-thing-at-point 'defun))
+                          ((<= (car bounds) (point) (cdr bounds))))
+                bounds)))
+        ((bounds-of-thing-at-point 'paragraph))
+        (t (user-error "Nothing here to ask about"))))
+
+(defun zen/agent-send (text)
+  "Send TEXT to the agent of this project, or to a new one."
+  ;; Before anything leaves this buffer: the folder may be private.
+  (when (fboundp 'zen/refuse-agent) (zen/refuse-agent))
+  (require 'agent-shell)
+  (unless (or zen/agent (zen/installed-agents))
+    (user-error "No agent found; see the manual of Agent Shell"))
+  (let* ((shell (agent-shell--shell-buffer))
+         (state (buffer-local-value 'agent-shell--state shell))
+         (ready (map-nested-elt state '(:session :id))))
+    (with-current-buffer shell
+      (if (and ready (shell-maker-busy))
+          (progn (agent-shell-prompt-queue text)
+                 (message "The agent is busy: it answers next"))
+        (let* ((start (and ready (agent-shell--prompt-input-start)))
+               (draft (and start (not (string-blank-p
+                                       (buffer-substring-no-properties start (point-max)))))))
+          (agent-shell-insert :text (if draft (concat "\n\n" text) text)
+                              :submit (not draft) :shell-buffer shell))))))
+
+(defun zen/agent-problems ()
+  "Return the errors and warnings selected or on this line, the first one first."
+  (let ((start (if (use-region-p) (region-beginning) (pos-bol)))
+        (end (if (use-region-p) (region-end) (min (point-max) (1+ (pos-eol))))))
+    (sort (and (bound-and-true-p flymake-mode) (flymake-diagnostics start end))
+          :key #'flymake-diagnostic-beg)))
+
+(defun zen/agent-fix ()
+  "Ask the agent to fix the errors and warnings selected or on this line."
+  (interactive)
+  (let* ((problems (or (zen/agent-problems) (user-error "No problem on this line")))
+         (bounds (save-mark-and-excursion
+                   (goto-char (flymake-diagnostic-beg (car problems)))
+                   (zen/agent-bounds)))
+         (list (mapconcat (lambda (problem)
+                            (format "- line %d: %s"
+                                    (line-number-at-pos (flymake-diagnostic-beg problem) t)
+                                    (flymake-diagnostic-text problem)))
+                          problems "\n"))
+         (place (zen/agent-place (car bounds) (cdr bounds))))
+    ;; The agent reads the file from the disk.
+    (when (and buffer-file-name (buffer-modified-p)) (save-buffer))
+    (zen/agent-send (format "Fix this, and look for the cause instead of hiding it:\n\n%s\n\nIt is in %s"
+                            list place))))
+
+(defun zen/agent-explain ()
+  "Ask the agent to explain the selection, or the function here."
+  (interactive)
+  (let ((bounds (zen/agent-bounds)))
+    (zen/agent-send (concat "Explain this: what it does, why it is like this and what could go wrong. "
+                            "Do not change any file.\n\n"
+                            (zen/agent-place (car bounds) (cdr bounds))))))
+
+(defun zen/agent-ask (question)
+  "Ask the agent a QUESTION about the selection, or the function here."
+  (interactive (list (read-string "Ask about this: ")))
+  (when (string-blank-p question) (user-error "Nothing to ask"))
+  (let ((bounds (zen/agent-bounds)))
+    (zen/agent-send (concat question "\n\nIt is about "
+                            (zen/agent-place (car bounds) (cdr bounds))))))
+
+(defun zen/agent-review ()
+  "Ask the agent to review the commit at point in Magit, or the changes not committed."
+  (interactive)
+  (let ((root (or (locate-dominating-file default-directory ".git")
+                  (user-error "Not in a Git repository")))
+        (commit (and (derived-mode-p 'magit-mode) (fboundp 'magit-commit-at-point)
+                     (magit-commit-at-point))))
+    (unless commit
+      (save-some-buffers nil (lambda () (and buffer-file-name (file-in-directory-p buffer-file-name root))))
+      (when (let ((default-directory root))
+              (string-empty-p (shell-command-to-string "git status --porcelain")))
+        (user-error "No changes to review")))
+    ;; It reads the changes by itself, so a big one does not fill the conversation.
+    (zen/agent-send
+     (concat "Review "
+             (if commit (format "the commit %s" commit)
+               "the changes not committed in this repository, also the new files")
+             ". Say first what is wrong, with the file and the line, the worst first; then what "
+             "could be simpler. If it is good, say so. Do not change any file."))))
+
+(defvar-keymap zen/agent-map
+  :doc "Questions to the agent about this place."
+  "a" #'zen/agent-ask
+  "e" #'zen/agent-explain
+  "f" #'zen/agent-fix
+  "r" #'zen/agent-review)
+(zen/leader-group "A" "agent" zen/agent-map)
+#+end_src

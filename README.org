@@ -30,11 +30,13 @@ macOS once a week, all without a screen.
 It does not touch your current configuration:
 
 #+begin_src sh
-git clone https://github.com/aw-tcp/zenmacs.git ~/zenmacs
+git clone -b stable https://github.com/aw-tcp/zenmacs.git ~/zenmacs
 emacs --init-directory ~/zenmacs
 #+end_src
 
-The first start downloads the packages, at the commits in =elpaca.lock=.
+The first start downloads the packages, at the commits in =elpaca.lock=.  After that it is
+ready in about half a second, with every package loaded: 547 ms on a Ryzen 5 5500.
+=sh tests/bench.sh= measures yours.
 
 * Take the tour
 Press =SPC k t=, or the Tour button of the dashboard.  This is how you learn Zenmacs; there is
@@ -48,6 +50,13 @@ settings, with a lesson for each module you use.  Leave when you want: it goes o
 stopped.  =SPC k t= during the tour skips a lesson, goes back, opens any other or leaves.
 
 The practice project is deleted at the end.  The panel also links to the tutor of Meow.
+
+* What can I do here?
+Press =?=.  The menu has only what works at the cursor: a problem on the line, a test, a
+table, a merge conflict.  Each line also shows the key of the leader, so the menu teaches how
+to do without it.  In Dired and Magit =?= is the help of each, and =SPC o ?= works anywhere.
+
+[[file:docs/menu.png]]
 
 * Keys
 Zenmacs edits with [[https://github.com/meow-edit/meow][Meow]]: =i= types, =ESC= goes back to moving.  Then =SPC= is the
@@ -66,10 +75,14 @@ second an action.  Stop halfway and a menu shows the rest.
 | =SPC j d=           | Go to the definition                    |
 | =SPC l a=, =SPC l r=  | Fix the code at point, rename a symbol  |
 | =SPC R s=, =SPC R t=  | Send code to a REPL, run the test here  |
+| =SPC R c=           | Build, or run a target of the project   |
 | =SPC v v=           | Git status                              |
 | =SPC w v=, =SPC w s=  | Split right, below                      |
 | =SPC o t=, =SPC o a=  | Terminal, agenda                        |
 | =SPC a=             | Start a coding agent                    |
+| =SPC A f=, =SPC A e=  | Ask it to fix this error, explain this  |
+| =SPC A r=           | Ask it to review the changes            |
+| =SPC u t=           | Switch between dark and light           |
 | =SPC q r=, =SPC q u=  | Restart Emacs, update Zenmacs           |
 
 * Pictures
@@ -81,9 +94,13 @@ Notes in Org:
 
 [[file:docs/org.png]]
 
-The colors are [[https://github.com/if-not-nil/bark][Bark]], prod. if-not-nil.  They come from =themes/bark.json=; set
+Light, when the desktop is:
+
+[[file:docs/light.png]]
+
+The colors are [[https://github.com/if-not-nil/bark][Bark]], prod. if-not-nil, with a light version made here.  They come from =themes/bark.json=; set
 =zen/palette-file= to another file of that shape to follow your desktop, or to =nil=
-for Modus Vivendi.  The pictures use =zen/opacity= at 93, and a compositor that blurs.
+for the Modus themes.  =zen/appearance= can be =dark=, =light= or =auto=, which asks the desktop.  The pictures use =zen/opacity= at 93, and a compositor that blurs.
 
 * Make it yours
 Two files in =~/.config/zenmacs/= are yours, and updates never touch them.
@@ -107,6 +124,14 @@ Two files in =~/.config/zenmacs/= are yours, and updates never touch them.
 ;;; config.el -*- lexical-binding: t; -*-
 (use-package rainbow-mode :ensure t)
 (keymap-set zen/toggle-map "R" #'rainbow-mode)   ; SPC u R
+#+end_src
+
+A language that is missing is a mode and one entry, which gives it a server, a REPL, the
+menu and a line in the doctor:
+
+#+begin_src emacs-lisp
+(use-package zig-ts-mode :ensure t :mode "\\.zig\\'")
+(zen/language 'zig :modes '(zig-ts-mode) :server "zls" :run '("zig" "run" file))
 #+end_src
 
 | Module     | What it adds                                        |
@@ -137,7 +162,8 @@ covered.
 
 * Update
 =SPC q u= shows what is new, asks, updates and restarts.  Only the packages that changed
-are installed again.  =git pull= and a restart do the same.
+are installed again.  It follows the branch =stable=, which only moves to a commit once it
+installs from nothing and passes every test, on Ubuntu and on Arch Linux.
 
 If something broke, =SPC q U= undoes the last update.
 

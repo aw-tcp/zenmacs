@@ -22,6 +22,8 @@
     ;; In a folder, which cannot be edited, Emacs only says so.  With a region the first
     ;; two still take its text.
     zen/dired-copy zen/dired-cut zen/dired-paste zen/dired-preview dired-do-redisplay
+    ;; The same question as `dired-summary', with every key instead of a line of them.
+    zen/dired-help
     ;; j and k move in every list, and what the mode had there is on M-j and M-k, which
     ;; edit text and so did nothing.
     meow-next meow-prev zen/original-key

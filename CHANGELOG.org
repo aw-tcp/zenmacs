@@ -1,13 +1,30 @@
 #+title: Changes in Zenmacs
 
-* Unreleased
+* 0.2.0 (2026-12-27)
+- =?= asks what can be done here: a menu with only what works at the cursor, in code, Org, text,
+  PDF and lists of results.  Each line shows the key of the leader.  =SPC o ?= opens it anywhere.
+- =SPC A= asks the coding agent about the code: fix the error on the line, explain the function,
+  review the changes or the commit, or any question.
+- One table for the languages, =zen/languages=, with the server, the REPL, how to run and how to
+  test.  New: tests in C, C++, Java, Ruby, PHP and Elixir, JShell, and servers for Java, Ruby,
+  PHP, Elixir and Docker.  =zen/language= adds another from =config.el=.  It takes the place of
+  =zen/eglot-servers=.
+- =SPC R c= runs a target of the project: Make, just, npm, Cargo, Go, CMake, Meson, Maven, Gradle
+  or Mix.
+- Light colors that follow the desktop, and =SPC u t= to switch.  =zen/appearance= decides.
+- A mode line of our own, which says only what is unusual, in the place of Doom Modeline.
+- =SPC q u= only offers versions that passed every test, from the branch =stable=.
+- The engine of the terminal is compared with a known sum before Emacs loads it, and the
+  grammars of Rust and Lua have a fixed commit.
+- Gone: the flash of the windows and =zen/flash-windows=, the focus timer, and the keys of the
+  calculator, IRC and three ways to write symbols.  =SPC SPC= still runs what Emacs has.
 - No key of Emacs is replaced any more, and a test compares them.  =C-x b=, =M-y=, =M-g g=,
   =M-$= and =C-h f/v/k/o= are the native ones; what they did is on =SPC=.  In Dired,
   Magit and the like =j= and =k= move, and what they had there is on =M-j= and =M-k=.
 - Good keys that were wasted changed hands, and what they did has another one: =C-z= undoes and
   =C-S-z= redoes, and in Dired =h= goes up, =l= goes in and =e= edits the names.
 - Dired has a layer on its free keys: =TAB= previews, =,= hides the hidden files, and =M-w=,
-  =C-w= and =C-y= carry files.  =SPC o ?= shows all its keys by what they are for.  It also has
+  =C-w= and =C-y= carry files.  =?= shows all its keys by what they are for.  It also has
   colors, shows where the links go and renames in Git.
 - Audio and video can go to the trash: Ready Player did not let them.
 - A calmer agenda: big titles, plain words and a color only for what is late or due.
@@ -35,7 +52,6 @@
   projects.
 - The letters of the dashboard follow the palette.
 - Messages that nobody asked for, such as "No event to add", stay in =*Messages*=.
-- Windows no longer flash when they get the focus; =zen/flash-windows= brings it back.
 - =M-e= and the like see a sentence after one space.
 - The module =bitwarden=, off by default, copies passwords with =SPC B= and gives them to Emacs.
 

@@ -57,3 +57,22 @@ jobs:
         run: emacs -Q --batch -l tests/check.el
         env:
           ZENMACS_PACKAGES: ${{ github.workspace }}
+
+  # `SPC q u' updates from this branch, so nobody gets a commit that fails above.
+  stable:
+    needs: [check, arch]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Move the branch stable here
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REFS: repos/${{ github.repository }}/git/refs
+        run: |
+          if gh api "$REFS/heads/stable" >/dev/null 2>&1; then
+            gh api -X PATCH "$REFS/heads/stable" -f sha="$GITHUB_SHA" -F force=false
+          else
+            gh api -X POST "$REFS" -f ref=refs/heads/stable -f sha="$GITHUB_SHA"
+          fi

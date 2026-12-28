@@ -22,7 +22,49 @@ copy the output; =i= goes back to the shell.  In full-screen programs such as Ne
 box of =M-x=.  It is always the same shell, wherever it was called from, and hiding
 it stops nothing.
 
+The engine is a program already built, which Emacs would load without looking.  It is
+compared first with the sums of the version in =elpaca.lock=, written here; one that differs
+is deleted.  A new version of Ghostel needs new sums, and a test says so.
+
 #+begin_src emacs-lisp
+(defconst zen/ghostel-version "0.69.0" "Version of the engine that `zen/ghostel-sums' describes.")
+(defconst zen/ghostel-sums
+  '(("ghostel-module-x86_64-linux.so"
+     . "a920004f6e80ac2c3f9ab49f300b59f53048b59062e428b98f612f13770b95d3")
+    ("ghostel-module-aarch64-linux.so"
+     . "81e757c90f20d8d90f416331562808e9397909c89b35a17f6b99ebcc8121b15f")
+    ("ghostel-module-x86_64-linux-musl.so"
+     . "bfadc4511a3f4686f5091fc702a7cf67c6ed3bd5c33077f421db3015aa249c9f")
+    ("ghostel-module-aarch64-linux-musl.so"
+     . "5f245cd1d8a3e1840d7422400332af30ff552d648f8f672f387ecb1ddae3d080")
+    ("ghostel-module-x86_64-macos.dylib"
+     . "505bf094fdbc152d4dd67d753af34f0b0af89b54943288451f587cc304aed0cf")
+    ("ghostel-module-aarch64-macos.dylib"
+     . "1c6617cfb2a8bcae3c1a26a8045bbe4867b9639df78645e2009edc78ba83ed26")
+    ("ghostel-module-x86_64-freebsd.so"
+     . "97410d2fbb8e4ecc86e014972899a440ca17b2fcfdaf31ba0c45e2d132b2291b"))
+  "SHA-256 of each file of the engine, as (NAME . SUM).")
+
+(defun zen/ghostel-verified (download url file)
+  "Call DOWNLOAD with URL and FILE, but keep only what `zen/ghostel-sums' knows."
+  (let* ((new (concat file ".new"))
+         (sum (alist-get (file-name-nondirectory url) zen/ghostel-sums nil nil #'equal))
+         (from (and sum (funcall download url new))))
+    (unwind-protect
+        (cond ((null sum)
+               (error "No known sum for %s; M-x ghostel-module-compile builds it here" url))
+              ((null from) nil)
+              ((equal sum (with-temp-buffer
+                            (set-buffer-multibyte nil)
+                            (insert-file-contents-literally new)
+                            (secure-hash 'sha256 (current-buffer))))
+               (rename-file new file t)
+               from)
+              (t (error "%s is not the file that Zenmacs knows; it was deleted" url)))
+      (when (file-exists-p new) (delete-file new)))))
+(with-eval-after-load 'ghostel-module-install
+  (advice-add 'ghostel--download-file :around #'zen/ghostel-verified))
+
 (use-package ghostel
   :ensure t
   :commands (ghostel ghostel-new ghostel-project ghostel-project-new

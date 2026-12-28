@@ -60,7 +60,8 @@
 (defvar zen/dired-moved
   '(("h" dired-up-directory "C-h m")      ; It was `describe-mode'.
     ("l" dired-find-file "M-l")           ; It was `dired-do-redisplay'.
-    ("e" wdired-change-to-wdired-mode "RET")) ; It opened, as RET and f do.
+    ("e" wdired-change-to-wdired-mode "RET") ; It opened, as RET and f do.
+    ("?" zen/dired-help "C-h m")) ; It listed a few keys in one line.
   "Keys of Dired with a better use, as (KEY COMMAND WHERE).
 WHERE is the key that does what KEY did.")
 

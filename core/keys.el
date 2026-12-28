@@ -204,10 +204,7 @@ Closing a pane exits immediately and never kills its buffer."
   "l" #'cape-line
   "w" #'cape-dict
   "k" #'cape-keyword
-  ":" #'cape-emoji
-  "\\" #'cape-tex
-  "&" #'cape-sgml
-  "r" #'cape-rfc1345)
+  ":" #'cape-emoji)
 
 ;; The guide reads the live key maps and never runs a command.
 (require 'zen-key-guide (locate-user-emacs-file "lisp/zen-key-guide.el"))
@@ -270,14 +267,13 @@ Closing a pane exits immediately and never kills its buffer."
   "l" #'visual-line-mode
   "s" #'jinx-mode
   "h" #'hs-toggle-hiding
-  "H" #'hs-toggle-all)
+  "H" #'hs-toggle-all
+  "t" #'zen/toggle-appearance)
 
 (defvar-keymap zen/open-map
   :doc "Open tools."
   "k" #'consult-kmacro
-  "?" #'zen/casual
-  "C" #'calc
-  "I" #'erc
+  "?" #'zen/menu
   "u" #'vundo)
 
 (defvar-keymap zen/quit-map
@@ -324,6 +320,7 @@ above with `define-keymap'.  A module left out leaves no dead keys."
 (keymap-global-set "C-c y" #'consult-yank-pop)
 
 (require 'zen-tools (locate-user-emacs-file "lisp/zen-tools.el"))
+(autoload 'zen/menu (locate-user-emacs-file "lisp/zen-menu.el") nil t)
 (autoload 'zen/surround (locate-user-emacs-file "lisp/zen-surround.el") nil t)
 (dolist (command '(zen/copy-path zen/copy-place zen/delete-file))
   (autoload command (locate-user-emacs-file "lisp/zen-files.el") nil t))

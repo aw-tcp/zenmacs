@@ -18,10 +18,7 @@
 (use-package elfeed :ensure t :commands (elfeed elfeed-add-feed)
   :custom (elfeed-db-directory (locate-user-emacs-file "var/elfeed/")))
 (use-package devdocs :ensure t :commands (devdocs-install devdocs-lookup))
-(use-package pomm :ensure t :commands pomm-start
-  :custom (pomm-state-file-location (locate-user-emacs-file "var/pomm")))
 
 (define-keymap :keymap zen/open-map
   "e" #'elfeed
-  "d" #'devdocs-lookup
-  "P" #'pomm-start)
+  "d" #'devdocs-lookup)

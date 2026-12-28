@@ -10,8 +10,8 @@
 * Reading
 
 ** Reading and tools
-PDF and EPUB files open as any other file.  =SPC o e= reads the feeds, =SPC o d= looks up
-a manual without a connection and =SPC o P= starts a focus timer.
+PDF and EPUB files open as any other file.  =SPC o e= reads the feeds and =SPC o d= looks up
+a manual without a connection.
 
 #+begin_src emacs-lisp
 (defun zen/pdf-server ()
@@ -31,8 +31,6 @@ a manual without a connection and =SPC o P= starts a focus timer.
 (use-package elfeed :ensure t :commands (elfeed elfeed-add-feed)
   :custom (elfeed-db-directory (locate-user-emacs-file "var/elfeed/")))
 (use-package devdocs :ensure t :commands (devdocs-install devdocs-lookup))
-(use-package pomm :ensure t :commands pomm-start
-  :custom (pomm-state-file-location (locate-user-emacs-file "var/pomm")))
 #+end_src
 
 ** Keys
@@ -41,6 +39,5 @@ On =SPC o=.
 #+begin_src emacs-lisp
 (define-keymap :keymap zen/open-map
   "e" #'elfeed
-  "d" #'devdocs-lookup
-  "P" #'pomm-start)
+  "d" #'devdocs-lookup)
 #+end_src

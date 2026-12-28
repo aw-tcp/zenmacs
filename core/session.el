@@ -26,6 +26,8 @@
 Without one, Emacs rounds every color to what a terminal can show."
   (when (display-graphic-p)
     (remove-hook 'server-after-make-frame-hook #'zen/first-frame)
+    ;; The daemon may have started before the desktop could answer.
+    (when (eq zen/appearance 'auto) (zen/follow-appearance (zen/ask-appearance)))
     (zen/theme-extras)
     (zen/pulse-set-colors)))
 

@@ -162,6 +162,16 @@ The packages of the personal configuration are left out."
         (user-error "Git: %s" (string-trim (buffer-string))))
       (string-trim (buffer-string)))))
 
+(defun zen/update-source ()
+  "Return the branch that updates come from.
+It is `stable', which only moves to a commit after every test passed on it.  A copy
+of the repository without that branch follows the one it tracks."
+  (let ((stable (concat (car (split-string (zen/git "rev-parse" "--abbrev-ref" "@{upstream}") "/"))
+                        "/stable")))
+    (if (ignore-errors (zen/git "rev-parse" "--verify" "--quiet" (concat "refs/remotes/" stable)))
+        stable
+      "@{upstream}")))
+
 (defun zen/update ()
   "Show what is new in Zenmacs, and update and restart if accepted."
   (interactive)
@@ -169,14 +179,15 @@ The packages of the personal configuration are left out."
     (user-error "Commit or undo your changes to Zenmacs first"))
   (message "Looking for updates…")
   (zen/git "fetch" "--quiet" "--tags")
-  (let ((news (zen/git "log" "--format=- %s" "HEAD..@{upstream}")))
+  (let* ((source (zen/update-source))
+         (news (zen/git "log" "--format=- %s" (concat "HEAD.." source))))
     (if (string-empty-p news)
         (message "Zenmacs is up to date")
       (when (save-window-excursion
               (with-help-window "*Zenmacs update*"
                 (princ (concat "New in Zenmacs\n\n" news "\n")))
               (yes-or-no-p "Update Zenmacs? "))
-        (zen/git "merge" "--ff-only" "--quiet" "@{upstream}")
+        (zen/git "merge" "--ff-only" "--quiet" source)
         (message "Updated; restart to use it")
         (zen/restart)))))
 
@@ -211,6 +222,10 @@ and =j= and =k= to go down and up, as everywhere.
 What a mode had on those two is on =M-j= and =M-k=: in Dired they go to a file and hide
 lines, in Magit they jump and discard.  It is one rule for every mode, also the ones of
 packages you add, so none needs keys of its own.
+
+=?= asks what can be done here: a menu of this language, of Org or of the text, whose lines
+also show the key in the leader.  In Dired and Magit =?= already is the help of each; =SPC o ?=
+is the same menu everywhere.
 
 =S= works on pairs: with a selection it puts it inside the brackets or quotes typed next, and
 without one it changes the ones around the cursor; =DEL= removes them.
@@ -320,6 +335,7 @@ without one it changes the ones around the cursor; =DEL= removes them.
      '("Y" . meow-sync-grab)
      '("z" . meow-pop-selection)
      '("'" . repeat)
+     '("?" . zen/menu)
      '("=" . meow-indent)
      '("<escape>" . ignore)))
   (meow-setup)

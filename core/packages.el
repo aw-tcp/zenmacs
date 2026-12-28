@@ -138,6 +138,16 @@ The packages of the personal configuration are left out."
         (user-error "Git: %s" (string-trim (buffer-string))))
       (string-trim (buffer-string)))))
 
+(defun zen/update-source ()
+  "Return the branch that updates come from.
+It is `stable', which only moves to a commit after every test passed on it.  A copy
+of the repository without that branch follows the one it tracks."
+  (let ((stable (concat (car (split-string (zen/git "rev-parse" "--abbrev-ref" "@{upstream}") "/"))
+                        "/stable")))
+    (if (ignore-errors (zen/git "rev-parse" "--verify" "--quiet" (concat "refs/remotes/" stable)))
+        stable
+      "@{upstream}")))
+
 (defun zen/update ()
   "Show what is new in Zenmacs, and update and restart if accepted."
   (interactive)
@@ -145,14 +155,15 @@ The packages of the personal configuration are left out."
     (user-error "Commit or undo your changes to Zenmacs first"))
   (message "Looking for updates…")
   (zen/git "fetch" "--quiet" "--tags")
-  (let ((news (zen/git "log" "--format=- %s" "HEAD..@{upstream}")))
+  (let* ((source (zen/update-source))
+         (news (zen/git "log" "--format=- %s" (concat "HEAD.." source))))
     (if (string-empty-p news)
         (message "Zenmacs is up to date")
       (when (save-window-excursion
               (with-help-window "*Zenmacs update*"
                 (princ (concat "New in Zenmacs\n\n" news "\n")))
               (yes-or-no-p "Update Zenmacs? "))
-        (zen/git "merge" "--ff-only" "--quiet" "@{upstream}")
+        (zen/git "merge" "--ff-only" "--quiet" source)
         (message "Updated; restart to use it")
         (zen/restart)))))
 
@@ -282,6 +293,7 @@ Git keeps the commit from before a merge or a pull in ORIG_HEAD."
      '("Y" . meow-sync-grab)
      '("z" . meow-pop-selection)
      '("'" . repeat)
+     '("?" . zen/menu)
      '("=" . meow-indent)
      '("<escape>" . ignore)))
   (meow-setup)

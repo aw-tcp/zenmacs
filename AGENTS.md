@@ -41,7 +41,9 @@ machines are often busy.
 | `core/*.org`, `modules/*.org` | The source. Each writes the `.el` of the same name |
 | `early-init.el`, `banner.txt`, `templates.eld` | Generated from `core/startup`, `core/appearance` and `core/completion` |
 | `lisp/zen-*.el` | Longer code, written by hand |
-| `themes/bark-theme.el` | Takes its colors from the JSON in `zen/palette-file` |
+| `lisp/zen-languages.el` | `zen/languages`: server, REPL, run and tests of each language |
+| `lisp/zen-menu.el` | What `?` shows in each mode |
+| `themes/bark-theme.el` | Takes its colors from the JSON that `zen/palette` returns, dark or light |
 | `tests/zen-*-test.el` | Loaded by `check.el` |
 
 ## Rules
@@ -62,11 +64,13 @@ machines are often busy.
 - State goes in `var/`, through `locate-user-emacs-file`. Anything new that stores the text
   or the name of a file must skip `zen/private-p` in `modules/security.org`.
 - Prefer what Emacs already has to a new package. After adding or updating one, the user
-  runs `M-x zen/lock-packages` to write `elpaca.lock`; do not edit it by hand.
+  runs `M-x zen/lock-packages` to write `elpaca.lock`; do not edit it by hand. A new Ghostel
+  also needs its sums in `modules/terminal.org`; a test compares the version.
 - Inside a source block, a line that starts with `*` or `#+` needs a comma before it, or
   Org ends the block there.
 - What a user notices goes in `CHANGELOG.org`. A release changes `zen/version` in
   `core/tools.org`, the changelog and the tag together.
+- Users update from the branch `stable`. CI moves it after the tests pass; never push to it.
 
 ## Keys
 
@@ -77,6 +81,8 @@ machines are often busy.
   A good key with a useless command may move, if that command stays on another key; list it in
   `zen-native/moved`.
 - Each command has a single key in the leader. A test enforces it, aliases included.
+- What makes sense only in some place also goes in its menu, in `lisp/zen-menu.el`, with a
+  function that hides it where it cannot work.
 - A new command gets a title in `lisp/zen-key-guide.el`; Which-Key shows it too.
 - The tour in `lisp/zen-tutor.el` is the only documentation for users. What a person has to
   learn gets a lesson there, and so does each module; a test asks for the second.

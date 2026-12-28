@@ -1,7 +1,7 @@
 ;;; tools.el -*- lexical-binding: t; -*-
 ;; Generated from tools.org -- do not edit.
 
-(defconst zen/version "0.1.0" "Version of Zenmacs.")
+(defconst zen/version "0.2.0" "Version of Zenmacs.")
 
 (defun zen/doctor-programs ()
   "Return the programs that Zenmacs uses, as (NAME . PURPOSE)."
@@ -10,8 +10,16 @@
      ("rg" . "search in files") ("fd" . "search for files"))
    (when (memq 'prog zen/modules)
      (append '(("direnv" . "tools of each project"))
-             (mapcar (lambda (server) (cons server "language server"))
-                     (delete-dups (mapcar #'cdr (bound-and-true-p zen/eglot-servers))))))
+             ;; One line for each server, with every language that it knows.
+             (let (servers)
+               (pcase-dolist (`(,name . ,properties) (bound-and-true-p zen/languages))
+                 (when-let* ((server (plist-get properties :server))
+                             (program (if (consp server) (car server) server)))
+                   (push (symbol-name name) (alist-get program servers nil nil #'equal))))
+               (mapcar (lambda (entry)
+                         (cons (car entry) (concat "language server: "
+                                                   (string-join (reverse (cdr entry)) ", "))))
+                       (nreverse servers)))))
    (when (memq 'org zen/modules) '(("pandoc" . "export to DOCX")))
    (when (memq 'reading zen/modules) '(("unzip" . "EPUB files")))
    (when (memq 'mail zen/modules) '(("mu" . "mail") ("secret-tool" . "password of the mail")))
@@ -53,16 +61,8 @@
 
 (use-package casual
   :ensure t
+  :commands (casual-ibuffer-tmenu casual-calc-tmenu casual-agenda-tmenu)
   :bind (:map isearch-mode-map ("C-c ?" . casual-isearch-tmenu)))
-(defun zen/casual ()
-  "Open a menu for the current buffer."
-  (interactive)
-  (call-interactively
-   (cond ((derived-mode-p 'dired-mode) #'zen/dired-help)
-         ((derived-mode-p 'ibuffer-mode) #'casual-ibuffer-tmenu)
-         ((derived-mode-p 'calc-mode) #'casual-calc-tmenu)
-         ((derived-mode-p 'org-agenda-mode) #'casual-agenda-tmenu)
-         (t #'casual-editkit-main-tmenu))))
 
 (use-package vundo
   :ensure t

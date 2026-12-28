@@ -8,13 +8,63 @@
       modus-themes-italic-constructs t ; Comments.
       modus-themes-bold-constructs t   ; Keywords.
       modus-themes-headings '((0 . (1.5)) (1 . (1.3)) (2 . (1.15)) (3 . (1.05))))
-(if (not (and zen/palette-file (file-readable-p zen/palette-file)))
-    (load-theme 'modus-vivendi t)
-  (condition-case err
-      (load-theme 'bark t)
-    (error
-     (display-warning 'bark (format "Using Modus Vivendi: %s" (error-message-string err)))
-     (load-theme 'modus-vivendi t))))
+;; What the desktop prefers.  Emacs only knows it by itself in some systems.
+(defvar zen/system-appearance nil "`dark' or `light', the last thing the desktop said, or nil.")
+(defvar zen/theme-file nil "Palette in use, read by the Bark theme.")
+
+(defun zen/portal-appearance (value)
+  "Return the appearance in VALUE, as the desktop portal of Linux sends it."
+  (pcase (car (flatten-list value)) (1 'dark) (2 'light)))
+
+(defun zen/ask-appearance ()
+  "Ask the desktop whether it is `dark' or `light', or return nil if it does not say."
+  (or (bound-and-true-p toolkit-theme)
+      (cond
+       ((eq system-type 'darwin)
+        ;; It fails when the setting is missing, which means light.
+        (if (eq 0 (ignore-errors (call-process "defaults" nil nil nil "read" "-g"
+                                               "AppleInterfaceStyle")))
+            'dark 'light))
+       ((and (getenv "DBUS_SESSION_BUS_ADDRESS") (require 'dbus nil t))
+        (zen/portal-appearance
+         (ignore-errors
+           (dbus-call-method :session "org.freedesktop.portal.Desktop"
+                             "/org/freedesktop/portal/desktop"
+                             "org.freedesktop.portal.Settings" "Read" :timeout 300
+                             "org.freedesktop.appearance" "color-scheme")))))))
+
+(defun zen/light-p ()
+  "Return non-nil if the light colors are the ones to use now."
+  (pcase zen/appearance
+    ('light t)
+    ('auto (and (eq zen/system-appearance 'light)
+                ;; Another program may already change a palette that is not mine.
+                (or zen/light-palette-file (null zen/palette-file)
+                    (equal zen/palette-file (locate-user-emacs-file "themes/bark.json")))))))
+
+(defun zen/palette ()
+  "Return the palette to use now, or nil for the Modus themes."
+  (cond ((not (zen/light-p)) zen/palette-file)
+        (zen/light-palette-file)
+        (zen/palette-file (locate-user-emacs-file "themes/bark-light.json"))))
+
+(defun zen/load-theme ()
+  "Load the theme for the palette and the appearance of now."
+  (let* ((plain (if (zen/light-p) 'modus-operandi 'modus-vivendi))
+         (file (zen/palette))
+         (theme (if (and file (file-readable-p file)) 'bark plain)))
+    (setq zen/theme-file file)
+    (condition-case err
+        (load-theme theme t)
+      (error
+       (display-warning 'bark (format "Using the Modus themes: %s" (error-message-string err)))
+       (load-theme (setq theme plain) t)))
+    (dolist (other '(bark modus-operandi modus-vivendi))
+      (when (and (not (eq other theme)) (custom-theme-enabled-p other))
+        (disable-theme other)))))
+
+(when (eq zen/appearance 'auto) (setq zen/system-appearance (zen/ask-appearance)))
+(zen/load-theme)
 (setq inhibit-startup-screen t
       initial-scratch-message nil
       use-short-answers t
@@ -204,8 +254,10 @@ frame is a new window: the error stopped the rest of the redisplay hooks."
   :config
   (dolist (source '((qmljs "https://github.com/yuja/tree-sitter-qmljs"
                            :commit "de96ed62abded51fcdfcbeaaa120e0dd0d20c697")
-                    (rust "https://github.com/tree-sitter/tree-sitter-rust")
-                    (lua "https://github.com/tree-sitter-grammars/tree-sitter-lua")))
+                    (rust "https://github.com/tree-sitter/tree-sitter-rust"
+                          :commit "18b0515fca567f5a10aee9978c6d2640e878671a")
+                    (lua "https://github.com/tree-sitter-grammars/tree-sitter-lua"
+                         :commit "db16e76558122e834ee214c8dc755b4a3edc82a9")))
     (add-to-list 'treesit-language-source-alist source)))
 (use-package markdown-ts-mode
   :ensure nil

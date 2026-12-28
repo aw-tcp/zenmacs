@@ -8,31 +8,8 @@
   (nerd-icons-scale-factor 0.9)
   (nerd-icons-default-adjust 0.15))
 
-(use-package doom-modeline
-  :ensure t
-  :custom
-  (doom-modeline-height 28)
-  (doom-modeline-bar-width 2)
-  (doom-modeline-modal-icon nil) ; The Meow state is a plain colored letter.
-  (meow-replace-state-name-list
-   '((normal . "N") (insert . "I") (motion . "M") (keypad . "K") (beacon . "B")))
-  (doom-modeline-buffer-file-name-style 'file-name)
-  (doom-modeline-major-mode-color-icon nil)
-  (doom-modeline-buffer-encoding nil)
-  (doom-modeline-env-version nil)
-  (doom-modeline-percent-position nil)
-  (doom-modeline-workspace-name nil)
-  (doom-modeline-check 'simple)
-  (doom-modeline-vcs-max-length 20)
-  :config
-  (column-number-mode 1)
-  ;; Keep the built-in layouts for Dired, Magit and other special buffers.
-  (doom-modeline-def-modeline 'main
-    '(bar window-state modals matches buffer-info remote-host selection-info)
-    '(compilation debug process vcs check major-mode buffer-position))
-  ;; Its own dashboard line would come back over the hidden one.
-  (setq doom-modeline-mode-alist (assq-delete-all 'dashboard-mode doom-modeline-mode-alist))
-  (doom-modeline-mode 1))
+(require 'zen-modeline (locate-user-emacs-file "lisp/zen-modeline.el"))
+(zen/modeline-setup)
 
 ;; Popups, the dashboard and Agent Shell do not need a mode line.
 (use-package hide-mode-line
@@ -88,8 +65,12 @@
   (append
    (cl-mapcar (lambda (face color) `(,face ((t (:foreground ,color :background ,color)))))
               '(zen/banner-1 zen/banner-2 zen/banner-3 zen/banner-4 zen/banner-5)
-              (list (zen/mix "#ffffff" green 0.55) (zen/mix "#ffffff" green 0.28) green
-                    (zen/mix green bg 0.8) (zen/mix green bg 0.64)))
+              ;; From light to dark, on a dark background and on a light one.
+              (if (> (apply #'+ (color-name-to-rgb bg)) 1.5)
+                  (list (zen/mix green bg 0.64) (zen/mix green bg 0.8) green
+                        (zen/mix "#000000" green 0.2) (zen/mix "#000000" green 0.38))
+                (list (zen/mix "#ffffff" green 0.55) (zen/mix "#ffffff" green 0.28) green
+                      (zen/mix green bg 0.8) (zen/mix green bg 0.64))))
    (let ((shadow (zen/mix green bg 0.28)))
      `((zen/banner-text ((t (:foreground ,green))))
        (zen/banner-shadow ((t (:foreground ,shadow))))
@@ -100,14 +81,16 @@
   (let ((bg (face-background 'default nil t))
         (fg (face-foreground 'default nil t)))
     (when (and (color-name-to-rgb bg) (color-name-to-rgb fg))
-      (let* ((dim-bg (zen/mix "#000000" bg 0.3))
+      (let* ((light (> (apply #'+ (color-name-to-rgb bg)) 1.5))
+             ;; On paper the same step down looks far darker.
+             (dim-bg (zen/mix "#000000" bg (if light 0.05 0.3)))
              (accent (face-foreground 'font-lock-function-name-face nil t))
              (copper (face-foreground 'font-lock-constant-face nil t))
              (sage (face-foreground 'font-lock-string-face nil t))
              (panel (zen/mix fg bg 0.05))
              (edge (zen/mix accent bg 0.42))
              (selection (zen/mix accent bg 0.24))
-             (quiet (zen/mix fg bg 0.62)))
+             (quiet (zen/mix fg bg (if light 0.72 0.62))))
         (apply #'custom-theme-set-faces 'user (zen/banner-faces sage bg))
         (custom-theme-set-faces
          'user
@@ -128,9 +111,9 @@
          `(org-scheduled ((t (:foreground ,fg))))
          `(org-time-grid ((t (:foreground ,(zen/mix fg bg 0.3)))))
          `(ibuffer-filter-group-name ((t (:foreground ,accent :weight bold))))
-         `(doom-modeline-bar ((t (:background ,copper))))
-         `(doom-modeline-bar-inactive ((t (:background ,panel))))
-         `(doom-modeline-buffer-modified ((t (:foreground ,copper :weight bold))))
+         `(zen/modeline-bar ((t (:background ,copper))))
+         `(zen/modeline-quiet ((t (:foreground ,quiet))))
+         `(zen/modeline-modified ((t (:foreground ,copper :weight bold))))
          ;; Agent Shell: separate user input, tool activity and Markdown.
          `(agent-shell-model ((t (:foreground ,copper :weight bold))))
          `(agent-shell-buffer-name ((t (:foreground ,accent :weight bold))))
@@ -176,11 +159,9 @@
       (progn
         ;; Fails early on a half-written file.
         (with-temp-buffer
-          (insert-file-contents zen/palette-file)
+          (insert-file-contents (zen/palette))
           (json-parse-buffer :object-type 'alist))
-        (load-theme 'bark t)
-        (when (fboundp 'doom-modeline-refresh-bars)
-          (doom-modeline-refresh-bars)))
+        (zen/load-theme))
     (error (message "Palette not applied: %s" (error-message-string err)))))
 
 (defun zen/palette-changed (event)
@@ -188,7 +169,7 @@
   (when (seq-some (lambda (file)
                     (and (stringp file)
                          (equal (file-name-nondirectory file)
-                                (file-name-nondirectory zen/palette-file))))
+                                (file-name-nondirectory (zen/palette)))))
                   (cddr event))
     (when (timerp zen/palette-timer) (cancel-timer zen/palette-timer))
     (setq zen/palette-timer (run-with-timer 0.3 nil #'zen/reload-theme))))
@@ -197,10 +178,41 @@
   "Watch the palette; its directory survives the file being replaced."
   (when zen/palette-watch (file-notify-rm-watch zen/palette-watch))
   (setq zen/palette-watch
-        (when (and zen/palette-file (file-exists-p zen/palette-file))
-          (file-notify-add-watch (file-name-directory zen/palette-file)
+        (when-let* ((file (zen/palette)) ((file-exists-p file)))
+          (file-notify-add-watch (file-name-directory file)
                                  '(change) #'zen/palette-changed))))
 (zen/watch-palette)
+
+(defun zen/change-appearance ()
+  "Load the colors again after a change between dark and light."
+  (zen/load-theme)
+  (zen/watch-palette))
+
+(defun zen/toggle-appearance ()
+  "Switch between dark and light, until Emacs restarts.
+`zen/appearance' says how it starts."
+  (interactive)
+  (setq zen/appearance (if (zen/light-p) 'dark 'light))
+  (zen/change-appearance)
+  (message "Colors: %s" zen/appearance))
+
+(defun zen/follow-appearance (appearance)
+  "Follow the desktop, which now prefers APPEARANCE."
+  (when (and appearance (not (eq appearance zen/system-appearance)))
+    (let ((before (zen/light-p)))
+      (setq zen/system-appearance appearance)
+      (unless (eq before (zen/light-p)) (zen/change-appearance)))))
+
+(when (eq zen/appearance 'auto)
+  (add-hook 'toolkit-theme-set-functions #'zen/follow-appearance)
+  (when (and (getenv "DBUS_SESSION_BUS_ADDRESS") (require 'dbus nil t))
+    (ignore-errors
+      (dbus-register-signal
+       :session "org.freedesktop.portal.Desktop" "/org/freedesktop/portal/desktop"
+       "org.freedesktop.portal.Settings" "SettingChanged"
+       (lambda (space key value)
+         (when (and (equal space "org.freedesktop.appearance") (equal key "color-scheme"))
+           (zen/follow-appearance (zen/portal-appearance value))))))))
 
 (defun zen/launcher-size (buffer)
   "Fit the launcher to its parent frame, leaving room around the edges."
@@ -260,56 +272,6 @@
    (list (lambda (buffer) (equal (buffer-name buffer) "*Zenmacs tutor*"))))
   :config
   (auto-dim-other-buffers-mode 1))
-
-(use-package winpulse
-  :ensure t
-  :demand t
-  :custom
-  (winpulse-brightness 20)       ; How far the background moves, from 0 to 255.
-  (winpulse-duration 0.4)
-  (winpulse-step-interval 0.025) ; Short steps, for a smooth fade.
-  (winpulse-ignore-minibuffer-focus t)
-  ;; The floating terminal already stands out when it opens.
-  (winpulse-excluded-buffer-patterns '("\\` \\*Minibuf-" "\\`\\*float-terminal\\*"))
-  :config
-  (defun zen/winpulse-cleanup (window)
-    "Remove the flash of WINDOW, even if it is closed or changed buffers."
-    (let ((timer (window-parameter window 'winpulse--timer))
-          (cookie (window-parameter window 'winpulse--cookie)))
-      (when (timerp timer) (cancel-timer timer))
-      (when cookie
-        (dolist (buffer (buffer-list))
-          (with-current-buffer buffer (face-remap-remove-relative cookie))))
-      (dolist (parameter '(winpulse--active winpulse--timer winpulse--cookie))
-        (set-window-parameter window parameter nil))
-      ;; With other remaps in the buffer, removing one does not redraw it.
-      (when (window-live-p window) (force-window-update window))))
-
-  (defun zen/winpulse-expire (window)
-    "Make sure the flash of WINDOW ends, even if its animation stops halfway.
-Swapping windows drops their parameters, and with them the timer: left alone,
-it would redraw the window forever."
-    (when-let* ((timer (window-parameter window 'winpulse--timer))
-                (buffer (window-buffer window)))
-      (run-at-time (+ winpulse-duration 0.2) nil
-                   (lambda ()
-                     (cancel-timer timer)
-                     (when (memq (window-parameter window 'winpulse--timer)
-                                 (list timer nil))
-                       (zen/winpulse-cleanup window)
-                       (zen/winpulse-forget buffer))))))
-
-  (defun zen/winpulse-forget (buffer)
-    "Remove the flashes left in BUFFER by windows that lost track of them."
-    (when (buffer-live-p buffer)
-      (with-current-buffer buffer
-        (dolist (spec (cdr (assq 'default face-remapping-alist)))
-          (when (equal (car-safe (cdr-safe spec)) '(:window winpulse--active t))
-            (face-remap-remove-relative (cons 'default spec)))))))
-
-  (advice-add 'winpulse--cleanup-window :override #'zen/winpulse-cleanup)
-  (advice-add 'winpulse-window :after #'zen/winpulse-expire)
-  (when zen/flash-windows (winpulse-mode 1)))
 
 (defun zen/tab-name ()
   "Name a tab after its project, or its buffer outside projects."

@@ -6,21 +6,8 @@
   :if (executable-find "direnv")
   :hook (elpaca-after-init . envrc-global-mode))
 
-(defvar zen/eglot-servers
-  '((python-base-mode . "ty")
-    (c-ts-base-mode . "clangd")
-    (lua-ts-mode . "lua-language-server")
-    (bash-ts-mode . "bash-language-server")
-    (js-base-mode . "tsc")
-    (typescript-ts-base-mode . "tsc")
-    (json-ts-mode . "vscode-json-language-server")
-    (html-mode . "vscode-html-language-server")
-    (css-base-mode . "vscode-css-language-server")
-    (yaml-ts-mode . "yaml-language-server")
-    (go-ts-mode . "gopls")
-    (rust-ts-mode . "rust-analyzer")
-    (qml-ts-mode . "qmlls"))
-  "Server program needed to start Eglot in each mode.")
+(require 'zen-languages (locate-user-emacs-file "lisp/zen-languages.el"))
+(zen/language--teach-eglot)
 
 (defun zen/eglot-running-p (server project)
   "Return non-nil if the program SERVER already serves PROJECT.
@@ -39,8 +26,7 @@ that deletes the log of the first, whose connection then fails."
   "Start Eglot if this is a project file and its server is installed."
   (when-let* ((file buffer-file-name)
               ((not (file-remote-p file)))
-              (server (cdr (seq-find (lambda (entry) (derived-mode-p (car entry)))
-                                     zen/eglot-servers)))
+              (server (zen/language-server))
               ((executable-find server))
               (project (project-current))
               ;; Never let a server index the whole home directory.
@@ -63,16 +49,13 @@ that deletes the log of the first, whose connection then fails."
   :config
   ;; Refresh candidates as you type instead of reusing stale ones.
   (advice-add 'eglot-completion-at-point :around #'cape-wrap-buster)
-  ;; TypeScript 7 ships its own native server.
+  ;; TypeScript 7 ships its own native server, which wants to know the dialect.
   (add-to-list 'eglot-server-programs
                '(((js-mode :language-id "javascript")
                   (js-ts-mode :language-id "javascript")
                   (tsx-ts-mode :language-id "typescriptreact")
                   (typescript-ts-mode :language-id "typescript"))
                  . ("tsc" "--lsp" "--stdio")))
-  ;; Eglot has no entry for it.  Some systems leave the server out of Qt;
-  ;; without it nothing starts and qmllint checks the file instead.
-  (add-to-list 'eglot-server-programs '(qml-ts-mode . ("qmlls")))
   ;; These servers only report problems when asked to.
   (setq-default eglot-workspace-configuration
                 '(:json (:validate (:enable t))
@@ -322,7 +305,7 @@ started before that change simply goes unchecked."
     (add-hook 'flymake-diagnostic-functions #'zen/qmllint nil t)
     (flymake-mode 1)))
 
-(dolist (command '(zen/repl zen/repl-send zen/repl-send-buffer zen/run-file
+(dolist (command '(zen/run-target zen/repl zen/repl-send zen/repl-send-buffer zen/run-file
                    zen/test-at-point zen/test-file zen/test-all zen/test-again))
   (autoload command (locate-user-emacs-file "lisp/zen-run.el") nil t))
 
@@ -403,6 +386,7 @@ started before that change simply goes unchecked."
   "s" #'zen/repl-send
   "b" #'zen/repl-send-buffer
   "x" #'zen/run-file
+  "c" #'zen/run-target
   "t" #'zen/test-at-point
   "f" #'zen/test-file
   "a" #'zen/test-all

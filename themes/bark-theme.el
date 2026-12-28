@@ -2,6 +2,10 @@
 
 (eval-and-compile (require-theme 'modus-themes))
 
+;; `zen/load-theme' says which palette.
+(defvar bark-file (or (bound-and-true-p zen/theme-file) zen/palette-file) "Palette of the theme.")
+(setq bark-file (or (bound-and-true-p zen/theme-file) zen/palette-file))
+
 ;; Each group starts with the color name in palette.json, followed by the
 ;; matching roles in Modus.  No mode or package is enabled here.
 ;; Hex by hand: before the first graphical frame, Emacs rounds named colors.
@@ -15,7 +19,7 @@
 
 (defconst bark-palette
   (let* ((data (with-temp-buffer
-                 (insert-file-contents zen/palette-file)
+                 (insert-file-contents bark-file)
                  (json-parse-buffer :object-type 'alist)))
          (roles (alist-get 'roles data))
          (ansi (alist-get 'ansi data))
@@ -115,13 +119,20 @@
         (setq i (1+ i))))
     colors))
 
+(defun bark-light-p ()
+  "Return non-nil if the background of the palette is light."
+  (let ((bg (cadr (assq 'bg-main bark-palette))))
+    (> (apply #'+ (mapcar (lambda (start) (string-to-number (substring bg start (+ start 2)) 16))
+                          '(1 3 5)))
+       384)))
+
 ;; Extra faces, used once their packages load.
 (defconst bark-faces
-  '(`(doom-modeline-meow-normal-state ((,c :foreground ,cursor :weight bold)))
-    `(doom-modeline-meow-insert-state ((,c :foreground ,green :weight bold)))
-    `(doom-modeline-meow-motion-state ((,c :foreground ,blue :weight bold)))
-    `(doom-modeline-meow-keypad-state ((,c :foreground ,yellow :weight bold)))
-    `(doom-modeline-meow-beacon-state ((,c :foreground ,magenta :weight bold)))
+  '(`(zen/modeline-normal ((,c :foreground ,cursor :weight bold)))
+    `(zen/modeline-insert ((,c :foreground ,green :weight bold)))
+    `(zen/modeline-motion ((,c :foreground ,blue :weight bold)))
+    `(zen/modeline-keypad ((,c :foreground ,yellow :weight bold)))
+    `(zen/modeline-beacon ((,c :foreground ,magenta :weight bold)))
     `(meow-normal-cursor ((,c :background ,cursor)))
     `(meow-insert-cursor ((,c :background ,green)))
     `(meow-motion-cursor ((,c :background ,blue)))
@@ -132,7 +143,10 @@
     `(meow-position-highlight-reverse-number ((,c :foreground ,yellow :weight bold)))))
 
 (modus-themes-theme 'bark 'bark "Bark — colors from `zen/palette-file'."
-                    'dark 'modus-themes-vivendi-palette nil
+                    (if (bark-light-p) 'light 'dark)
+                    (if (bark-light-p) 'modus-themes-operandi-palette
+                      'modus-themes-vivendi-palette)
+                    nil
                     'bark-palette 'bark-faces)
 
 ;;; bark-theme.el ends here

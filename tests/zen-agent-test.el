@@ -99,3 +99,55 @@
            (should (= (funcall draw) 0)))
          (funcall output)
          (should (= (funcall draw) 0)))))))
+
+;;; Questions from the code
+
+(defmacro zen-test/sent (&rest body)
+  "Run BODY and return the text that would go to the agent, or nil."
+  `(let (sent)
+     (cl-letf (((symbol-function 'zen/agent-send) (lambda (text) (setq sent text))))
+       ,@body)
+     sent))
+
+(ert-deftest zen-agent-explains-the-function-here ()
+  (with-temp-buffer
+    (emacs-lisp-mode)
+    (insert "(defun a ()\n  1)\n\n(defun b ()\n  2)\n")
+    (goto-char (point-min)) (search-forward "2")
+    (let ((text (zen-test/sent (zen/agent-explain))))
+      (should (string-search "lines 4 to 5" text))
+      (should (string-search "(defun b ()" text))
+      (should-not (string-search "(defun a ()" text))
+      (should (string-search "Do not change any file" text)))))
+
+(ert-deftest zen-agent-quotes-text-with-fences ()
+  (with-temp-buffer
+    (insert "```\ncode\n```\n")
+    (should (string-search "\n````\n```\ncode" (zen/agent-place (point-min) (point-max))))))
+
+(ert-deftest zen-agent-fixes-only-the-problems-of-the-line ()
+  (with-temp-buffer
+    (insert "one\ntwo\n")
+    (goto-char (point-min))
+    (setq-local flymake-mode t)
+    (cl-letf (((symbol-function 'flymake-diagnostics)
+               (lambda (&optional start end)
+                 (seq-filter (lambda (problem) (and (<= start (car problem)) (< (car problem) end)))
+                             '((1 . "first") (5 . "second")))))
+              ((symbol-function 'flymake-diagnostic-beg) #'car)
+              ((symbol-function 'flymake-diagnostic-text) #'cdr))
+      (let ((text (zen-test/sent (zen/agent-fix))))
+        (should (string-search "- line 1: first" text))
+        (should-not (string-search "second" text)))
+      (goto-char (point-max))
+      (should-error (zen/agent-fix) :type 'user-error))))
+
+(ert-deftest zen-agent-hears-nothing-from-a-private-folder ()
+  (let ((zen/private-folders (list temporary-file-directory)) (zen/agent 'pi))
+    (with-temp-buffer
+      (setq default-directory temporary-file-directory)
+      (cl-letf (((symbol-function 'agent-shell--shell-buffer)
+                 (lambda (&rest _) (ert-fail "An agent was started")))
+                ((symbol-function 'agent-shell-insert)
+                 (lambda (&rest _) (ert-fail "Text was sent"))))
+        (should-error (zen/agent-send "secret") :type 'user-error)))))

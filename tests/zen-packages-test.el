@@ -93,3 +93,51 @@
           (should-error (zen/rollback) :type 'user-error)
           (should (equal "mine" (funcall content))))
       (delete-directory base t))))
+
+(ert-deftest zen-update-only-brings-what-was-tested ()
+  "With a branch stable, a commit that is only in the main one is not offered."
+  (let* ((base (file-name-as-directory (make-temp-file "zen-stable-" t)))
+         (origin (expand-file-name "origin/" base))
+         (user-emacs-directory (expand-file-name "copy/" base))
+         (git (lambda (folder &rest args)
+                (let ((default-directory folder))
+                  (should (eq 0 (apply #'call-process "git" nil nil nil
+                                       "-c" "user.name=t" "-c" "user.email=t@localhost"
+                                       "-c" "commit.gpgsign=false" args))))))
+         (commit (lambda (text)
+                   (write-region text nil (expand-file-name "file" origin) nil 'quiet)
+                   (funcall git origin "add" ".")
+                   (funcall git origin "commit" "-qm" text)))
+         (content (lambda () (with-temp-buffer
+                               (insert-file-contents (expand-file-name "file" user-emacs-directory))
+                               (buffer-string)))))
+    (unwind-protect
+        (cl-letf (((symbol-function 'yes-or-no-p) #'always)
+                  ((symbol-function 'zen/restart) #'ignore))
+          (make-directory origin)
+          (funcall git origin "init" "-q")
+          (funcall commit "one")
+          (funcall git origin "branch" "stable")
+          (funcall git base "clone" "-q" origin user-emacs-directory)
+          (funcall commit "broken")
+          (save-window-excursion (zen/update))
+          (should (equal "one" (funcall content)))
+          (funcall commit "fixed")
+          (funcall git origin "branch" "-f" "stable")
+          (save-window-excursion (zen/update))
+          (should (equal "fixed" (funcall content)))
+          (save-window-excursion (zen/rollback))
+          (should (equal "one" (funcall content))))
+      (delete-directory base t))))
+
+(ert-deftest zen-grammars-have-a-commit ()
+  "A grammar is a program: the one of today must be the one of tomorrow."
+  (with-temp-buffer
+    (insert-file-contents (expand-file-name "core/base.el" zen-test/root))
+    (emacs-lisp-mode)
+    (search-forward "(dolist (source '(")
+    (backward-char)
+    (let ((sources (read (current-buffer))))
+      (should (> (length sources) 2))
+      (dolist (source sources)
+        (should (string-match-p "\\`[0-9a-f]\\{40\\}\\'" (plist-get (cddr source) :commit)))))))

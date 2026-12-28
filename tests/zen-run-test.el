@@ -130,7 +130,85 @@ The cursor starts at the first \"|\" of TEXT, which is removed."
             (should (equal '("a b.c") (directory-files root nil "\\`[^.]"))))
         (delete-directory zen/run--folder t)))))
 
-(ert-deftest zen-run-file-names-real-functions ()
-  (dolist (entry zen/run-commands)
-    (dolist (part (if (functionp (cdr entry)) (list (cdr entry)) (cdr entry)))
-      (should (or (stringp part) (eq part 'file) (fboundp part))))))
+(ert-deftest zen-languages-are-complete ()
+  "Every entry has modes, and names only functions that exist."
+  (dolist (entry zen/languages)
+    (let ((properties (cdr entry)))
+      (ert-info ((symbol-name (car entry)))
+        (should (consp (plist-get properties :modes)))
+        (cl-loop for (property _) on properties by #'cddr
+                 do (should (memq property '(:modes :server :repl :run :test))))
+        (let ((run (plist-get properties :run)))
+          (dolist (part (if (functionp run) (list run) run))
+            (should (or (stringp part) (eq part 'file) (fboundp part)))))
+        (when (plist-get properties :test) (should (fboundp (plist-get properties :test))))))))
+
+(ert-deftest zen-language-can-be-added ()
+  (let ((zen/languages (copy-tree zen/languages)) (eglot-server-programs nil))
+    (zen/language 'python :server '("pylsp"))
+    (with-temp-buffer
+      (setq major-mode 'python-mode)
+      (should (equal (zen/language-server) "pylsp"))
+      ;; What was not named stays.
+      (should (eq (zen/language-get :test) 'zen/test--python)))
+    (should (equal (assoc '(python-base-mode) eglot-server-programs) '((python-base-mode) "pylsp")))
+    (should-error (zen/language 'zig :server "zls"))
+    (zen/language 'zig :modes '(zen-test-zig-mode) :run '("zig" "run" file))
+    (with-temp-buffer
+      (setq major-mode 'zen-test-zig-mode)
+      (should (equal (zen/language-get :run) '("zig" "run" file))))))
+
+(ert-deftest zen-run-c-tests-the-project ()
+  (zen-test/in-file "src/a.c" "int main(void) { return 0; }\n" ignore
+    (should-error (zen/test--c 'point) :type 'user-error)
+    (cl-letf (((symbol-function 'project-current) #'ignore))
+      (write-region "all:\n\ttrue\nVERSION := 1\ncheck: all\n\ttrue\n" nil
+                    (expand-file-name "Makefile" root) nil 'silent)
+      (should (equal (zen/run--make-targets root) '("all" "check")))
+      (should (equal (zen/test--c 'all) (list root "make" "check")))
+      ;; CMake wins, and asks to be configured.
+      (write-region "" nil (expand-file-name "CMakeLists.txt" root) nil 'silent)
+      (should-error (zen/test--c 'all) :type 'user-error)
+      (make-directory (expand-file-name "build" root))
+      (write-region "" nil (expand-file-name "build/CMakeCache.txt" root) nil 'silent)
+      (should (string-search "ctest --test-dir build" (car (last (zen/test--c 'all))))))))
+
+(ert-deftest zen-run-java-ruby-php-elixir-name-the-test ()
+  (cl-letf (((symbol-function 'project-current) #'ignore)
+            ((symbol-function 'add-log-current-defun) (lambda () "ATest.adds")))
+    (zen-test/in-file "src/test/java/ATest.java" "" ignore
+      (write-region "" nil (expand-file-name "pom.xml" root) nil 'silent)
+      (should (equal (zen/test--java 'point) `(,root "mvn" "test" "-Dtest=ATest#adds")))
+      (should (equal (zen/test--java 'all) `(,root "mvn" "test"))))
+    (zen-test/in-file "src/test/java/ATest.java" "" ignore
+      (write-region "" nil (expand-file-name "build.gradle" root) nil 'silent)
+      (should (equal (zen/test--java 'point) `(,root "gradle" "test" "--tests" "*ATest.adds"))))
+    (zen-test/in-file "spec/a_spec.rb" "one\ntwo|\n" ignore
+      (write-region "" nil (expand-file-name "Gemfile" root) nil 'silent)
+      (should (equal (zen/test--ruby 'point) `(,root "bundle" "exec" "rspec" "spec/a_spec.rb:2"))))
+    (zen-test/in-file "test/a_test.exs" "one\ntwo|\n" ignore
+      (write-region "" nil (expand-file-name "mix.exs" root) nil 'silent)
+      (should (equal (zen/test--elixir 'point) `(,root "mix" "test" "test/a_test.exs:2"))))
+    (zen-test/in-file "tests/ATest.php" "" ignore
+      (write-region "{}" nil (expand-file-name "composer.json" root) nil 'silent)
+      (should (equal (zen/test--php 'point)
+                     `(,root "phpunit" "--filter" "/::adds( |$)/" "tests/ATest.php")))))
+  (zen-test/in-file "test/a_test.rb" "class ATest\n  def test_adds\n    1|\n  end\nend\n" ruby-mode
+    (write-region "" nil (expand-file-name "Rakefile" root) nil 'silent)
+    (should (equal (cdr (zen/test--ruby 'point))
+                   '("ruby" "-Ilib" "-Itest" "test/a_test.rb" "-n" "test_adds")))))
+
+(ert-deftest zen-run-targets-are-read-without-running-anything ()
+  (zen-test/in-file "a.txt" "" ignore
+    (let ((write (lambda (name text) (write-region text nil (expand-file-name name root) nil 'silent))))
+      (funcall write "Makefile" "$(shell touch ran)\nbuild: a.c\n\ttrue\n.PHONY: build\n")
+      (funcall write "justfile" "set shell := [\"sh\"]\nname := \"x\"\n@lint:\n  true\nship to='here': lint\n  true\n")
+      (funcall write "package.json" "{\"scripts\": {\"dev\": \"vite\"}}")
+      (funcall write "pnpm-lock.yaml" "")
+      (let ((targets (zen/run--targets root)))
+        (dolist (command '(("make" "build") ("just" "lint") ("just" "ship") ("pnpm" "run" "dev")))
+          (should (member command targets)))
+        (should-not (member '("just" "name") targets))
+        (should-not (member '("just" "set") targets))
+        (should (= 4 (length targets))))
+      (should-not (file-exists-p (expand-file-name "ran" root))))))

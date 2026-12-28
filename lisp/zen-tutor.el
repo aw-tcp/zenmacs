@@ -82,7 +82,7 @@ Select a line with {x}, copy it, paste it and undo that."
 
 {SPC o ?} shows every key by what it is for: come back to it whenever you want. Most are the keys of Emacs itself. What a list had on {j} and {k} is on {M-j} and {M-k}."
      :do (("SPC f d" dired-jump "Open this folder")
-          ("SPC o ?" zen/casual "See the keys")))
+          ("SPC o ?" zen/menu "See the keys")))
     (:title "Files: mark, then act" :file "."
      :text "The capitals act on a file: {C} copies, {R} renames or moves and {D} throws it away. With files marked, they act on all of them: {m} marks, {u} unmarks and {t} takes the others.
 
@@ -119,6 +119,8 @@ Paste a file beside itself and it gets a new name.
     (:title "Code" :module prog :file "garden.py"
      :text "Send this file to Python: the REPL opens below and knows your functions. {SPC R s} sends only the function at the cursor, {SPC R x} runs the whole program and {SPC R t} the test at the cursor.
 
+{?} shows what can be done at the cursor, with the key of each thing. {SPC R c} builds the project.
+
 If the server of the language is installed, {SPC j d} goes to a definition, {SPC l a} fixes the code and {SPC l r} renames. {SPC d ?} shows the debugger. The code is put in order when you save."
      :do (("SPC R b" zen/repl-send-buffer "Send the file to Python")
           ("SPC u h" hs-toggle-hiding "Fold it, with the cursor on a def")))
@@ -150,12 +152,14 @@ The agenda shows the day, what is next and what waits. There {t} changes a task 
     (:title "Read" :module reading
      :text "PDF and EPUB files open like any other. {SPC o d} looks up a manual without a connection, after {M-x devdocs-install}.
 
-{SPC o e} opens your feeds; add one with {M-x elfeed-add-feed}, and {G} brings the news. {q} leaves. {SPC o P} starts a focus timer."
+{SPC o e} opens your feeds; add one with {M-x elfeed-add-feed}, and {G} brings the news. {q} leaves."
      :do (("SPC o e" elfeed "Open the feeds")))
     (:title "Music and video" :module media
      :text "Open an audio or a video as any file, and it plays. {SPC o p} shows or hides the player, where {?} lists the keys. {C-c m SPC} plays or stops from anywhere.")
     (:title "Coding agents" :module agent
      :text "{SPC a} starts an agent such as Claude Code, Codex or Pi in this project, in a buffer like any other. The setting {zen/agent} picks one; without it, Zenmacs asks.
+
+In a file, {SPC A f} asks it to fix the error on the line, {SPC A e} to explain the function, {SPC A r} to review your changes and {SPC A a} whatever you write.
 
 It needs the program of the agent and your account, so there is nothing to try here.")
     (:title "Mail" :module mail
@@ -169,12 +173,12 @@ Its files leave no backups or history elsewhere, and no agent starts there. That
     (:title "A calm page"
      :text "Zen mode centers the text and hides the rest. The same key brings it back.
 
-{SPC u} has the other switches: line numbers, line wrapping, spelling. With {SPC z z} you correct a word."
+{SPC u} has the other switches: line numbers, line wrapping, spelling, and {SPC u t} for dark or light colors, which follow your desktop by default. With {SPC z z} you correct a word."
      :do (("SPC u z" zen/zen-mode "Switch Zen mode")))
     (:title "Ask Emacs"
      :text "Emacs explains itself. Search a function by name to see what it does, its keys and its code. {SPC k v} does it for a variable, {SPC k k} for a key and {SPC k m} for where you are.
 
-{SPC o ?} opens a menu with what you can do in this buffer."
+Or do not search: {?} says what can be done where you are, and {SPC o ?} does it in any buffer."
      :do (("SPC k f" helpful-callable "Describe a function")))
     (:title "Make it yours"
      :text "Two files are yours, and updates never touch them. This one has the settings: {zen/modules} picks the parts, {zen/font} and {zen/font-size} the text, {zen/notes-directory} the folder of your notes. {SPC k v} explains each one.

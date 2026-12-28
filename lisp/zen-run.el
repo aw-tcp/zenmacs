@@ -1,13 +1,14 @@
 ;;; zen-run.el --- Send code to a REPL and run tests -*- lexical-binding: t; -*-
 
-;; One set of keys for every language.  `zen/repl-programs' and `zen/test-runners'
-;; say what each mode uses; add to them for a language that is missing.
+;; One set of keys for every language.  `zen/languages' says what each one uses.
 
+(require 'cl-lib)
 (require 'comint)
 (require 'compile)
 (require 'project)
 (require 'seq)
 (require 'subr-x)
+(require 'zen-languages)
 (declare-function ert-run-tests-interactively "ert" (selector))
 (declare-function python-info-current-defun "python" (&optional include-type))
 (declare-function python-shell-get-process "python" ())
@@ -18,32 +19,6 @@
 (declare-function run-python "python" (&optional cmd dedicated show))
 (defvar python-shell-interpreter)
 (defvar python-shell--first-prompt-received)
-
-(defvar zen/repl-programs
-  ;; Bash without line editing, where a tab in the code would ask for completions,
-  ;; and without ~/.bashrc, whose prompt may be drawn for a real terminal.
-  '((sh-base-mode "bash" "--noediting" "--norc")
-    (js-base-mode "node" "--interactive")
-    (lua-ts-mode "lua" "-i")
-    (lua-mode "lua" "-i") ; Without the grammar.
-    (ruby-base-mode "irb" "--inf-ruby-mode"))
-  "Interactive program of each mode, as (MODE PROGRAM ARGUMENT...).
-Python and Emacs Lisp are not here: they use what Emacs has for them.")
-
-(defvar zen/test-runners
-  '((python-base-mode . zen/test--python)
-    (go-ts-mode . zen/test--go)
-    (rust-ts-mode . zen/test--rust)
-    (js-base-mode . zen/test--js)
-    (typescript-ts-base-mode . zen/test--js)
-    (emacs-lisp-mode . zen/test--elisp))
-  "Function that finds the tests of each mode, as (MODE . FUNCTION).
-It receives `point', `file' or `all' and returns (FOLDER PROGRAM ARGUMENT...),
-or a function that runs the tests itself.")
-
-(defun zen/run--for-mode (alist)
-  "Return the value for the current mode in ALIST, or nil."
-  (cdr (seq-find (lambda (entry) (derived-mode-p (car entry))) alist)))
 
 (defun zen/run--root (&rest markers)
   "Return the closest folder with one of MARKERS, or the project, or this one."
@@ -102,8 +77,8 @@ starts from a buffer of its own, which would not have it."
   "Return the buffer of the REPL for this mode and project, started if needed."
   (if (derived-mode-p 'python-base-mode)
       (zen/repl--python)
-    (let* ((command (or (zen/run--for-mode zen/repl-programs)
-                        (user-error "No REPL for %s; see `zen/repl-programs'" major-mode)))
+    (let* ((command (or (zen/language-get :repl)
+                        (user-error "No REPL for %s; see `zen/languages'" major-mode)))
            (program (car command))
            (root (zen/run--root))
            (name (format "*REPL %s: %s*" program (abbreviate-file-name root))))
@@ -165,28 +140,13 @@ starts from a buffer of its own, which would not have it."
 
 ;;; Programs
 
-(defvar zen/run-commands
-  '((python-base-mode zen/run--python file)
-    (sh-base-mode "bash" file)
-    (js-base-mode "node" file)
-    (typescript-ts-base-mode "node" file) ; Node drops the types by itself.
-    (lua-ts-mode "lua" file)
-    (ruby-base-mode "ruby" file)
-    (go-ts-mode "go" "run" ".")
-    (rust-ts-mode "cargo" "run")
-    (c++-ts-mode . zen/run--c)
-    (c-ts-mode . zen/run--c))
-  "How to run a file of each mode, as (MODE PROGRAM ARGUMENT...).
-The symbol `file' is its path; any other one is a function that returns the text.
-A function instead of the list returns the whole shell command.")
-
 (defvar zen/run--folder nil "Private folder of the programs compiled in this session.")
 
 (defun zen/run--c ()
   "Return the shell command that compiles this C or C++ file alone and runs it."
   (unless (and zen/run--folder (file-directory-p zen/run--folder))
     (setq zen/run--folder (make-temp-file "zen-run-" t)))
-  (let ((compiler (if (derived-mode-p 'c++-ts-mode) "c++" "cc"))
+  (let ((compiler (if (derived-mode-p '(c++-ts-mode c++-mode)) "c++" "cc"))
         (program (shell-quote-argument
                   (expand-file-name (file-name-base buffer-file-name) zen/run--folder))))
     (unless (executable-find compiler) (user-error "Install %s first" compiler))
@@ -198,8 +158,8 @@ A function instead of the list returns the whole shell command.")
   (interactive)
   (unless buffer-file-name (user-error "Save the file first"))
   (when (file-remote-p buffer-file-name) (user-error "This works only with local files"))
-  (let* ((plan (or (zen/run--for-mode zen/run-commands)
-                   (user-error "Cannot run %s; see `zen/run-commands'" major-mode)))
+  (let* ((plan (or (zen/language-get :run)
+                   (user-error "Cannot run %s; see `zen/languages'" major-mode)))
          (words (unless (functionp plan)
                   (mapcar (lambda (part)
                             (pcase part
@@ -214,6 +174,90 @@ A function instead of the list returns the whole shell command.")
     (zen/run--in (file-name-directory buffer-file-name)
       (compilation-start command t
                          (lambda (_mode) "*Run*")))))
+
+;;; Targets of the project
+
+(defun zen/run--matches (file regexp)
+  "Return the first group of every match of REGEXP in FILE, without repeating."
+  (with-temp-buffer
+    (insert-file-contents file)
+    (let (names)
+      (while (re-search-forward regexp nil t)
+        (cl-pushnew (match-string-no-properties 1) names :test #'equal))
+      (nreverse names))))
+
+(defun zen/run--file (root &rest names)
+  "Return the first file of NAMES that is in ROOT."
+  (seq-find #'file-exists-p (mapcar (lambda (name) (expand-file-name name root)) names)))
+
+(defun zen/run--make-targets (root)
+  "Return the targets in the Makefile of ROOT.
+It only reads the text: asking Make would run what the file says."
+  (when-let* ((file (zen/run--file root "GNUmakefile" "makefile" "Makefile")))
+    (zen/run--matches file "^\\([[:alnum:]][[:alnum:]_./-]*\\)[ \t]*:\\(?:[^=]\\|$\\)")))
+
+(defun zen/run--script-targets (root)
+  "Return the commands for the scripts in the package.json of ROOT."
+  (when-let* ((file (zen/run--file root "package.json"))
+              (data (ignore-errors (with-temp-buffer (insert-file-contents file)
+                                                     (json-parse-buffer :object-type 'alist)))))
+    (let ((program (cond ((zen/run--file root "pnpm-lock.yaml") "pnpm")
+                         ((zen/run--file root "yarn.lock") "yarn")
+                         ((zen/run--file root "bun.lock" "bun.lockb") "bun")
+                         (t "npm"))))
+      (mapcar (lambda (script) (list program "run" (symbol-name (car script))))
+              (alist-get 'scripts data)))))
+
+(defun zen/run--targets (root)
+  "Return the commands that make sense in ROOT, each a list of words."
+  (let ((has (lambda (&rest names) (apply #'zen/run--file root names)))
+        (all (lambda (program &rest targets)
+               (mapcar (lambda (target) (cons program (ensure-list target))) targets))))
+    (append
+     (apply all "make" (zen/run--make-targets root))
+     (when-let* ((file (funcall has "justfile" "Justfile" ".justfile")))
+       ;; A recipe may have parameters; `:=' is a variable.
+       (apply all "just" (zen/run--matches
+                          file "^@?\\([[:alpha:]][[:alnum:]_-]*\\)\\(?:[ \t][^:\n]*\\)?:\\(?:[^=]\\|$\\)")))
+     (zen/run--script-targets root)
+     (when (funcall has "Cargo.toml") (funcall all "cargo" "build" "run" "test" "clippy"))
+     (when (funcall has "go.mod")
+       (funcall all "go" '("build" "./...") '("test" "./...") '("vet" "./...")))
+     (when (funcall has "mix.exs") (funcall all "mix" "compile" "test"))
+     (when (funcall has "pom.xml")
+       (funcall all (zen/run--wrapper root "mvnw" "mvn") "compile" "test" "package"))
+     (when (funcall has "build.gradle" "build.gradle.kts")
+       (funcall all (zen/run--wrapper root "gradlew" "gradle") "build" "test" "run"))
+     (when (funcall has "CMakeLists.txt")
+       (if-let* ((folder (zen/run--build-folder root "CMakeCache.txt")))
+           (list (list "cmake" "--build" folder) (list "ctest" "--test-dir" folder))
+         '(("cmake" "-B" "build"))))
+     (when (funcall has "meson.build")
+       (if-let* ((folder (zen/run--build-folder root "build.ninja")))
+           (list (list "meson" "compile" "-C" folder) (list "meson" "test" "-C" folder))
+         '(("meson" "setup" "build")))))))
+
+(defvar zen/run--target-history nil "Targets chosen before.")
+
+(defun zen/run-target ()
+  "Choose a target of the project, such as build or test, and run it."
+  (interactive)
+  (when (file-remote-p default-directory) (user-error "This works only with local files"))
+  (let* ((root (expand-file-name (if-let* ((project (project-current))) (project-root project)
+                                   default-directory)))
+         (choices (mapcar (lambda (command) (cons (string-join command " ") command))
+                          (or (zen/run--targets root)
+                              (user-error "No Makefile or the like in %s"
+                                          (abbreviate-file-name root)))))
+         ;; The one of last time comes first.
+         (last (seq-find (lambda (name) (assoc name choices)) zen/run--target-history))
+         (name (completing-read "Run: " choices nil t nil 'zen/run--target-history last))
+         (command (cdr (assoc name choices))))
+    (unless command (user-error "Nothing chosen"))
+    (zen/run--in root
+      (save-some-buffers (not compilation-ask-about-save) compilation-save-buffers-predicate)
+      (compilation-start (mapconcat #'shell-quote-argument command " ") nil
+                         (lambda (_mode) "*Target*")))))
 
 ;;; Tests
 
@@ -335,6 +379,111 @@ Use the runner installed in the project, or the one that comes with Node."
            (t `("node" "--test" ,@(when name (list (concat "--test-name-pattern=" name)))
                 ,@(when one (list file))))))))
 
+(defun zen/run--project-root (&rest markers)
+  "Return the root of the project if it has one of MARKERS, or the closest folder that does.
+For tools whose folders inside also have the file, such as CMake."
+  (let ((root (when-let* ((project (project-current))) (project-root project))))
+    (if (and root (seq-some (lambda (marker) (file-exists-p (expand-file-name marker root)))
+                            markers))
+        (expand-file-name root)
+      (when-let* ((found (seq-some (lambda (marker) (locate-dominating-file default-directory marker))
+                                   markers)))
+        (expand-file-name found)))))
+
+(defun zen/run--build-folder (root file)
+  "Return the folder of ROOT where the project was configured, which holds FILE."
+  (seq-find (lambda (folder) (file-exists-p (expand-file-name (concat folder "/" file) root)))
+            '("build" "builddir" "_build" "out" "cmake-build-debug")))
+
+(defun zen/test--c (scope)
+  "Return the command for the C and C++ tests of the project.
+There is no common way to choose one, so any other SCOPE is an error."
+  (unless (eq scope 'all)
+    (user-error "In C the tests run together: SPC R a"))
+  (let (root folder)
+    (cond
+     ((setq root (zen/run--project-root "meson.build"))
+      (setq folder (or (zen/run--build-folder root "build.ninja")
+                       (user-error "Configure it first: meson setup build")))
+      (list root "meson" "test" "-C" folder "--print-errorlogs"))
+     ((setq root (zen/run--project-root "CMakeLists.txt"))
+      (setq folder (or (zen/run--build-folder root "CMakeCache.txt")
+                       (user-error "Configure it first: cmake -B build")))
+      ;; CTest does not build what changed.
+      (list root "sh" "-c" (format "cmake --build %s && ctest --test-dir %s --output-on-failure"
+                                   folder folder)))
+     ((setq root (zen/run--project-root "Makefile" "GNUmakefile" "makefile"))
+      (let ((targets (zen/run--make-targets root)))
+        (list root "make" (or (seq-find (lambda (name) (member name targets)) '("check" "test" "tests"))
+                              (user-error "The Makefile has no target called test or check")))))
+     (t (user-error "No Meson, CMake or Make here")))))
+
+(defun zen/run--wrapper (root script program)
+  "Return the SCRIPT that ROOT brings for its build tool, or else PROGRAM."
+  (if (file-exists-p (expand-file-name script root)) (concat "./" script) program))
+
+(defun zen/test--java (scope)
+  "Return the command for the Java tests in SCOPE, with Maven or Gradle."
+  (let* ((class (file-name-base buffer-file-name))
+         (method (when (eq scope 'point)
+                   (let ((name (car (last (zen/test--defun)))))
+                     (if (or (null name) (equal name class)) (zen/test--no-test) name))))
+         root)
+    (cond
+     ((setq root (locate-dominating-file default-directory "pom.xml"))
+      `(,(expand-file-name root) ,(zen/run--wrapper root "mvnw" "mvn") "test"
+        ,@(unless (eq scope 'all)
+            (list (concat "-Dtest=" class (when method (concat "#" method)))))))
+     ((setq root (or (locate-dominating-file default-directory "build.gradle.kts")
+                     (locate-dominating-file default-directory "build.gradle")))
+      ;; The script is in the root, which may be above this part of the project.
+      (let ((top (or (locate-dominating-file default-directory "gradlew") root)))
+        `(,(expand-file-name root)
+          ,(if (file-exists-p (expand-file-name "gradlew" top)) (expand-file-name "gradlew" top)
+             "gradle")
+          "test"
+          ,@(unless (eq scope 'all)
+              (list "--tests" (concat "*" class (when method (concat "." method))))))))
+     (t (user-error "No Maven or Gradle here")))))
+
+(defun zen/test--ruby (scope)
+  "Return the command for the Ruby tests in SCOPE: RSpec for a spec, or Minitest."
+  (let* ((root (zen/run--root "Gemfile" "Rakefile"))
+         (file (file-relative-name buffer-file-name root))
+         (bundle (when (file-exists-p (expand-file-name "Gemfile" root)) '("bundle" "exec"))))
+    (cond
+     ((or (string-suffix-p "_spec.rb" file)
+          (and (eq scope 'all) (file-directory-p (expand-file-name "spec" root))))
+      `(,root ,@bundle "rspec"
+              ,@(pcase scope
+                  ('point (list (format "%s:%d" file (line-number-at-pos nil t))))
+                  ('file (list file)))))
+     ((eq scope 'all) `(,root ,@bundle "rake" "test"))
+     (t (let ((name (when (eq scope 'point) (car (last (split-string (or (add-log-current-defun) "")
+                                                                     "[#.:]+" t))))))
+          (when (and (eq scope 'point) (not (and name (string-prefix-p "test_" name))))
+            (zen/test--no-test))
+          `(,root ,@bundle "ruby" "-Ilib" "-Itest" ,file ,@(when name (list "-n" name))))))))
+
+(defun zen/test--php (scope)
+  "Return the command for the PHP tests in SCOPE, with the PHPUnit of the project."
+  (let* ((root (zen/run--root "phpunit.xml" "phpunit.xml.dist" "composer.json"))
+         (local (expand-file-name "vendor/bin/phpunit" root))
+         (name (when (eq scope 'point)
+                 (or (car (last (zen/test--defun))) (zen/test--no-test)))))
+    `(,root ,(if (file-exists-p local) local "phpunit")
+            ,@(when name (list "--filter" (format "/::%s( |$)/" name)))
+            ,@(unless (eq scope 'all) (list (file-relative-name buffer-file-name root))))))
+
+(defun zen/test--elixir (scope)
+  "Return the command for the Elixir tests in SCOPE."
+  (let* ((root (zen/run--root "mix.exs"))
+         (file (file-relative-name buffer-file-name root)))
+    `(,root "mix" "test"
+            ,@(pcase scope
+                ('point (list (format "%s:%d" file (line-number-at-pos nil t))))
+                ('file (list file))))))
+
 (defun zen/test--elisp (scope)
   "Return a function that runs the ERT tests in SCOPE in this Emacs."
   (require 'ert)
@@ -358,8 +507,8 @@ Use the runner installed in the project, or the one that comes with Node."
 (defun zen/test--run (scope)
   "Run the tests in SCOPE: `point', `file' or `all'."
   (unless buffer-file-name (user-error "Open a file of the project first"))
-  (let ((plan (funcall (or (zen/run--for-mode zen/test-runners)
-                           (user-error "No tests for %s; see `zen/test-runners'" major-mode))
+  (let ((plan (funcall (or (zen/language-get :test)
+                           (user-error "No tests for %s; see `zen/languages'" major-mode))
                        scope))
         (environment process-environment)
         (path exec-path))

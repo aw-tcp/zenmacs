@@ -3,7 +3,7 @@
 (ert-deftest zen-applications-shortcuts ()
   (dolist (binding '(("k d" . zen/doctor)
                      ("o N" . denote-open-or-create) ("o B" . denote-backlinks)
-                     ("o L" . denote-link) ("o ?" . zen/casual)
+                     ("o L" . denote-link) ("o ?" . zen/menu)
                      ("o e" . elfeed) ("o k" . consult-kmacro)))
     (should (eq (zen-test/keypad-command (car binding)) (cdr binding)))
     (should (alist-get (cdr binding) zen/key-guide--titles))))
