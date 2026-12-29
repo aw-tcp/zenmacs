@@ -18,9 +18,8 @@ emacs -Q --batch -l tests/check.el    # All the tests; there is no filter for on
 
 `sh tests/install.sh` installs whatever is missing at the commits in `elpaca.lock`,
 starts a daemon and checks it. It writes `elpaca/` and `var/` in the root, so run it
-in a separate clone. CI runs it and then `check.el`: on every
-push in Ubuntu and Arch Linux (`check.yml`), and once a week in macOS (`macos.yml`), whose
-machines are often busy.
+in a separate clone. CI runs it and then `check.el` on every
+push, in Ubuntu and Arch Linux (`check.yml`).
 
 ## This folder may be a live configuration
 
@@ -80,6 +79,8 @@ machines are often busy.
 - Never replace a key that Emacs already has, globally or in a mode: add to the leader, or use
   one that is free there. `tests/native-keys.el`, run by `install.sh`, compares them.
   The exception is `j` and `k`, which move in every list: `M-j` and `M-k` do what the mode had.
+  A command that does the same job better may take the place of the native one on its keys:
+  list it in `zen/better-commands`, in `lisp/zen-native.el`, as `consult-line` for Isearch.
   A good key with a useless command may move, if that command stays on another key; list it in
   `zen-native/moved`.
 - Each command has a single key in the leader. A test enforces it, aliases included.

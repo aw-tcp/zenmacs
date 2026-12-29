@@ -14,7 +14,11 @@
 ;;   nothing that Emacs does not have.
 ;; - Mood-line: parts told apart by space alone, and the state of the keys first.
 ;;
-;; Only text and faces, but for the cuts: small pictures as tall as the line.
+;; Small icons, in the color of the text beside them, tell the kind of file, the branch and the
+;; problems at a glance.  They come from Nerd Icons; without it there is only the text.
+;;
+;; Only text and faces, but for the cuts: small pictures as tall as the line.  In a
+;; translucent window they are a stipple, the only drawing that Emacs makes translucent too.
 
 (require 'seq)
 (require 'subr-x)
@@ -25,6 +29,8 @@
 (declare-function meow-motion-mode-p "meow-util" ())
 (declare-function flymake-diagnostics "flymake" (&optional beg end))
 (declare-function flymake-diagnostic-type "flymake" (diag))
+(declare-function nerd-icons-icon-for-buffer "nerd-icons" (&rest arg-overrides))
+(declare-function nerd-icons-octicon "nerd-icons" (icon-name &rest args))
 (declare-function pdf-view-current-page "pdf-view" (&optional window))
 (declare-function pdf-cache-number-of-pages "pdf-cache" ())
 
@@ -46,6 +52,7 @@
 (defface zen/tab-current '((t :inherit highlight :weight bold)) "The current tab.")
 
 (defvar zen/modeline-branch-length 24 "Most characters of a branch that are shown.")
+(defvar zen/modeline-icons t "Whether the mode line shows icons.")
 
 (defun zen/modeline--text (text &optional face help)
   "Return TEXT with FACE and HELP, safe from being read as a format."
@@ -54,6 +61,28 @@
     (when face (add-face-text-property 0 (length text) face nil text))
     (when help (put-text-property 0 (length text) 'help-echo help text))
     text))
+
+;;; Icons
+
+(defvar-local zen/modeline--kind nil "Icon of this buffer, as ((NAME . MODE) . ICON).")
+
+(defun zen/modeline--icon (name &optional face)
+  "Return the Octicon NAME in FACE and a space, or nothing without icons."
+  (if (not (and zen/modeline-icons (fboundp 'nerd-icons-octicon))) ""
+    (concat (nerd-icons-octicon name :face face) (propertize " " 'face face))))
+
+(defun zen/modeline--buffer-icon (&optional face)
+  "Return the icon of this buffer in FACE and a space, or nothing without icons."
+  (if (not (and zen/modeline-icons (fboundp 'nerd-icons-icon-for-buffer))) ""
+    ;; Finding it compares the name with many patterns, too much for every redisplay.
+    (let ((key (cons (buffer-name) major-mode)))
+      (unless (equal key (car zen/modeline--kind))
+        (setq zen/modeline--kind (cons key (nerd-icons-icon-for-buffer :face nil))))
+      (let ((icon (cdr zen/modeline--kind)))
+        (if (not (stringp icon)) ""
+          (setq icon (concat icon " "))
+          (when face (add-face-text-property 0 (length icon) face t icon))
+          icon)))))
 
 (defun zen/modeline--state ()
   "Return the letter of the state of Meow, in its color."
@@ -72,26 +101,36 @@
 ;;; Cuts
 
 (defun zen/modeline--color (face)
-  "Return the background of FACE in hexadecimal as it looks on the screen, or nil.
-In a translucent window Emacs lets what is behind show through the background of
-the text but not through a picture.  A dark gray, measured over a real one,
-stands for it, so that one does not see where one ends and the other starts."
+  "Return the background of FACE in hexadecimal, or nil."
   (when-let* ((color (color-name-to-rgb (or (face-background face nil t) ""))))
-    (let* ((alpha (frame-parameter nil 'alpha-background))
-           (alpha (cond ((integerp alpha) (/ alpha 100.0)) ((floatp alpha) alpha) (t 1.0))))
-      (apply #'color-rgb-to-hex
-             (append (mapcar (lambda (value) (+ (* alpha value) (* (- 1 alpha) 0.14))) color)
-                     '(2))))))
+    (apply #'color-rgb-to-hex (append color '(2)))))
+
+(defun zen/modeline--translucent-p ()
+  "Return non-nil if what is behind this frame shows through its background."
+  (let ((alpha (frame-parameter nil 'alpha-background)))
+    (cond ((integerp alpha) (< alpha 100)) ((floatp alpha) (< alpha 1.0)))))
 
 (defvar zen/cut--pictures (make-hash-table :test 'equal) "Pictures of the cuts, by what they show.")
 
 (defun zen/cut (left right side)
   "Return a cut between the background of the face LEFT and the one of RIGHT.
-SIDE is `\\' or `/', the way it leans.  A terminal has no cuts."
-  (let ((from (zen/modeline--color left)) (to (zen/modeline--color right)))
-    (if (not (and (display-graphic-p) (image-type-available-p 'svg) from to)) ""
-      (let* ((height (round (* 1.45 (frame-char-height)))) (width (/ height 2))
-             (key (list from to side height)))
+SIDE is `\\' or `/', the way it leans.  A terminal has no cuts.
+
+A picture is always opaque, so in a translucent window it would show as a dark
+block over a light wallpaper.  There the cut is only a space, which
+`zen/modeline--place' paints once its place is known."
+  (let* ((from (zen/modeline--color left)) (to (zen/modeline--color right))
+         (height (round (* 1.45 (frame-char-height)))) (width (/ height 2)))
+    (cond
+     ((not (and (display-graphic-p) from to)) "")
+     ((zen/modeline--translucent-p)
+      ;; Only this toolkit was seen to paint a stipple as translucent as the rest.
+      (if (not (eq (framep (selected-frame)) 'pgtk)) ""
+        (apply #'propertize " " 'face right 'display `(space :width (,width))
+               (unless (equal from to) (list 'zen/cut (list from to side width))))))
+     ((not (image-type-available-p 'svg)) "")
+     (t
+      (let ((key (list from to side height)))
         (propertize
          " " 'face right 'display
          (or (gethash key zen/cut--pictures)
@@ -101,7 +140,51 @@ SIDE is `\\' or `/', the way it leans.  A terminal has no cuts."
                                     `((0 . 0) (,width . 0) (0 . ,height))
                                   `((0 . 0) (,width . ,height) (0 . ,height)))
                             :fill from)
-               (puthash key (svg-image svg :ascent 68 :scale 1) zen/cut--pictures))))))))
+               (puthash key (svg-image svg :ascent 68 :scale 1) zen/cut--pictures)))))))))
+
+(defun zen/cut--bits (side width height x y)
+  "Return a bitmap of WIDTH by HEIGHT with what is left of a cut that leans to SIDE.
+Emacs repeats a stipple from the corner of the frame, not from the text.  So the
+drawing is turned around for the cut that starts at X and Y to be whole."
+  (let* ((stride (/ (+ width 7) 8)) (bits (make-string (* stride height) 0)))
+    (dotimes (row height)
+      (let ((down (/ (+ 0.5 (mod (- row y) height)) height)))
+        (dotimes (column width)
+          (let ((across (/ (+ 0.5 (mod (- column x) width)) width))
+                (byte (+ (* row stride) (/ column 8))))
+            (when (< across (if (eq side ?/) (- 1 down) down))
+              (aset bits byte (logior (aref bits byte) (ash 1 (% column 8)))))))))
+    bits))
+
+(defun zen/cut--face (from to side width x)
+  "Return the face of a cut from FROM to TO that leans to SIDE, WIDTH wide, at X."
+  (let* ((height (max 1 (window-mode-line-height)))
+         (y (- (nth 3 (window-pixel-edges)) (window-bottom-divider-width) height))
+         (key (list side width height (mod x width) (mod y height)))
+         (bits (or (gethash key zen/cut--pictures)
+                   (puthash key (apply #'zen/cut--bits key) zen/cut--pictures))))
+    `(:foreground ,from :background ,to :stipple (,width ,height ,bits))))
+
+(defun zen/modeline--width (text)
+  "Return the width in pixels of TEXT in the mode line."
+  (let ((text (string-replace "%%" "%" text)))
+    (add-face-text-property 0 (length text) 'mode-line t text)
+    (string-pixel-width text)))
+
+(defun zen/modeline--place (text right)
+  "Paint the cuts of TEXT, half of a mode line, which is the RIGHT one or the left one."
+  (let ((start 0) (edges (window-pixel-edges)))
+    (while (setq start (text-property-not-all start (length text) 'zen/cut nil text))
+      (let ((x (if right
+                   (- (nth 2 edges) (window-scroll-bar-width) (window-right-divider-width)
+                      (zen/modeline--width (substring text start)))
+                 (+ (car edges) (zen/modeline--width (substring text 0 start))))))
+        (put-text-property start (1+ start) 'face
+                           (apply #'zen/cut--face
+                                  (append (get-text-property start 'zen/cut text) (list x)))
+                           text)
+        (setq start (1+ start))))
+    text))
 
 (defun zen/modeline--ribbon (text)
   "Return TEXT with the color of the page."
@@ -119,7 +202,8 @@ It is in italics while it is not saved, which takes the same room and no sign."
                 (concat (abbreviate-file-name (or buffer-file-name default-directory))
                         (when modified "\nNot saved")))))
     (when modified (add-face-text-property 0 (length text) 'zen/modeline-modified nil text))
-    (setq text (concat "  " text "  "))
+    (setq text (concat "  " (zen/modeline--buffer-icon (unless active 'zen/modeline-quiet))
+                       text "  "))
     (if active
         (concat (zen/modeline--state) (zen/cut 'mode-line 'zen/modeline-ribbon ?\\)
                 (zen/modeline--ribbon text)
@@ -178,14 +262,16 @@ It is in italics while it is not saved, which takes the same room and no sign."
 (defun zen/modeline--health ()
   "Say how many errors and warnings there are, or nil without any."
   (pcase-let* ((`(,errors . ,warnings) (zen/modeline--problems))
-               (say (lambda (number word face)
+               (say (lambda (number word face icon)
                       (when (> number 0)
-                        (zen/modeline--text
-                         (if (zen/modeline--narrow-p) (format "%d%s" number (substring word 0 1))
-                           (format "%d %s%s" number word (if (= number 1) "" "s")))
-                         face)))))
-    (when-let* ((parts (delq nil (list (funcall say errors "error" 'error)
-                                       (funcall say warnings "warning" 'warning)))))
+                        (concat
+                         (zen/modeline--icon icon face)
+                         (zen/modeline--text
+                          (if (zen/modeline--narrow-p) (format "%d%s" number (substring word 0 1))
+                            (format "%d %s%s" number word (if (= number 1) "" "s")))
+                          face))))))
+    (when-let* ((parts (delq nil (list (funcall say errors "error" 'error "nf-oct-x_circle")
+                                       (funcall say warnings "warning" 'warning "nf-oct-alert")))))
       (string-join parts "  "))))
 
 (defun zen/modeline--where ()
@@ -193,7 +279,8 @@ It is in italics while it is not saved, which takes the same room and no sign."
   (when-let* (((not (zen/modeline--narrow-p))) (branch (zen/modeline--branch)))
     ;; Both sides lean as the end of the name does.
     (concat (zen/cut 'mode-line 'zen/modeline-ribbon ?/)
-            (zen/modeline--ribbon (concat " " (zen/modeline--text branch nil "Branch") " "))
+            (zen/modeline--ribbon (concat " " (zen/modeline--icon "nf-oct-git_branch")
+                                          (zen/modeline--text branch nil "Branch") " "))
             (zen/cut 'zen/modeline-ribbon 'mode-line ?/))))
 
 (defun zen/modeline--position ()
@@ -234,21 +321,25 @@ It is in italics while it is not saved, which takes the same room and no sign."
 (defun zen/modeline-left ()
   "Return the left half of the mode line."
   (let ((active (mode-line-window-selected-p)))
-    (concat (zen/modeline--strut)
-            (zen/modeline--name active)
-            (when active (concat "  " (zen/modeline--mode) (zen/modeline--odd))))))
+    (zen/modeline--place
+     (concat (zen/modeline--strut)
+             (zen/modeline--name active)
+             (when active (concat "  " (zen/modeline--mode) (zen/modeline--odd))))
+     nil)))
 
 (defun zen/modeline-right ()
   "Return the right half of the mode line."
   (if (not (mode-line-window-selected-p)) ""
     (let ((branch (zen/modeline--where)) (position (or (zen/modeline--position) "")))
-      (concat (mapconcat (lambda (part) (concat part "   "))
-                         (delq nil (list (zen/modeline--process) (zen/modeline--debug)
-                                         (zen/modeline--notices) (zen/modeline--health)))
-                         "")
-              branch
-              ;; Always as wide, or the branch would move with the cursor.
-              (make-string (max 0 (- 7 (length position))) ?\s) position "  "))))
+      (zen/modeline--place
+       (concat (mapconcat (lambda (part) (concat part "   "))
+                          (delq nil (list (zen/modeline--process) (zen/modeline--debug)
+                                          (zen/modeline--notices) (zen/modeline--health)))
+                          "")
+               branch
+               ;; Always as wide, or the branch would move with the cursor.
+               (make-string (max 0 (- 7 (length position))) ?\s) position "  ")
+       t))))
 
 (defun zen/tab-label (name current)
   "Return the tab called NAME, which is the CURRENT one or not."

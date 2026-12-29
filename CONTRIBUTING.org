@@ -1,0 +1,24 @@
+#+title: Contributing to Zenmacs
+
+Zenmacs has opinions, so ask before writing something big: open an issue first.
+
+* What fits
+- Something that Emacs does badly by default, done well.
+- Quiet: it waits for its key, and nothing moves, blinks or pops up by itself.
+- What Emacs already has comes before a package, and a small package before a big one.
+
+A package that only you need goes in your =~/.config/zenmacs/config.el=.
+
+* A problem
+Say what you did, what happened and what you expected, with the text of =SPC k d=.  Try first
+without your own files: =XDG_CONFIG_HOME=/tmp/none emacs=.
+
+* A change
+Edit the =.org= files, never the =.el= beside them, and run both of these:
+
+#+begin_src sh
+emacs -Q --batch -l tests/tangle.el   # Write the .el files.
+emacs -Q --batch -l tests/check.el    # Run the tests.
+#+end_src
+
+[[file:AGENTS.md][AGENTS.md]] has the rules about the keys, the modules and the style, for people too.

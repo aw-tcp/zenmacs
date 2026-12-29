@@ -159,6 +159,20 @@ and =SPC v [= move between changes, =SPC v *= shows one and =SPC v n= reverts it
   (add-function :after after-focus-change-function #'zen/diff-hl-refresh))
 #+end_src
 
+** The past of a file
+=SPC v t= opens this file as it was in the last commit.  There =p= goes further back and =n=
+returns, =t= chooses a commit by its message, =c= shows it whole and =q= leaves.  The file on
+the disk does not change.
+
+#+begin_src emacs-lisp
+(use-package git-timemachine
+  ;; The mirror: Codeberg, where it lives, is sometimes too slow to install from.
+  :ensure (git-timemachine :host github :repo "emacsmirror/git-timemachine")
+  :commands git-timemachine
+  ;; Its letters are single keys, which Normal state would take.
+  :hook (git-timemachine-mode . meow-motion-mode))
+#+end_src
+
 ** Keys and issues
 =SPC v= is for version control and =SPC o f= for issues and pull requests.  =SPC v y= copies
 a link to the current lines in GitHub, GitLab, Codeberg and others, at a fixed commit, so
@@ -182,6 +196,7 @@ that it always shows the same text.
   "n" #'diff-hl-revert-hunk
   "S" #'diff-hl-stage-dwim
   "e" #'zen/conflicts
+  "t" #'git-timemachine
   "y" #'zen/copy-link)
 
 (autoload 'zen/copy-link (locate-user-emacs-file "lisp/zen-files.el") nil t)

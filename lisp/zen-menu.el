@@ -37,6 +37,11 @@
        (save-excursion (goto-char (point-min))
                        (re-search-forward "^<<<<<<< " nil t))))
 
+(defun zen/menu-library-p () "Whether there are references to cite."
+  (bound-and-true-p zen/bibliography))
+(defun zen/menu-git-p () "Whether Git has this file."
+  (and buffer-file-name (eq (vc-backend buffer-file-name) 'Git)))
+
 (defconst zen/menu-code
   '(("Conflict" ("C" zen/conflicts "resolve it" zen/menu-conflict-p))
     ("Go"
@@ -66,6 +71,7 @@
      ("h" diff-hl-show-hunk "show this one" zen/menu-changed-p)
      ("]" diff-hl-next-hunk "next" zen/menu-changed-p)
      ("S" diff-hl-stage-dwim "stage this one" zen/menu-changed-p)
+     ("p" git-timemachine "the past of this file" zen/menu-git-p)
      ("R" zen/agent-review "ask the agent to review" zen/menu-changed-p)))
   "Menu of the code.")
 
@@ -116,6 +122,8 @@
     ("Write"
      ("l" org-insert-link "a link")
      ("i" tempel-insert "a template")
+     ("y" zen/paste-picture "the picture copied")
+     ("@" zen/cite "a citation" zen/menu-library-p)
      ("f" org-footnote-action "a footnote"))
     ("File"
      ("e" org-export-dispatch "export")
@@ -126,6 +134,7 @@
 (defconst zen/menu-pdf
   '(("Go" ("o" pdf-outline "contents") ("g" pdf-view-goto-page "to a page")
      ("s" pdf-occur "search") ("b" pdf-history-backward "back"))
+    ("Write" ("n" zen/document-notes "notes beside it"))
     ("See" ("w" pdf-view-fit-width-to-window "whole width")
      ("p" pdf-view-fit-page-to-window "whole page")
      ("m" pdf-view-midnight-minor-mode "dark pages")))

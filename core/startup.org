@@ -38,17 +38,20 @@ Without it the interface uses the monospaced font of the system.")
 (defvar zen/opacity 100 "Opacity of the background, from 0 to 100.")
 (defvar zen/window-borders t
   "Whether the desktop draws the title and the borders of the window.")
-(defvar zen/palette-file (locate-user-emacs-file "themes/bark.json")
-  "JSON palette for the Bark theme, or nil to use Modus Vivendi.
+(defvar zen/palette-file (locate-user-emacs-file "themes/zen.json")
+  "JSON palette of the colors, or nil to use Modus Vivendi.
+Zenmacs brings zen.json, ink and a few faded colors, and bark.json, with more color.
 Point it to a file that another program writes, and Emacs follows its colors.")
 (defvar zen/appearance 'auto
   "Whether to use `dark' or `light' colors, or `auto' to follow the desktop.
 With a dark palette of your own, `auto' also needs `zen/light-palette-file'.")
 (defvar zen/light-palette-file nil
-  "Palette for the light colors, or nil for the light one of Bark.")
+  "Palette for the light colors, or nil for the one that goes with `zen/palette-file'.")
 
 (defvar zen/notes-directory "~/Notes/"
   "Folder of the notes and the agenda, ending in a slash.")
+(defvar zen/bibliography nil
+  "Files with the references to cite in Org, such as \='(\"~/library.bib\").")
 (defvar zen/engagements-directory "~/engagements/"
   "Folder of the module `security', ending in a slash.")
 (defvar zen/trusted-folders nil

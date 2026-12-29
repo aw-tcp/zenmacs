@@ -23,8 +23,8 @@ Early days: the layout may still change.
 - The fonts Iosevka, Iosevka Aile and Symbols Nerd Font Mono; without them it uses the
   ones of the system
 
-It is made on Linux with Wayland.  Every change is tested on Ubuntu and Arch Linux, and
-macOS once a week, all without a screen.
+It is made on Linux with Wayland.  Every change is tested on Ubuntu and Arch Linux,
+without a screen.
 
 * Try it
 It does not touch your current configuration:
@@ -98,8 +98,14 @@ Light, when the desktop is:
 
 [[file:docs/light.png]]
 
-The colors are [[https://github.com/if-not-nil/bark][Bark]], prod. if-not-nil, with a light version made here.  They come from =themes/bark.json=; set
-=zen/palette-file= to another file of that shape to follow your desktop, or to =nil=
+The colors are Zen: ink on paper and a few faded colors, from =themes/zen.json=.  For more color
+there is [[https://github.com/if-not-nil/bark][Bark]], prod. if-not-nil, with a light version made here; it is the one in the pictures:
+
+#+begin_src emacs-lisp
+(setq zen/palette-file (locate-user-emacs-file "themes/bark.json"))
+#+end_src
+
+Set =zen/palette-file= to another file of that shape to follow your desktop, or to =nil=
 for the Modus themes.  =zen/appearance= can be =dark=, =light= or =auto=, which asks the desktop.  The pictures use =zen/opacity= at 93, and a compositor that blurs.
 
 * Make it yours
@@ -138,8 +144,8 @@ menu and a line in the doctor:
 |------------+-----------------------------------------------------|
 | =prog=     | LSP, debugger, REPL, tests, formatting, diagnostics |
 | =git=      | Magit, Forge, changes in the fringe, conflicts      |
-| =org=      | Tasks, agenda, linked notes, export                 |
-| =reading=  | PDF, EPUB, feeds, offline manuals                   |
+| =org=      | Tasks, agenda, linked notes, citations, export      |
+| =reading=  | PDF, EPUB, notes on them, feeds, offline manuals    |
 | =terminal= | Ghostel, per project or floating                    |
 | =media=    | Audio and video player                              |
 | =agent=    | Coding agents in Agent Shell                        |
@@ -183,6 +189,8 @@ If something broke, =SPC q U= undoes the last update.
   =emacs=, which skips both of your files.
 
 * Change the code
+[[file:CONTRIBUTING.org][CONTRIBUTING.org]] says what fits here and how to report a problem.
+
 Edit the =.org= files in =core/= and =modules/=.  Saving one in Zenmacs writes the
 =.el= next to it; so does =emacs -Q --batch -l tests/tangle.el=.
 

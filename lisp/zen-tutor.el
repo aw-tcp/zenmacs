@@ -69,7 +69,7 @@ Select a line with {x}, copy it, paste it and undo that."
     (:title "Search"
      :text "Search the text of the whole project, or only of this file. Try the word water. The file follows while you move through the results; {RET} stays there and {ESC} goes back.
 
-{SPC s .} opens the last list again where you left it, and {SPC s w} searches for the word at the cursor. {SPC j j} jumps to any text on the screen, and {SPC s r} replaces, asking each time."
+{SPC s .} opens the last list again where you left it, and {SPC s w} searches for the word at the cursor. {SPC j j} jumps to any text on the screen, and {SPC s r} replaces and shows the changes while you write them; {TAB} goes from the old text to the new one."
      :do (("SPC s s" consult-ripgrep "Search the project")
           ("SPC s l" consult-line "Search this file")
           ("SPC s i" consult-imenu "Jump to a function")))
@@ -78,7 +78,7 @@ Select a line with {x}, copy it, paste it and undo that."
      :do (("SPC b b" consult-buffer "Switch buffer")
           ("SPC b a" mode-line-other-buffer "Return to the last one")))
     (:title "Folders"
-     :text "Dired shows a folder. {j} and {k} move, {l} opens and {h} goes up. {TAB} previews a text or an image, and again closes it. {,} hides the hidden files, {(} shows sizes and dates and {q} leaves.
+     :text "Dired shows a folder. {j} and {k} move, {l} opens and {h} goes up. {TAB} previews a text or an image, and again closes it. {/} or {C-s} searches, {,} hides the hidden files, {(} shows sizes and dates and {q} leaves.
 
 {SPC o ?} shows every key by what it is for: come back to it whenever you want. Most are the keys of Emacs itself. What a list had on {j} and {k} is on {M-j} and {M-k}."
      :do (("SPC f d" dired-jump "Open this folder")
@@ -88,7 +88,7 @@ Select a line with {x}, copy it, paste it and undo that."
 
 With two folders side by side, {C} and {R} already propose the other one.
 
-{d} only flags a file, and {x} throws away all the flagged at once."
+{d} only flags a file, and {x} throws away all the flagged at once. {SPC o x} runs a shell command on the marked ones."
      :do (("m" dired-mark "Mark a file")
           ("U" dired-unmark-all-marks "Unmark them all")
           ("d" dired-flag-file-deletion "Flag one")
@@ -133,13 +133,15 @@ You start typing in it; {ESC} goes back to Normal. {SPC o s} opens a floating on
     (:title "Git" :module git
      :text "The practice project has a change that is not committed. Open its status, put the cursor on garden.py under Unstaged and press {TAB} to see the change.
 
-{s} stages it, {c c} would commit it, {?} lists everything and {q} leaves. In a file, {SPC v ]} goes to the next change and {SPC v y} copies a link to the line."
+{s} stages it, {c c} would commit it, {?} lists everything and {q} leaves. In a file, {SPC v ]} goes to the next change and {SPC v y} copies a link to the line. {SPC v t} walks through the past of a file: {p} goes back, {n} returns and {q} leaves."
      :do (("SPC v v" magit-status "Open the Git status")
           ("s" magit-stage "Stage garden.py")))
     (:title "Notes in Org" :module org :file "README.org"
      :text "An Org file is a text with headings, and {TAB} folds the one at the cursor.
 
 {SPC i i} inserts a template: src is a block of code, which {C-c C-c} runs. {C-c C-t} turns a heading into a task and {C-c C-e} exports the file.
+
+{SPC i y} pastes the picture you copied, such as a screenshot. {SPC i c} cites a reference, once {zen/bibliography} names your files.
 
 {SPC o N} opens or creates a note of yours, {SPC o L} links to another and {SPC o n} searches them all."
      :do (("TAB" org-cycle "Fold a heading")
@@ -151,6 +153,8 @@ The agenda shows the day, what is next and what waits. There {t} changes a task 
      :do (("SPC o a" zen/agenda "Open the agenda")))
     (:title "Read" :module reading
      :text "PDF and EPUB files open like any other. {SPC o d} looks up a manual without a connection, after {M-x devdocs-install}.
+
+{SPC o r} opens your notes beside a document, and {SPC o h} highlights the selection in any text.
 
 {SPC o e} opens your feeds; add one with {M-x elfeed-add-feed}, and {G} brings the news. {q} leaves."
      :do (("SPC o e" elfeed "Open the feeds")))

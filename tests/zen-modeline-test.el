@@ -48,7 +48,8 @@
 
 (ert-deftest zen-modeline-of-the-other-windows-is-only-the-name ()
   (with-temp-buffer
-    (cl-letf (((symbol-function 'mode-line-window-selected-p) #'ignore))
+    (cl-letf ((zen/modeline-icons nil)
+              ((symbol-function 'mode-line-window-selected-p) #'ignore))
       (should (equal (string-trim (buffer-name)) (string-trim (substring-no-properties (zen/modeline-left)))))
       (should (equal "" (zen/modeline-right))))))
 
@@ -76,13 +77,34 @@
         (should (= 1 (length (delete-dups places))))))))
 
 (ert-deftest zen-modeline-says-the-problems-in-words ()
-  (cl-letf (((symbol-function 'zen/modeline--problems) (lambda () '(1 . 2)))
+  (cl-letf ((zen/modeline-icons nil)
+            ((symbol-function 'zen/modeline--problems) (lambda () '(1 . 2)))
             ((symbol-function 'window-width) (lambda (&rest _) 100)))
     (should (equal "1 error  2 warnings" (substring-no-properties (zen/modeline--health))))
     (cl-letf (((symbol-function 'window-width) (lambda (&rest _) 40)))
       (should (equal "1e  2w" (substring-no-properties (zen/modeline--health)))))
     (cl-letf (((symbol-function 'zen/modeline--problems) (lambda () '(0 . 0))))
       (should-not (zen/modeline--health)))))
+
+(ert-deftest zen-modeline-shows-icons ()
+  (cl-letf (((symbol-function 'window-width) (lambda (&rest _) 100))
+            ((symbol-function 'mode-line-window-selected-p) #'always)
+            ((symbol-function 'zen/modeline--branch) (lambda () "main"))
+            ((symbol-function 'zen/modeline--problems) (lambda () '(1 . 2))))
+    (with-temp-buffer
+      (rename-buffer "zen-name" t)
+      (emacs-lisp-mode)
+      (let ((plain (let ((zen/modeline-icons nil)) (zen-test/modeline)))
+            (full (zen-test/modeline)))
+        ;; An icon and a space for the file, the errors, the warnings and the branch.
+        (should (= (length full) (+ 8 (length plain))))
+        (should (string-search (concat (substring-no-properties (nerd-icons-octicon "nf-oct-git_branch"))
+                                       " main")
+                               full)))
+      ;; Another mode has another icon, although the last one is remembered.
+      (let ((before (substring-no-properties (zen/modeline--buffer-icon 'default))))
+        (python-mode)
+        (should-not (equal before (substring-no-properties (zen/modeline--buffer-icon 'default))))))))
 
 (ert-deftest zen-modeline-not-saved-is-in-italics ()
   (with-temp-buffer
@@ -128,6 +150,40 @@
                                          :data)))))
   (cl-letf (((symbol-function 'display-graphic-p) #'ignore))
     (should (equal "" (zen/cut 'mode-line 'zen/modeline-ribbon ?/)))))
+
+(ert-deftest zen-cut-is-no-picture-in-a-translucent-window ()
+  ;; The pictures are opaque, and were seen as dark blocks over a light wallpaper.
+  (cl-letf (((symbol-function 'display-graphic-p) #'always)
+            ((symbol-function 'zen/modeline--color) #'symbol-name)
+            ((symbol-function 'framep) (lambda (_) 'pgtk)))
+    (dolist (alpha '(93 0.93))
+      (cl-letf (((symbol-function 'frame-parameter) (lambda (&rest _) alpha)))
+        (let ((cut (zen/cut 'left 'right ?/)))
+          (should (eq 'space (car (get-text-property 0 'display cut))))
+          (should (equal '("left" "right" ?/) (take 3 (get-text-property 0 'zen/cut cut)))))
+        ;; Without the focus both sides are the same: only the room is left.
+        (should-not (get-text-property 0 'zen/cut (zen/cut 'left 'left ?/)))
+        ;; Other toolkits: straight sides.
+        (cl-letf (((symbol-function 'framep) (lambda (_) 'x)))
+          (should (equal "" (zen/cut 'left 'right ?/))))))))
+
+(ert-deftest zen-cut-follows-the-place-of-the-text ()
+  "The stipple starts at the corner of the frame, so the drawing turns with the text."
+  (cl-flet ((left-p (bits width x y)
+              (/= 0 (logand (aref bits (+ (* y (/ (+ width 7) 8)) (/ x 8))) (ash 1 (% x 8))))))
+    (dolist (place '((0 0) (5 3) (16 33)))
+      (pcase-let* ((`(,x ,y) place) (width 17) (height 34)
+                   (lean (zen/cut--bits ?/ width height x y))
+                   (back (zen/cut--bits ?\\ width height x y))
+                   (at (lambda (bits column row)
+                         (left-p bits width (mod (+ x column) width) (mod (+ y row) height)))))
+        (should (funcall at lean 0 0))
+        (should-not (funcall at lean 16 33))
+        (should (funcall at lean 15 0))
+        (should-not (funcall at lean 1 33))
+        (should (funcall at back 0 33))
+        (should-not (funcall at back 16 0))
+        (should (funcall at back 15 33))))))
 
 (ert-deftest zen-modeline-branch-does-not-move-with-the-cursor ()
   (cl-letf (((symbol-function 'mode-line-window-selected-p) #'always)

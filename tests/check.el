@@ -83,8 +83,10 @@
                       (entry (cl-find (concat "SPC " keys) catalog :key (lambda (entry) (plist-get entry :key)) :test #'equal)))
                  (ert-info ((format "%s → %S" keys cmd))
                    (should (commandp cmd))
-                   (should (eq cmd (keymap-lookup global-map (concat "C-c " keys))))
-                   (should (eq cmd (zen-test/keypad-command keys)))
+                   ;; What is on the key, before `zen/better-commands' puts another in its place.
+                   (should (eq cmd (keymap-lookup global-map (concat "C-c " keys) nil t)))
+                   (should (memq (zen-test/keypad-command keys)
+                                 (list cmd (command-remapping cmd))))
                    (should (equal cmd (plist-get entry :command)))
                    (cl-incf total)))))
     (message "%d group shortcuts, %d entries in the guide" total (length catalog))

@@ -53,7 +53,7 @@
   "k" #'consult-keep-lines
   "u" #'consult-focus-lines
   "t" #'zen/search-todos
-  "r" #'query-replace-regexp)
+  "r" #'visual-replace)
 
 (defvar-keymap zen/jump-map
   :doc "Jump."
@@ -218,7 +218,7 @@ Closing a pane exits immediately and never kills its buffer."
   "f" #'helpful-callable
   "v" #'helpful-variable
   "m" #'describe-mode
-  "b" #'describe-bindings
+  "b" #'embark-bindings
   "s" #'helpful-symbol
   "a" #'apropos-command
   "w" #'where-is
@@ -319,6 +319,7 @@ above with `define-keymap'.  A module left out leaves no dead keys."
 (keymap-global-set "C-c '" #'popper-toggle)
 (keymap-global-set "C-c y" #'consult-yank-pop)
 
+(require 'zen-native (locate-user-emacs-file "lisp/zen-native.el"))
 (require 'zen-tools (locate-user-emacs-file "lisp/zen-tools.el"))
 (autoload 'zen/menu (locate-user-emacs-file "lisp/zen-menu.el") nil t)
 (autoload 'zen/surround (locate-user-emacs-file "lisp/zen-surround.el") nil t)

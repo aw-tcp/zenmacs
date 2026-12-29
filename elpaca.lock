@@ -107,6 +107,25 @@
                    "elpaca-menu-lock-file" :id casual :type git :protocol https
                    :inherit t :depth treeless :ref
                    "5dbb07c51534ca7002784d44c578a1d4ff1511af"))
+ (citar :source "elpaca-menu-lock-file" :recipe
+        (:package "citar" :repo "emacs-citar/citar" :fetcher github :files
+                  (:defaults (:exclude "citar-embark.el")) :old-names
+                  (bibtex-actions) :source "MELPA" :id citar :type git :protocol
+                  https :inherit t :depth treeless :ref
+                  "2c4da694a8cd73f19ab00d6b4b4c112615a65cd1"))
+ (citeproc :source "elpaca-menu-lock-file" :recipe
+           (:package "citeproc" :fetcher github :repo
+                     "andras-simonyi/citeproc-el" :files
+                     ("*.el" "*.el.in" "dir" "*.info" "*.texi" "*.texinfo"
+                      "doc/dir" "doc/*.info" "doc/*.texi" "doc/*.texinfo"
+                      "lisp/*.el" "docs/dir" "docs/*.info" "docs/*.texi"
+                      "docs/*.texinfo"
+                      (:exclude ".dir-locals.el" "test.el" "tests.el"
+                                "*-test.el" "*-tests.el" "LICENSE" "README*"
+                                "*-pkg.el"))
+                     :source "MELPA" :id citeproc :type git :protocol https
+                     :inherit t :depth treeless :ref
+                     "f888fe556ff43eeee325bd85afcc937d590d2500"))
  (closql :source "elpaca-menu-lock-file" :recipe
          (:package "closql" :fetcher github :repo "magit/closql" :files
                    ("*.el" "*.el.in" "dir" "*.info" "*.texi" "*.texinfo"
@@ -155,6 +174,14 @@
                     :source "elpaca-menu-lock-file" :id consult :type git
                     :protocol https :inherit t :depth treeless :ref
                     "a64569f377b8bc0f62e1d2ae0f3ee48ba4a7cc1c"))
+ (consult-denote :source "elpaca-menu-lock-file" :recipe
+                 (:package "consult-denote" :repo
+                           ("https://github.com/protesilaos/consult-denote"
+                            . "consult-denote")
+                           :tar "0.5.2" :host gnu :files ("*" (:exclude ".git"))
+                           :source "GNU ELPA" :id consult-denote :type git
+                           :protocol https :inherit t :depth treeless :ref
+                           "11760b089a488c2003e66e912ea620d48ec4b4ec"))
  (consult-dir :source "elpaca-menu-lock-file" :recipe
               (:package "consult-dir" :fetcher github :repo
                         "karthink/consult-dir" :files
@@ -265,6 +292,19 @@
                         :source "elpaca-menu-lock-file" :id dtrt-indent :type
                         git :protocol https :inherit t :depth treeless :ref
                         "8402da6bcc288709366e0b589fa79e744e877788"))
+ (dwim-shell-command :source "elpaca-menu-lock-file" :recipe
+                     (:package "dwim-shell-command" :fetcher github :repo
+                               "xenodium/dwim-shell-command" :files
+                               ("*.el" "*.el.in" "dir" "*.info" "*.texi"
+                                "*.texinfo" "doc/dir" "doc/*.info" "doc/*.texi"
+                                "doc/*.texinfo" "lisp/*.el" "docs/dir"
+                                "docs/*.info" "docs/*.texi" "docs/*.texinfo"
+                                (:exclude ".dir-locals.el" "test.el" "tests.el"
+                                          "*-test.el" "*-tests.el" "LICENSE"
+                                          "README*" "*-pkg.el"))
+                               :source "MELPA" :id dwim-shell-command :type git
+                               :protocol https :inherit t :depth treeless :ref
+                               "b3b2df5ba4538965e8d7f698dd766096ff3e7c2f"))
  (easysession :source "elpaca-menu-lock-file" :recipe
               (:package "easysession" :fetcher github :repo
                         "jamescherti/easysession.el" :files
@@ -374,6 +414,19 @@
                  "elpaca-menu-lock-file" :id ghub :type git :protocol https
                  :inherit t :depth treeless :ref
                  "e252e426e28e675f2a705a679455b8bc65a466b6"))
+ (git-timemachine :source "elpaca-menu-lock-file" :recipe
+                  (:package "git-timemachine" :fetcher codeberg :repo
+                            "emacsmirror/git-timemachine" :files
+                            ("*.el" "*.el.in" "dir" "*.info" "*.texi"
+                             "*.texinfo" "doc/dir" "doc/*.info" "doc/*.texi"
+                             "doc/*.texinfo" "lisp/*.el" "docs/dir"
+                             "docs/*.info" "docs/*.texi" "docs/*.texinfo"
+                             (:exclude ".dir-locals.el" "test.el" "tests.el"
+                                       "*-test.el" "*-tests.el" "LICENSE"
+                                       "README*" "*-pkg.el"))
+                            :source "MELPA" :id git-timemachine :host github
+                            :type git :protocol https :inherit t :depth treeless
+                            :ref "d1346a76122595aeeb7ebb292765841c6cfd417b"))
  (helpful :source "elpaca-menu-lock-file" :recipe
           (:package "helpful" :repo "Wilfred/helpful" :fetcher github :files
                     ("*.el" "*.el.in" "dir" "*.info" "*.texi" "*.texinfo"
@@ -628,6 +681,34 @@
                        :source "elpaca-menu-lock-file" :id org-modern :type git
                        :protocol https :inherit t :depth treeless :ref
                        "5133c3ccbc494f51fd687a31166098f33d471c95"))
+ (org-noter :source "elpaca-menu-lock-file" :recipe
+            (:package "org-noter" :fetcher github :repo "org-noter/org-noter"
+                      :files
+                      ("*.el" "modules"
+                       (:exclude "*-test-utils.el" "*-devel.el"))
+                      :source "MELPA" :id org-noter :type git :protocol https
+                      :inherit t :depth treeless :ref
+                      "525f978cbc9cec3f2c1e23dbc3388c670667cb80"))
+ (org-remark :source "elpaca-menu-lock-file" :recipe
+             (:package "org-remark" :repo
+                       ("https://github.com/nobiot/org-remark" . "org-remark")
+                       :tar "1.3.0" :host gnu :files ("*" (:exclude ".git"))
+                       :source "GNU ELPA" :id org-remark :type git :protocol
+                       https :inherit t :depth treeless :ref
+                       "ce00a4cda3aeaa02626b90b5d019fefb5490ef4d"))
+ (parsebib :source "elpaca-menu-lock-file" :recipe
+           (:package "parsebib" :fetcher github :repo "joostkremers/parsebib"
+                     :files
+                     ("*.el" "*.el.in" "dir" "*.info" "*.texi" "*.texinfo"
+                      "doc/dir" "doc/*.info" "doc/*.texi" "doc/*.texinfo"
+                      "lisp/*.el" "docs/dir" "docs/*.info" "docs/*.texi"
+                      "docs/*.texinfo"
+                      (:exclude ".dir-locals.el" "test.el" "tests.el"
+                                "*-test.el" "*-tests.el" "LICENSE" "README*"
+                                "*-pkg.el"))
+                     :source "MELPA" :id parsebib :type git :protocol https
+                     :inherit t :depth treeless :ref
+                     "5b837e0a5b91a69cc0e5086d8e4a71d6d86dac93"))
  (pdf-tools :source "elpaca-menu-lock-file" :recipe
             (:package "pdf-tools" :fetcher github :repo "vedang/pdf-tools"
                       :files
@@ -672,6 +753,13 @@
                        qml-ts-mode :host github :repo "xhcoding/qml-ts-mode"
                        :type git :protocol https :inherit t :depth treeless :ref
                        "b80c6663521b4d0083e416e6712ebc02d37b7aec"))
+ (queue :source "elpaca-menu-lock-file" :recipe
+        (:package "queue" :repo
+                  ("https://github.com/emacsmirror/gnu_elpa" . "queue") :tar
+                  "0.2" :host gnu :branch "externals/queue" :files
+                  ("*" (:exclude ".git")) :source "GNU ELPA" :id queue :type git
+                  :protocol https :inherit t :depth treeless :ref
+                  "f986fb68e75bdae951efb9e11a3012ab6bd408ee"))
  (rainbow-delimiters :source "elpaca-menu-lock-file" :recipe
                      (:package "rainbow-delimiters" :fetcher github :repo
                                "Fanael/rainbow-delimiters" :files
@@ -732,6 +820,19 @@
                              spacious-padding :type git :protocol https :inherit
                              t :depth treeless :ref
                              "50519dfd38d1cceea03dfbef2c5ca5dfe922304f"))
+ (string-inflection :source "elpaca-menu-lock-file" :recipe
+                    (:package "string-inflection" :fetcher github :repo
+                              "akicho8/string-inflection" :files
+                              ("*.el" "*.el.in" "dir" "*.info" "*.texi"
+                               "*.texinfo" "doc/dir" "doc/*.info" "doc/*.texi"
+                               "doc/*.texinfo" "lisp/*.el" "docs/dir"
+                               "docs/*.info" "docs/*.texi" "docs/*.texinfo"
+                               (:exclude ".dir-locals.el" "test.el" "tests.el"
+                                         "*-test.el" "*-tests.el" "LICENSE"
+                                         "README*" "*-pkg.el"))
+                              :source "MELPA" :id string-inflection :type git
+                              :protocol https :inherit t :depth treeless :ref
+                              "4a2f87d7b47f5efe702a78f8a40a98df36eeba13"))
  (sudo-edit :source "elpaca-menu-lock-file" :recipe
             (:package "sudo-edit" :repo "nflath/sudo-edit" :fetcher github
                       :files
@@ -800,6 +901,15 @@
                             :source "elpaca-menu-lock-file" :id undo-fu-session
                             :type git :protocol https :inherit t :depth treeless
                             :ref "92d733a5b162a70c572fac17b9f9e872426df547"))
+ (verb :source "elpaca-menu-lock-file" :recipe
+       (:package "verb" :repo "federicotdn/verb" :fetcher github :files
+                 ("*.el" "*.el.in" "dir" "*.info" "*.texi" "*.texinfo" "doc/dir"
+                  "doc/*.info" "doc/*.texi" "doc/*.texinfo" "lisp/*.el"
+                  "docs/dir" "docs/*.info" "docs/*.texi" "docs/*.texinfo"
+                  (:exclude ".dir-locals.el" "test.el" "tests.el" "*-test.el"
+                            "*-tests.el" "LICENSE" "README*" "*-pkg.el"))
+                 :source "MELPA" :id verb :type git :protocol https :inherit t
+                 :depth treeless :ref "8eca8cdb9eaebc49a7da068c74cfe52f2d37d76e"))
  (vertico :source "elpaca-menu-lock-file" :recipe
           (:package "vertico" :repo "minad/vertico" :files
                     (:defaults "extensions/vertico-*.el") :fetcher github
@@ -815,6 +925,19 @@
                              "elpaca-menu-lock-file" :id vertico-posframe :type
                              git :protocol https :inherit t :depth treeless :ref
                              "bc0d9caf16ecf48605a3f156b8cc559c51959b15"))
+ (visual-replace :source "elpaca-menu-lock-file" :recipe
+                 (:package "visual-replace" :fetcher github :repo
+                           "szermatt/visual-replace" :files
+                           ("*.el" "*.el.in" "dir" "*.info" "*.texi" "*.texinfo"
+                            "doc/dir" "doc/*.info" "doc/*.texi" "doc/*.texinfo"
+                            "lisp/*.el" "docs/dir" "docs/*.info" "docs/*.texi"
+                            "docs/*.texinfo"
+                            (:exclude ".dir-locals.el" "test.el" "tests.el"
+                                      "*-test.el" "*-tests.el" "LICENSE"
+                                      "README*" "*-pkg.el"))
+                           :source "MELPA" :id visual-replace :type git
+                           :protocol https :inherit t :depth treeless :ref
+                           "cf6a02fae01d9962862920a6cfe2488df2f76684"))
  (vundo :source "elpaca-menu-lock-file" :recipe
         (:package "vundo" :repo ("https://github.com/casouri/vundo" . "vundo")
                   :tar "2.4.0" :host gnu :files ("*" (:exclude ".git" "test"))

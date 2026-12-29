@@ -13,8 +13,9 @@
 Search and navigation with preview; "<" narrows by group.
 
 / searches the buffer in Meow normal state; the rest is under SPC s and SPC j.
-The native keys stay native: =C-x b= is the one of Emacs, and =SPC b b= the one with
-previews.  In the minibuffer =C-c C-r= looks in the history.
+=C-s= does the same, and there =C-s= and =C-r= go to the next match and the previous one, or
+bring back the last search when nothing is written.  The other keys of Emacs that use Consult
+are in =zen-native.el=.  In the minibuffer =M-r= and =C-c C-r= look in the history.
 
 #+begin_src emacs-lisp
 (use-package consult
@@ -39,6 +40,20 @@ previews.  In the minibuffer =C-c C-r= looks in the history.
   (xref-show-definitions-function #'consult-xref)
   :config
   (advice-add 'register-preview :override #'consult-register-window)
+  (defun zen/search-next ()
+    "Go to the next match, or bring back the last search if there is none written."
+    (interactive)
+    (if (string-empty-p (minibuffer-contents-no-properties))
+        (previous-history-element 1)
+      (vertico-next)))
+  (defun zen/search-previous ()
+    "Go to the previous match, or bring back the last search if there is none written."
+    (interactive)
+    (if (string-empty-p (minibuffer-contents-no-properties))
+        (previous-history-element 1)
+      (vertico-previous)))
+  (consult-customize consult-line
+                     :keymap (define-keymap "C-s" #'zen/search-next "C-r" #'zen/search-previous))
   ;; Previews that open files wait for a pause; buffers are immediate.
   (consult-customize
    consult-theme :preview-key '(:debounce 0.2 any)
@@ -70,6 +85,29 @@ previews.  In the minibuffer =C-c C-r= looks in the history.
   ;; Consult's own autoload lacks the interactive flag, so keys would fail.
   (autoload 'consult-compile-error "consult-compile" nil t)
   (meow-normal-define-key '("/" . consult-line)))
+#+end_src
+
+** Replace
+=SPC s r= shows every change in the text while you write it, before anything is done.  =TAB=
+goes from the old text to the new one, =RET= replaces and =C-c C-o= has the options: whole
+words, regular expressions or asking each time.  It replaces from the cursor on, or in the
+selection.  =M-%= does the same, and =C-M-%= starts with regular expressions.
+
+#+begin_src emacs-lisp
+(use-package visual-replace
+  :ensure t
+  :commands (visual-replace visual-replace-regexp)
+  :custom
+  (visual-replace-display-total t)
+  (visual-replace-min-length 2)
+  (visual-replace-show-mode-map-help nil) ; Nothing pops up while you think.
+  :custom-face
+  ;; The default is black on red.
+  (visual-replace-delete-match ((t (:inherit diff-refine-removed :strike-through t))))
+  (visual-replace-replacement ((t (:inherit diff-refine-added))))
+  :config
+  (keymap-set visual-replace-mode-map "C-c C-o"
+              (cons "options" visual-replace-secondary-mode-map)))
 #+end_src
 
 ** Embark

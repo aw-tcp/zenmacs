@@ -23,6 +23,20 @@
   (xref-show-definitions-function #'consult-xref)
   :config
   (advice-add 'register-preview :override #'consult-register-window)
+  (defun zen/search-next ()
+    "Go to the next match, or bring back the last search if there is none written."
+    (interactive)
+    (if (string-empty-p (minibuffer-contents-no-properties))
+        (previous-history-element 1)
+      (vertico-next)))
+  (defun zen/search-previous ()
+    "Go to the previous match, or bring back the last search if there is none written."
+    (interactive)
+    (if (string-empty-p (minibuffer-contents-no-properties))
+        (previous-history-element 1)
+      (vertico-previous)))
+  (consult-customize consult-line
+                     :keymap (define-keymap "C-s" #'zen/search-next "C-r" #'zen/search-previous))
   ;; Previews that open files wait for a pause; buffers are immediate.
   (consult-customize
    consult-theme :preview-key '(:debounce 0.2 any)
@@ -54,6 +68,21 @@
   ;; Consult's own autoload lacks the interactive flag, so keys would fail.
   (autoload 'consult-compile-error "consult-compile" nil t)
   (meow-normal-define-key '("/" . consult-line)))
+
+(use-package visual-replace
+  :ensure t
+  :commands (visual-replace visual-replace-regexp)
+  :custom
+  (visual-replace-display-total t)
+  (visual-replace-min-length 2)
+  (visual-replace-show-mode-map-help nil) ; Nothing pops up while you think.
+  :custom-face
+  ;; The default is black on red.
+  (visual-replace-delete-match ((t (:inherit diff-refine-removed :strike-through t))))
+  (visual-replace-replacement ((t (:inherit diff-refine-added))))
+  :config
+  (keymap-set visual-replace-mode-map "C-c C-o"
+              (cons "options" visual-replace-secondary-mode-map)))
 
 (use-package embark
   :ensure t

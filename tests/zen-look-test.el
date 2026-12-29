@@ -49,47 +49,49 @@
 
 (ert-deftest zen-default-palette-is-complete ()
   "The palette of the distribution loads and keeps the changes apart."
-  (let ((zen/palette-file (expand-file-name "themes/bark.json" zen-test/root)))
-    (makunbound 'bark-palette)
-    (load (expand-file-name "themes/bark-theme.el" zen-test/root) nil t)
-    (should (equal (cadr (assq 'bg-main bark-palette)) "#101010"))
-    (should-not (equal (cadr (assq 'bg-added bark-palette))
-                       (cadr (assq 'bg-removed bark-palette))))))
+  (dolist (case '(("themes/zen.json" . "#171715") ("themes/bark.json" . "#101010")))
+    (let ((zen/palette-file (expand-file-name (car case) zen-test/root)))
+      (makunbound 'bark-palette)
+      (load (expand-file-name "themes/bark-theme.el" zen-test/root) nil t)
+      (should (equal (cadr (assq 'bg-main bark-palette)) (cdr case)))
+      (should-not (equal (cadr (assq 'bg-added bark-palette))
+                         (cadr (assq 'bg-removed bark-palette)))))))
 
-(ert-deftest zen-light-palette-can-be-read ()
+(ert-deftest zen-palettes-can-be-read ()
   "Every color of text has a contrast of 4.5 or more, as WCAG AA asks."
-  (let* ((roles (alist-get 'roles (with-temp-buffer
-                                    (insert-file-contents
-                                     (expand-file-name "themes/bark-light.json" zen-test/root))
-                                    (json-parse-buffer :object-type 'alist))))
-         (dark (alist-get 'roles (with-temp-buffer
-                                   (insert-file-contents
-                                    (expand-file-name "themes/bark.json" zen-test/root))
-                                   (json-parse-buffer :object-type 'alist))))
-         (light (lambda (hex)
-                  (apply #'+ (cl-mapcar
-                              (lambda (start weight)
-                                (let ((c (/ (string-to-number (substring hex start (+ 2 start)) 16) 255.0)))
-                                  (* weight (if (<= c 0.03928) (/ c 12.92)
-                                              (expt (/ (+ c 0.055) 1.055) 2.4)))))
-                              '(1 3 5) '(0.2126 0.7152 0.0722)))))
-         (contrast (lambda (a b) (let ((a (funcall light a)) (b (funcall light b)))
-                                   (/ (+ (max a b) 0.05) (+ (min a b) 0.05)))))
-         (bg (alist-get 'bg roles)))
-    (should (equal (sort (mapcar #'car roles)) (sort (mapcar #'car dark))))
-    (dolist (role '(fg comment muted string escape regexp keyword type constant function builtin
-                       heading markdown_h1 markdown_h2 markdown_h3 markdown_h4 markdown_h5
-                       markdown_h6 link delimiter operator line_number control copper teal
-                       diagnostic_error diagnostic_warn diagnostic_info diagnostic_hint))
-      (ert-info ((symbol-name role))
-        (should (>= (funcall contrast (alist-get role roles) bg) 4.5))))
-    (should (>= (funcall contrast (alist-get 'current_search roles) bg) 4.5))
-    (should (>= (funcall contrast (alist-get 'selected_fg roles) (alist-get 'selected roles)) 4.5))))
+  (dolist (name '("zen" "zen-light" "bark-light"))
+    (let* ((roles (alist-get 'roles (with-temp-buffer
+                                      (insert-file-contents
+                                       (expand-file-name (format "themes/%s.json" name) zen-test/root))
+                                      (json-parse-buffer :object-type 'alist))))
+           (dark (alist-get 'roles (with-temp-buffer
+                                     (insert-file-contents
+                                      (expand-file-name "themes/bark.json" zen-test/root))
+                                     (json-parse-buffer :object-type 'alist))))
+           (light (lambda (hex)
+                    (apply #'+ (cl-mapcar
+				(lambda (start weight)
+                                  (let ((c (/ (string-to-number (substring hex start (+ 2 start)) 16) 255.0)))
+                                    (* weight (if (<= c 0.03928) (/ c 12.92)
+						(expt (/ (+ c 0.055) 1.055) 2.4)))))
+				'(1 3 5) '(0.2126 0.7152 0.0722)))))
+           (contrast (lambda (a b) (let ((a (funcall light a)) (b (funcall light b)))
+                                     (/ (+ (max a b) 0.05) (+ (min a b) 0.05)))))
+           (bg (alist-get 'bg roles)))
+      (should (equal (sort (mapcar #'car roles)) (sort (mapcar #'car dark))))
+      (dolist (role '(fg comment muted string escape regexp keyword type constant function builtin
+			 heading markdown_h1 markdown_h2 markdown_h3 markdown_h4 markdown_h5
+			 markdown_h6 link delimiter operator line_number control copper teal
+			 diagnostic_error diagnostic_warn diagnostic_info diagnostic_hint))
+	(ert-info ((format "%s: %s" name role))
+          (should (>= (funcall contrast (alist-get role roles) bg) 4.5))))
+      (should (>= (funcall contrast (alist-get 'current_search roles) bg) 4.5))
+      (should (>= (funcall contrast (alist-get 'selected_fg roles) (alist-get 'selected roles)) 4.5)))))
 
 (ert-deftest zen-appearance-follows-only-when-asked ()
   (let* ((user-emacs-directory zen-test/root) (zen/light-palette-file nil)
-         (dark (locate-user-emacs-file "themes/bark.json"))
-         (light (locate-user-emacs-file "themes/bark-light.json")))
+         (dark (locate-user-emacs-file "themes/zen.json"))
+         (light (locate-user-emacs-file "themes/zen-light.json")))
     (cl-flet ((palette (appearance system file)
                 (let ((zen/appearance appearance) (zen/system-appearance system)
                       (zen/palette-file file))
@@ -99,6 +101,9 @@
       (should (equal dark (palette 'auto nil dark)))
       (should (equal dark (palette 'dark 'light dark)))
       (should (equal light (palette 'light 'dark dark)))
+      ;; Each palette has its own light version.
+      (should (equal (locate-user-emacs-file "themes/bark-light.json")
+                     (palette 'auto 'light (locate-user-emacs-file "themes/bark.json"))))
       ;; A palette that another program writes is left alone.
       (should (equal "/mine.json" (palette 'auto 'light "/mine.json")))
       (let ((zen/light-palette-file "/my-light.json"))
@@ -110,7 +115,8 @@
   (should-not (zen/portal-appearance '((0)))))
 
 (ert-deftest zen-theme-knows-when-it-is-light ()
-  (dolist (case '(("themes/bark.json") ("themes/bark-light.json" . t)))
+  (dolist (case '(("themes/zen.json") ("themes/zen-light.json" . t)
+                  ("themes/bark.json") ("themes/bark-light.json" . t)))
     (let ((zen/theme-file (expand-file-name (car case) zen-test/root)))
       (makunbound 'bark-palette)
       (load (expand-file-name "themes/bark-theme.el" zen-test/root) nil t)

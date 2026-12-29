@@ -128,6 +128,13 @@
             (diff-hl-update))))))
   (add-function :after after-focus-change-function #'zen/diff-hl-refresh))
 
+(use-package git-timemachine
+  ;; The mirror: Codeberg, where it lives, is sometimes too slow to install from.
+  :ensure (git-timemachine :host github :repo "emacsmirror/git-timemachine")
+  :commands git-timemachine
+  ;; Its letters are single keys, which Normal state would take.
+  :hook (git-timemachine-mode . meow-motion-mode))
+
 ;; Built-in version control keys stay available; these take priority.
 (defvar-keymap zen/git-map
   :doc "Version control, with Magit."
@@ -145,6 +152,7 @@
   "n" #'diff-hl-revert-hunk
   "S" #'diff-hl-stage-dwim
   "e" #'zen/conflicts
+  "t" #'git-timemachine
   "y" #'zen/copy-link)
 
 (autoload 'zen/copy-link (locate-user-emacs-file "lisp/zen-files.el") nil t)

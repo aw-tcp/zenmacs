@@ -139,13 +139,25 @@ Keep what was written and drop an empty task."
   :ensure t
   :commands (denote-open-or-create denote-link denote-backlinks)
   :custom (denote-directory (expand-file-name "denote/" zen/notes-directory))
-  :init (make-directory (expand-file-name "denote/" zen/notes-directory) t))
+  :init (make-directory (expand-file-name "denote/" zen/notes-directory) t)
+  :hook (dired-mode . denote-dired-mode-in-directories) ; Colors the parts of the names.
+  :config
+  (setq denote-dired-directories (list denote-directory))
+  (denote-rename-buffer-mode 1)) ; The title, not the whole file name.
+
+;; The prompts of Denote preview the note, as the other searches do.
+(use-package consult-denote
+  :ensure t
+  :after denote
+  :demand t
+  :config (consult-denote-mode 1))
 
 (with-eval-after-load 'org
   (setq org-confirm-babel-evaluate t
         org-export-use-babel nil)
   (org-babel-do-load-languages 'org-babel-load-languages
-                               '((emacs-lisp . t) (python . t) (shell . t) (C . t))))
+                               '((emacs-lisp . t) (python . t) (shell . t) (C . t)
+                                 (sql . t) (sqlite . t))))
 
 (defun zen/org-docx (output)
   "Convert the saved Org file to OUTPUT without running source blocks."
@@ -160,6 +172,51 @@ Keep what was written and drop an empty task."
   (unless (zerop (call-process "pandoc" nil "*Pandoc*" nil "--sandbox" "-f" "org"
                                "-t" "docx" "-o" (expand-file-name output) buffer-file-name))
     (user-error "See *Pandoc* for details")))
+
+(defun zen/picture-folder ()
+  "Return the folder for the pictures pasted in this file."
+  (let ((engagement (locate-dominating-file default-directory "findings.org")))
+    (if engagement
+        (expand-file-name "evidence/" engagement)
+      (expand-file-name "images/"))))
+
+(defun zen/paste-picture ()
+  "Paste the picture, or other media, of the clipboard and show it."
+  (interactive)
+  (let ((start (point)))
+    (yank-media)
+    (when (and (derived-mode-p 'org-mode) (> (point) start))
+      (org-link-preview nil start (point)))))
+
+(with-eval-after-load 'org
+  (setq org-yank-image-save-method #'zen/picture-folder))
+(define-keymap :keymap zen/insert-map
+  "y" #'zen/paste-picture
+  "c" #'zen/cite)
+
+(use-package citar
+  :ensure t
+  :defer t
+  :init
+  (when zen/bibliography
+    (setq citar-bibliography zen/bibliography
+          org-cite-global-bibliography zen/bibliography
+          org-cite-insert-processor 'citar
+          org-cite-follow-processor 'citar
+          org-cite-activate-processor 'citar)))
+
+(defun zen/cite ()
+  "Cite one of the references of `zen/bibliography'."
+  (interactive)
+  (unless zen/bibliography
+    (user-error "Set `zen/bibliography' in your settings first: SPC f c"))
+  (unless (derived-mode-p 'org-mode) (user-error "Citations are for Org files"))
+  (call-interactively #'org-cite-insert))
+
+(use-package verb
+  :ensure t
+  :defer t
+  :init (keymap-set zen/open-map "v" (cons "request" verb-command-map)))
 
 (defun zen/appointment (minutes _time _text)
   "Show a private reminder MINUTES before an appointment."

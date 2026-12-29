@@ -169,20 +169,34 @@ Keep what was written and drop an empty task."
 #+end_src
 
 ** Notes and export
-Keep linked notes below the agenda directory, outside its non-recursive scan.
+Keep linked notes below the agenda directory, outside its non-recursive scan.  Denote needs
+no database: the date, the title and the keywords are in the name of each file, so any other
+program can find them too.
 
 #+begin_src emacs-lisp
 (use-package denote
   :ensure t
   :commands (denote-open-or-create denote-link denote-backlinks)
   :custom (denote-directory (expand-file-name "denote/" zen/notes-directory))
-  :init (make-directory (expand-file-name "denote/" zen/notes-directory) t))
+  :init (make-directory (expand-file-name "denote/" zen/notes-directory) t)
+  :hook (dired-mode . denote-dired-mode-in-directories) ; Colors the parts of the names.
+  :config
+  (setq denote-dired-directories (list denote-directory))
+  (denote-rename-buffer-mode 1)) ; The title, not the whole file name.
+
+;; The prompts of Denote preview the note, as the other searches do.
+(use-package consult-denote
+  :ensure t
+  :after denote
+  :demand t
+  :config (consult-denote-mode 1))
 
 (with-eval-after-load 'org
   (setq org-confirm-babel-evaluate t
         org-export-use-babel nil)
   (org-babel-do-load-languages 'org-babel-load-languages
-                               '((emacs-lisp . t) (python . t) (shell . t) (C . t))))
+                               '((emacs-lisp . t) (python . t) (shell . t) (C . t)
+                                 (sql . t) (sqlite . t))))
 
 (defun zen/org-docx (output)
   "Convert the saved Org file to OUTPUT without running source blocks."
@@ -197,6 +211,72 @@ Keep linked notes below the agenda directory, outside its non-recursive scan.
   (unless (zerop (call-process "pandoc" nil "*Pandoc*" nil "--sandbox" "-f" "org"
                                "-t" "docx" "-o" (expand-file-name output) buffer-file-name))
     (user-error "See *Pandoc* for details")))
+#+end_src
+
+** Pictures
+=SPC i y= pastes the picture of the clipboard, such as a screenshot, and shows it.  Emacs does
+it alone; only the folder changes: =images/= beside the file, instead of folders with
+random names, and =evidence/= in an engagement.
+
+#+begin_src emacs-lisp
+(defun zen/picture-folder ()
+  "Return the folder for the pictures pasted in this file."
+  (let ((engagement (locate-dominating-file default-directory "findings.org")))
+    (if engagement
+        (expand-file-name "evidence/" engagement)
+      (expand-file-name "images/"))))
+
+(defun zen/paste-picture ()
+  "Paste the picture, or other media, of the clipboard and show it."
+  (interactive)
+  (let ((start (point)))
+    (yank-media)
+    (when (and (derived-mode-p 'org-mode) (> (point) start))
+      (org-link-preview nil start (point)))))
+
+(with-eval-after-load 'org
+  (setq org-yank-image-save-method #'zen/picture-folder))
+(define-keymap :keymap zen/insert-map
+  "y" #'zen/paste-picture
+  "c" #'zen/cite)
+#+end_src
+
+** Citations
+Put the files of your references in =zen/bibliography= and =SPC i c= cites one, searching by
+author, title or year.  =RET= on a citation opens what there is about it.  Without that
+setting nothing of this is loaded.
+
+#+begin_src emacs-lisp
+(use-package citar
+  :ensure t
+  :defer t
+  :init
+  (when zen/bibliography
+    (setq citar-bibliography zen/bibliography
+          org-cite-global-bibliography zen/bibliography
+          org-cite-insert-processor 'citar
+          org-cite-follow-processor 'citar
+          org-cite-activate-processor 'citar)))
+
+(defun zen/cite ()
+  "Cite one of the references of `zen/bibliography'."
+  (interactive)
+  (unless zen/bibliography
+    (user-error "Set `zen/bibliography' in your settings first: SPC f c"))
+  (unless (derived-mode-p 'org-mode) (user-error "Citations are for Org files"))
+  (call-interactively #'org-cite-insert))
+#+end_src
+
+** Requests
+An Org file can also hold the requests to a server, with notes around them.  Give the tag
+=:verb:= to a heading, write =GET https://example.com= below it and send it with =SPC o v r=.
+Stop at =SPC o v= to see the rest.
+
+#+begin_src emacs-lisp
+(use-package verb
+  :ensure t
+  :defer t
+  :init (keymap-set zen/open-map "v" (cons "request" verb-command-map)))
 #+end_src
 
 ** Appointment reminders

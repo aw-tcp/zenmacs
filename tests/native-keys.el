@@ -1,7 +1,9 @@
-;;; native-keys.el --- Zenmacs replaces no key of Emacs -*- lexical-binding: t; -*-
+;;; native-keys.el --- Zenmacs takes no key from Emacs -*- lexical-binding: t; -*-
 ;; Loaded by install.sh in the daemon.  `zen-native/replaced' asks an Emacs without
 ;; configuration what every key does, in several modes, and returns the ones that differ.
 (require 'cl-lib)
+(defvar zen/better-commands)
+(defvar zen/better-keys)
 
 (defconst zen-native/modes
   '(fundamental-mode text-mode emacs-lisp-mode python-mode org-mode dired-mode ibuffer-mode
@@ -113,6 +115,9 @@
                         (and (equal command (alist-get key zen-native/moved nil nil #'equal))
                              (seq-some (lambda (entry) (eq command (cdr entry)))
                                        (alist-get where ours)))
+                        ;; The same action, with a list or a preview.
+                        (and here (or (eq here (alist-get command zen/better-commands))
+                                      (eq here (alist-get key zen/better-keys nil nil #'equal))))
                         ;; The menu of the right button.
                         (equal key "<mouse-3>"))
               (push (list where key command here) replaced))))))

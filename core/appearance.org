@@ -18,8 +18,10 @@ the mode.  So there is no color at all while nothing happens.  The name is in it
 not saved, so nothing appears or moves.  The mode opens a menu with a click, and =…= the one of the
 minor modes.  So the left says what this is, and the right how and where:
 the problems and what is running when there is something to say, the branch and the position.
+An icon in the color of the text goes before the name, the branch and the problems;
+=(setq zen/modeline-icons nil)= in =config.el= leaves only the text.
 
-It is in =lisp/zen-modeline.el=, only with what Emacs has, and takes ideas from Moody, from
+It is in =lisp/zen-modeline.el=, with what Emacs has and Nerd Icons, and takes ideas from Moody, from
 Mood-line and from the configuration of Gavinok.
 
 #+begin_src emacs-lisp
@@ -47,6 +49,8 @@ Mood-line and from the configuration of Gavinok.
 ** Spacing
 Breathing room around the frame, the mode line and the breadcrumb.  Windows sit side
 by side, with only a thin line between them.
+The mode line and the header get no box, not even for a moment: Spacious Padding sets its faces
+again with every new frame, over the ones of the theme, and a box moves the cuts out of place.
 
 #+begin_src emacs-lisp
 (use-package spacious-padding
@@ -55,8 +59,8 @@ by side, with only a thin line between them.
   :custom
   (spacious-padding-widths
    '( :internal-border-width 12
-      :header-line-width 4
-      :mode-line-width 3
+      :header-line-width 0
+      :mode-line-width 0
       :tab-width 4
       :right-divider-width 1
       :fringe-width 8))

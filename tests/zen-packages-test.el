@@ -141,3 +141,29 @@
       (should (> (length sources) 2))
       (dolist (source sources)
         (should (string-match-p "\\`[0-9a-f]\\{40\\}\\'" (plist-get (cddr source) :commit)))))))
+
+(defvar meow-use-clipboard)
+(ert-deftest zen-meow-shares-the-clipboard ()
+  "What y and s take goes to the system, and p brings what another program copied."
+  (let* ((meow-use-clipboard nil) (system (list nil)) (kill-ring nil) (kill-ring-yank-pointer nil)
+         (select-enable-clipboard t) (transient-mark-mode t)
+         (interprogram-cut-function
+          (lambda (text) (when select-enable-clipboard (setcar system text))))
+         (interprogram-paste-function
+          (lambda () (when select-enable-clipboard (car system)))))
+    (with-temp-buffer
+      (insert-file-contents (expand-file-name "core/packages.el" zen-test/root))
+      (search-forward "(setq meow-use-clipboard ")
+      (goto-char (match-beginning 0))
+      (eval (read (current-buffer)) t))
+    (save-window-excursion
+      (with-temp-buffer
+        (switch-to-buffer (current-buffer))
+        (insert "one two")
+        (goto-char 1) (push-mark 4 t t) (meow-save)
+        (should (equal (car system) "one"))
+        (goto-char 5) (push-mark 8 t t) (meow-kill)
+        (should (equal (car system) "two"))
+        (setcar system "outside")
+        (goto-char (point-max)) (meow-yank)
+        (should (string-suffix-p "outside" (buffer-string)))))))

@@ -9,7 +9,15 @@
    '(("git" . "packages and updates") ("cc" . "building the spelling module")
      ("rg" . "search in files") ("fd" . "search for files"))
    (when (memq 'prog zen/modules)
-     (append '(("direnv" . "tools of each project"))
+     (append '(("direnv" . "tools of each project")
+               ("ruff" . "checking and formatting Python")
+               ("shellcheck" . "checking shell scripts")
+               ("shfmt" . "formatting shell scripts")
+               ("clang-format" . "formatting C and C++")
+               ("prettier" . "formatting the languages of the web")
+               ("gdb" . "debugging C and C++")
+               ("dlv" . "debugging Go")
+               ("lldb-dap" . "debugging Rust, and C and C++ too"))
              ;; One line for each server, with every language that it knows.
              (let (servers)
                (pcase-dolist (`(,name . ,properties) (bound-and-true-p zen/languages))
@@ -43,6 +51,9 @@
     (princ "\nPrograms\n")
     (pcase-dolist (`(,name . ,purpose) (zen/doctor-programs))
       (zen/doctor-line name (executable-find name) purpose))
+    (when (bound-and-true-p zen/debugpy-python)
+      (zen/doctor-line "debugpy" (file-executable-p zen/debugpy-python)
+                       "debugging Python; modules/prog.org says how to install it"))
     (when (fboundp 'zen/pdf-server)
       (zen/doctor-line "epdfinfo" (zen/pdf-server) "PDF files; M-x pdf-tools-install builds it"))
     (princ "\nFonts\n")
@@ -63,6 +74,9 @@
   :ensure t
   :commands (casual-ibuffer-tmenu casual-calc-tmenu casual-agenda-tmenu)
   :bind (:map isearch-mode-map ("C-c ?" . casual-isearch-tmenu)))
+
+(use-package dwim-shell-command :ensure t :commands dwim-shell-command)
+(keymap-set zen/open-map "x" #'dwim-shell-command)
 
 (use-package vundo
   :ensure t

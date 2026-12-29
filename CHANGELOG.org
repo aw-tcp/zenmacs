@@ -1,10 +1,28 @@
 #+title: Changes in Zenmacs
 
 * Unreleased
+- New colors by default, Zen: ink on paper and a few faded colors, dark and light.  Bark is
+  still here: point =zen/palette-file= to =themes/bark.json=.
+- =SPC s r= shows every replacement while you write it.
+- =SPC v t= walks through the past of a file.
+- =SPC i y= pastes a screenshot into Org, in =images/= beside the file, or in =evidence/= in an
+  engagement.  =SPC i c= cites a reference, after setting =zen/bibliography=.
+- =SPC o v= sends the HTTP requests written in an Org file, and Org also runs SQL.
+- Notes show their title instead of the file name, and their prompts preview them.
+- =SPC o r= takes notes on a PDF or an EPUB, and =SPC o h= highlights any text.
+- =SPC o x= runs a shell command on the files marked in Dired.
+- The keys of Emacs run the better commands that were only in the leader: =C-s= and =C-r= search
+  with Consult, and =C-x b=, =M-y=, =M-g g=, =M-g i=, =C-x r b=, =C-x p g=, =M-%=, =C-h f=, =C-x o=, =C-x u=
+  and others follow.  The list is in =lisp/zen-native.el=, and =keys.org= says how to undo one.
+- The continuation of a long line in a list starts below its text.
+- The doctor also looks for the formatters, the checkers and the debuggers.
+- macOS is no longer tested.
+- =y=, =s= and =p= use the clipboard of the system, the same as =M-w=, =C-w= and =C-y=.
 - A new mode line: a dark band where only the name and the branch are cut, with slanted sides,
   after a letter in the color of the state of Meow.  It mixes ideas of Moody, Mood-line and
   Gavinok, without any package, and says the problems in words.  The name is in italics
-  while the file is not saved.  A click on the mode opens its menu.  The tabs have the same colors.
+  while the file is not saved.  Icons go before the name, the branch and the problems, unless
+  =zen/modeline-icons= is nil.  A click on the mode opens its menu.  The tabs have the same colors.
 - What you ask for is done, without "are you sure?": restart, quit, update, undo the update,
   delete to the trash and install a grammar.  It still asks before losing something for good.
 - With a translucent window, dark frames no longer show around the tabs, the path and the mode

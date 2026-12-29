@@ -289,5 +289,7 @@ Git keeps the commit from before a merge or a pull in ORIG_HEAD."
      '("=" . meow-indent)
      '("<escape>" . ignore)))
   (meow-setup)
+  ;; Copy, kill and paste use the clipboard of the system, as C-w, M-w and C-y already do.
+  (setq meow-use-clipboard t)
   (setq meow-cursor-type-insert 'box) ; Only the color marks insert mode.
   (meow-global-mode 1))

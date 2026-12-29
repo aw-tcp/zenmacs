@@ -13,8 +13,8 @@
 Use =SPC= in normal state or =C-c= while inserting.  The first letter picks
 an object, the second an action.  Repeat the letter for the main command.
 Each command has a single key in this layer, and a test keeps it that way.
-No key of Emacs is replaced, here or in any mode: =tests/native-keys.el= compares them with
-an Emacs without configuration.  Native Emacs prefixes are unchanged: =SPC x/h/c= start =C-x/C-h/C-c=;
+The keys of Emacs do what they always did, some with a better command, as told below;
+=tests/native-keys.el= compares them with an Emacs without configuration.  Native Emacs prefixes are unchanged: =SPC x/h/c= start =C-x/C-h/C-c=;
 =SPC m/g= introduce Meta and Control-Meta.
 
 | After SPC or C-c | Action                    | Native equivalent |
@@ -100,7 +100,7 @@ the leader, never in the original package maps.
   "k" #'consult-keep-lines
   "u" #'consult-focus-lines
   "t" #'zen/search-todos
-  "r" #'query-replace-regexp)
+  "r" #'visual-replace)
 
 (defvar-keymap zen/jump-map
   :doc "Jump."
@@ -265,7 +265,7 @@ Closing a pane exits immediately and never kills its buffer."
   "f" #'helpful-callable
   "v" #'helpful-variable
   "m" #'describe-mode
-  "b" #'describe-bindings
+  "b" #'embark-bindings
   "s" #'helpful-symbol
   "a" #'apropos-command
   "w" #'where-is
@@ -366,6 +366,7 @@ above with `define-keymap'.  A module left out leaves no dead keys."
 (keymap-global-set "C-c '" #'popper-toggle)
 (keymap-global-set "C-c y" #'consult-yank-pop)
 
+(require 'zen-native (locate-user-emacs-file "lisp/zen-native.el"))
 (require 'zen-tools (locate-user-emacs-file "lisp/zen-tools.el"))
 (autoload 'zen/menu (locate-user-emacs-file "lisp/zen-menu.el") nil t)
 (autoload 'zen/surround (locate-user-emacs-file "lisp/zen-surround.el") nil t)
@@ -381,6 +382,20 @@ above with `define-keymap'.  A module left out leaves no dead keys."
   (zen/which-key-labels (zen/key-catalog)))
 (add-hook 'elpaca-after-init-hook #'zen/refresh-key-labels 90)
 #+end_src
+
+** The keys of Emacs
+What you know from any Emacs works here, and shows more.  =C-s= and =C-r= search with Consult,
+=C-x b= has previews, =M-y= lists what was copied, =M-%= shows the replacements while you write
+them, =C-h f= opens Helpful, =C-x o= asks for the window when there are more than two and
+=C-x u= draws the tree of undo.  In a prompt or a shell, =M-r= looks in the history.
+
+Isearch stays where Consult does not work: prompts, PDF, keyboard macros and very large
+buffers.  =M-s .= and =M-s w= are also still the ones of Emacs, and =M-x isearch-forward= opens it
+anywhere.  The whole list is in =zen/better-commands=, in =zen-native.el=.  To have one back:
+
+#+begin_example
+(keymap-global-unset "<remap> <isearch-forward>" t)
+#+end_example
 
 ** Shortcut guide
 =SPC k g= searches the shortcuts by intent, key or command.  Choosing one shows its

@@ -27,8 +27,8 @@
   :custom
   (spacious-padding-widths
    '( :internal-border-width 12
-      :header-line-width 4
-      :mode-line-width 3
+      :header-line-width 0
+      :mode-line-width 0
       :tab-width 4
       :right-divider-width 1
       :fringe-width 8))

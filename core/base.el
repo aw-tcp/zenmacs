@@ -33,20 +33,29 @@
                              "org.freedesktop.portal.Settings" "Read" :timeout 300
                              "org.freedesktop.appearance" "color-scheme")))))))
 
+(defun zen/light-version ()
+  "Return the light palette that goes with `zen/palette-file', or nil.
+One of the folder themes/ called NAME.json has it in NAME-light.json."
+  (or zen/light-palette-file
+      (when-let* ((file zen/palette-file)
+                  ((file-equal-p (file-name-directory file) (locate-user-emacs-file "themes/")))
+                  (light (concat (file-name-sans-extension file) "-light.json"))
+                  ((file-exists-p light)))
+        light)))
+
 (defun zen/light-p ()
   "Return non-nil if the light colors are the ones to use now."
   (pcase zen/appearance
     ('light t)
     ('auto (and (eq zen/system-appearance 'light)
                 ;; Another program may already change a palette that is not mine.
-                (or zen/light-palette-file (null zen/palette-file)
-                    (equal zen/palette-file (locate-user-emacs-file "themes/bark.json")))))))
+                (or (null zen/palette-file) (zen/light-version))))))
 
 (defun zen/palette ()
   "Return the palette to use now, or nil for the Modus themes."
   (cond ((not (zen/light-p)) zen/palette-file)
-        (zen/light-palette-file)
-        (zen/palette-file (locate-user-emacs-file "themes/bark-light.json"))))
+        ((zen/light-version))
+        (zen/palette-file (locate-user-emacs-file "themes/zen-light.json"))))
 
 (defun zen/load-theme ()
   "Load the theme for the palette and the appearance of now."
@@ -163,6 +172,11 @@ Those of another machine are gone for good, so there it still asks."
 (global-so-long-mode 1)
 (global-auto-revert-mode 1)
 (add-hook 'text-mode-hook #'visual-line-mode)
+;; The rest of a long line starts below its text, not below the dash of the list.
+(defun zen/hang-long-lines ()
+  "Indent the continuation of long lines, unless Org already does it."
+  (unless (bound-and-true-p org-indent-mode) (visual-wrap-prefix-mode 1)))
+(add-hook 'text-mode-hook #'zen/hang-long-lines)
 
 (let ((backups (locate-user-emacs-file "var/backups/"))
       (autosaves (locate-user-emacs-file "var/auto-saves/")))
